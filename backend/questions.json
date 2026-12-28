@@ -1,0 +1,5430 @@
+{
+  "ilkokul_1": {
+    "kolay": [
+      {
+        "question": "5 + 3 toplama işleminin sonucu kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "10 - 6 çıkarma işleminin sonucu kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "7 + 2 toplama işleminin sonucu kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir elde 5 parmak varsa, iki elde toplam kaç parmak vardır?",
+        "answer": "10"
+      },
+      {
+        "question": "4 + 4 + 4 toplama işleminin sonucu kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir elma 2 TL ise, 5 elma kaç TL eder?",
+        "answer": "10"
+      },
+      {
+        "question": "3 + 4 toplama işleminin sonucu kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "5 - 2 çıkarma işleminin sonucu kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "2 + 8 toplama işleminin sonucu kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "9 - 4 çıkarma işleminin sonucu kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "1 + 6 toplama işleminin sonucu kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "4 + 5 toplama işleminin sonucu kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "7 - 3 çıkarma işleminin sonucu kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "6 + 2 toplama işleminin sonucu kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "10 - 7 çıkarma işleminin sonucu kaçtır?",
+        "answer": "3"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir çiftçi 8 tavuk alıyor, 3’ünü satıyor. Kaç tavuğu kalır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir otobüste 45 kişi vardı, 20 kişi indi. Kaç kişi kaldı?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir sepet 24 elma alıyor. 4 elma yenirse kaç kalır?",
+        "answer": "20"
+      },
+      {
+        "question": "Bir çiftlikte 6 tavuk ve 8 inek vardır. Toplam kaç hayvan vardır?",
+        "answer": "14"
+      },
+      {
+        "question": "Bir öğrencinin 12 kalemi vardı. 5 tanesini arkadaşına verdi. Kaç kalemi kaldı?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir torbada 9 kırmızı, 6 mavi bilye var. Toplam kaç bilye vardır?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir markette 10 muz vardı. 3 tanesi satıldı. Kaç muz kaldı?",
+        "answer": "7"
+      },
+      {
+        "question": "Ali 4 defter aldı. Her defter 3 TL ise Ali toplam kaç TL ödedi?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir otobüste 15 yolcu vardı. 5 kişi indi, 3 kişi bindi. Şimdi otobüste kaç kişi vardır?",
+        "answer": "13"
+      },
+      {
+        "question": "Bir çocuk sabah 8, akşam 7 soru çözdü. Toplam kaç soru çözmüştür?",
+        "answer": "15"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir otobüste 40 kişi var. 15 kişi indi, 10 kişi bindi. Kaç kişi oldu?",
+        "answer": "35"
+      },
+      {
+        "question": "Bir çocuğun 15 cevizi var. 3 arkadaşına 4’er tane verdi. Kaç cevizi kalır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir pastayı 8 eşit parçaya böldük. 3 parça yenirse pastanın kaç parçası kalır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir sınıfta 20 öğrenci var. Her öğrencinin 2 kitabı varsa toplam kaç kitap vardır?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir kalem 4 TL, bir silgi 2 TL, bir defter 6 TL. Hepsi toplam kaç TL eder?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir kalem 5 TL’dir. 7 kalem almak isteyen biri kaç TL öder?",
+        "answer": "35"
+      },
+      {
+        "question": "Bir çiftlikte 5 kümeste her kümeste 9 tavuk var. Toplam kaç tavuk vardır?",
+        "answer": "45"
+      },
+      {
+        "question": "Bir otobüste 24 yolcu var. 8 kişi indi, 5 kişi bindi. Otobüste şimdi kaç kişi var?",
+        "answer": "21"
+      },
+      {
+        "question": "Bir çocuk 9 TL’si var. 2 TL’ye bir dondurma aldı. Kaç TL’si kalır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir oyuncakçı günde 15 top satıyor. 7 günde kaç top satar?",
+        "answer": "105"
+      }
+    ]
+  },
+  "ilkokul_2": {
+    "kolay": [
+      {
+        "question": "8 - 2 çıkarma işleminin sonucu kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Sağ elinde 4 balon, sol elinde de  3 balonun vardır. Buna göre toplam kaç balonun vardır?",
+        "answer": "7"
+      },
+      {
+        "question": "10 elmanın 4’ünü yersen kaç elman kalır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir kalem 2 TL, 3 kalem kaç TL eder?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir çiftlikte 5 inek var, 2 inek daha gelirse toplam kaç inek olur?",
+        "answer": "7"
+      },
+      {
+        "question": "4 + 4 toplama işleminin sonucu kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir torbada 3 kırmızı, 2 mavi bilye var. Toplam kaç bilye vardır?",
+        "answer": "5"
+      },
+      {
+        "question": "8 elmadan 5’ini yersen kaç elma kalır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir tavşan günde 2 havuç yerse, 3 günde kaç havuç yer?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir haftada 7 gün vardır. 3 haftada kaç gün vardır?",
+        "answer": "21"
+      },
+      {
+        "question": "2 kere 3 işleminin sonucu kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir masada 5 tabak var, her tabakta 2 elma var. Toplam kaç elma vardır?",
+        "answer": "10"
+      },
+      {
+        "question": "2 × 4 çarpma işleminin sonucu kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "9 ÷ 3 bölme işleminin sonucu kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "1 metrede 100 santimetre vardır. 2 metrede kaç santimetre vardır?",
+        "answer": "200"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir öğrenci 7 gün boyunca her gün 5 sayfa okuyor. Toplam kaç sayfa okur?",
+        "answer": "35"
+      },
+      {
+        "question": "Bir çiftçi her gün 5 elma topluyor. 4 günde kaç elma toplar?",
+        "answer": "20"
+      },
+      {
+        "question": "Bir sınıfta 8 sıra vardır. Her sırada 2 öğrenci oturuyor. Sınıfta kaç öğrenci vardır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir sepette 24 elma var. Her çocuğa 6 elma verilirse kaç çocuk elma alabilir?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir kutuda 21 kalem var. 3 arkadaş eşit paylaşıyor. Her birine kaç kalem düşer?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir saatte 60 dakika vardır. 3 saatte kaç dakika vardır?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir araba 10 litre benzinle 100 km gidiyor. 20 litreyle kaç km gider?",
+        "answer": "200"
+      },
+      {
+        "question": "Bir dikdörtgenin kenarları 5 cm ve 3 cm. Çevresi kaç cm’dir?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir otobüs saatte 60 km gidiyor. 4 saatte kaç km gider?",
+        "answer": "240"
+      },
+      {
+        "question": "Bir çiftçinin 12 ineği var, her biri 10 litre süt veriyor. Toplam süt miktarı kaç litredir?",
+        "answer": "120"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir sınıfta 4 sırada 3 öğrenci oturuyor. Sınıfta toplam kaç öğrenci var?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir çiftlikte 36 tavuk ve 24 koyun var. Toplam kaç ayak vardır?",
+        "answer": "120"
+      },
+      {
+        "question": "Bir çiftçi 4 günde her gün 8 yumurta topluyor. Toplam kaç yumurta toplar?",
+        "answer": "32"
+      },
+      {
+        "question": "Bir otobüste 36 koltuk var. 28’i doluysa kaç koltuk boştur?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir pasta 6 dilimdir. 3 kişi pastayı eşit paylaşırsa kişi başına kaç dilim düşer?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir çiftçi 6 kasa elma topladı. Her kasada 12 elma varsa toplam kaç elma vardır?",
+        "answer": "72"
+      },
+      {
+        "question": "Bir saatte 60 dakika, 1 günde 24 saat vardır. Bir günde kaç dakika vardır?",
+        "answer": "1440"
+      },
+      {
+        "question": "Bir çiftçi 5 kümeste her birinde 8 tavuk besliyor. Toplam kaç tavuk var?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 6 cm, uzun kenarı 9 cm. Çevresi kaç cm’dir?",
+        "answer": "30"
+      },
+      {
+        "question": "Bir araba 75 km/h hızla 3 saat giderse toplam kaç km gider?",
+        "answer": "225"
+      }
+    ]
+  },
+  "ilkokul_3": {
+    "kolay": [
+      {
+        "question": "125 + 250 toplama işleminin sonucu kaçtır?",
+        "answer": "375"
+      },
+      {
+        "question": "900 - 450 çıkarma işleminin sonucu kaçtır?",
+        "answer": "450"
+      },
+      {
+        "question": "12 × 5 çarpma işleminin sonucu kaçtır?",
+        "answer": "60"
+      },
+      {
+        "question": "56 ÷ 8 bölme işleminin sonucu kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir dikdörtgenin kenarları 8 cm ve 5 cm. Çevresi kaç cm’dir?",
+        "answer": "26"
+      },
+      {
+        "question": "Bir öğrenci 3 günde 24 sayfa okuduysa, 1 günde kaç sayfa okumuştur?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir sayı 10’un 3 katıysa bu sayı kaçtır?",
+        "answer": "30"
+      },
+      {
+        "question": "Bir bakkal 6 kg elmayı kilosu 10 TL’den satıyor. Toplam kazançı kaç TL olur?",
+        "answer": "60"
+      },
+      {
+        "question": "36 sayısının yarısı kaçtır?",
+        "answer": "18"
+      },
+      {
+        "question": "Bir sınıfta 12 erkek, 8 kız vardır. Sınıfta toplam kaç öğrenci vardır?",
+        "answer": "20"
+      },
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 5 cm, uzun kenarı 8 cm’dir. Çevresi kaç cm’dir?",
+        "answer": "26"
+      },
+      {
+        "question": "Bir kalem 7 TL, bir silgi 3 TL ise ikisi toplam kaç TL dir?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir çocuk 45 sayfası olan kitabın 20 sayfasını okudu. Kaç sayfa kaldı?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir çiftlikte 4 kümesin her birinde 9 tavuk vardır. Toplam kaç tavuk vardır?",
+        "answer": "36"
+      },
+      {
+        "question": "Bir otobüste 50 koltuk var, 38’i doluysa kaç koltuk boştur?",
+        "answer": "12"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir kalem 5 TL, defter 8 TL, silgi 2 TL. 3 kalem, 2 defter ve 5 silgi kaç TL dir?",
+        "answer": "41"
+      },
+      {
+        "question": "Bir pastayı 10 parçaya böldük, 3 parça yenirse pastanın kaçı kalır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir kenarı 5 cm olan karenin çevresi kaç cm’dir?",
+        "answer": "20"
+      },
+      {
+        "question": "Bir sayı 8’in 6 fazlasıdır. Bu sayı kaçtır?",
+        "answer": "14"
+      },
+      {
+        "question": "Bir kitap 250 sayfadır. Her gün 50 sayfa okursan kaç günde bitirirsin?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 9 cm, uzun kenarı 13 cm’dir. Çevresi kaç cm’dir?",
+        "answer": "44"
+      },
+      {
+        "question": "Bir sayının 4 katı 48’dir. Sayı kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir çiftçi 6 kümeste her kümeste 15 tavuk besliyor. Toplam kaç tavuk vardır?",
+        "answer": "90"
+      },
+      {
+        "question": "Bir okulda 9 sınıf vardır. Her sınıfta 24 öğrenci varsa toplam kaç öğrenci vardır?",
+        "answer": "216"
+      },
+      {
+        "question": "Bir kalemin fiyatı 6 TL’dir. 8 kalem almak isteyen biri kaç TL öder?",
+        "answer": "48"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir dikdörtgenin çevresi 30 cm, kısa kenarı 5 cm. Uzun kenar kaç cm’dir?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir üçgenin kenarları 4 cm, 5 cm, 7 cm. Çevresi kaç cm’dir?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir sayının 3 katı 27 ise sayı kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir kenarı 9 cm olan karenin çevresi kaç cm’dir?",
+        "answer": "36"
+      },
+      {
+        "question": "Bir çiftçi 8 gün boyunca her gün 45 yumurta topluyor. Toplam kaç yumurta toplar?",
+        "answer": "360"
+      },
+      {
+        "question": "Bir sayının 2 katı 18’dir. Bu sayının 3 fazlası kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir dikdörtgenin çevresi 48 cm, kısa kenarı 10 cm ise uzun kenarı kaç cm’dir?",
+        "answer": "14"
+      },
+      {
+        "question": "Bir sayının %40’ı 20’dir. Sayı kaçtır?",
+        "answer": "50"
+      },
+      {
+        "question": "Bir sayı 60’ın 2/5’idir. Sayı kaçtır?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir sayının 3 katının 6 fazlası 27’dir. Sayı kaçtır?",
+        "answer": "7"
+      }
+    ]
+  },
+  "ilkokul_4": {
+    "kolay": [
+      {
+        "question": "Bir öğrenci 8 gün boyunca günde 5 sayfa okuyor. Kaç sayfa okumuştur?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir markette 3 kasa elma var. Her kasada 15 elma varsa toplam kaç elma vardır?",
+        "answer": "45"
+      },
+      {
+        "question": "Bir sayının 3 katı 24 ise, sayının kendisi kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir öğrencinin 36 cevizi var. 9 arkadaşına eşit paylaştırırsa kişi başına kaç ceviz düşer?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir sayının 5 fazlası 17’dir. Bu sayı kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir okulda 240 öğrenci var. Her sınıfta 30 öğrenci varsa kaç sınıf vardır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir kalem 5 TL, defter 12 TL’dir. 3 kalem ve 2 defter kaç TL eder?",
+        "answer": "39"
+      },
+      {
+        "question": "Bir çiftçi 6 gün boyunca her gün 25 yumurta topluyor. Toplam kaç yumurta toplar?",
+        "answer": "150"
+      },
+      {
+        "question": "Bir otobüs 72 yolcu alabiliyor. Şu anda 54 yolcu varsa kaç kişi daha binebilir?",
+        "answer": "18"
+      },
+      {
+        "question": "Bir dikdörtgenin çevresi 36 cm’dir. Uzun kenar 10 cm ise kısa kenar kaç cm’dir?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir otobüs 2 saatte 90 km gidiyor. 4 saatte kaç km gider?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir araba 1 saatte 60 km gidiyor. 3 saatte kaç km gider?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir dikdörtgenin farklı iki kenar 6 cm ve 8 cm dir. Buna göre alanı kaç cm²’dir?",
+        "answer": "48"
+      },
+      {
+        "question": "Bir dikdörtgenin kenar uzunlukları 6 cm ve 4 cm. Alanı kaç cm²’dir?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir dik üçgende dik kenarlar 3 cm ve 4 cm’dir. Hipotenüs kaç cm’dir?",
+        "answer": "5"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir dikdörtgenin farklı kenarlar 9 cm ve 7 cm dir. Alan kaçtır?",
+        "answer": "63"
+      },
+      {
+        "question": "Bir sınıfta 24 öğrenci var. %25’i ödev yapmadıysa kaç öğrenci ödev yaptı?",
+        "answer": "18"
+      },
+      {
+        "question": "Bir sayının 1/4’ü 12’dir. Bu sayı kaçtır?",
+        "answer": "48"
+      },
+      {
+        "question": "Bir pastanın 3/4’ü yenildi. Pastanın kaçta kaçı kalmıştır?",
+        "answer": "1/4"
+      },
+      {
+        "question": "Bir sayının yarısının 6 fazlası 18’dir. Bu sayı kaçtır?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir öğrenci 45 soruluk testte 36 doğru yaptı. Başarı yüzdesi kaçtır?",
+        "answer": "80"
+      },
+      {
+        "question": "Bir dik üçgenin dik kenarları 3 cm ve 4 cm. Hipotenüs uzunluğu kaç cm’dir?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir araba 4 saatte 240 km gidiyor. Hızı saatte kaç km’dir?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 56 cm²’dir. Kısa kenar 7 cm ise uzun kenar kaç cm’dir?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir dik üçgende dik kenarlar 5 cm ve 12 cm’dir. Hipotenüs kaç cm’dir?",
+        "answer": "13"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir okulda 240 öğrenci vardır. Öğrencilerin 3/8’i kız ise kaç kız öğrenci vardır?",
+        "answer": "90"
+      },
+      {
+        "question": "Bir sayının 1/3’ü 9’dur. Sayı kaçtır?",
+        "answer": "27"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 72 cm² ve bir kenarı 8 cm. Diğer kenar kaç cm’dir?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir dik üçgende kenarlar 5 cm ve 12 cm. Hipotenüs kaç cm’dir?",
+        "answer": "13"
+      },
+      {
+        "question": "Bir kenarı 6 cm olan karenin alanı kaç cm²’dir?",
+        "answer": "36"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 90 cm², uzun kenarı 15 cm. Kısa kenar kaç cm’dir?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 120 cm²’dir. Kısa kenar 8 cm ise uzun kenar kaç cm’dir?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir araba 5 saatte 300 km yol gidiyor. Aynı hızla 8 saatte kaç km gider?",
+        "answer": "480"
+      },
+      {
+        "question": "Bir dik üçgende dik kenarlar 9 cm ve 12 cm’dir. Hipotenüs uzunluğu kaç cm’dir?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir pastanın 5/10’u yenildi. Pastanın yüzde kaçı yenilmiştir?",
+        "answer": "50"
+      }
+    ]
+  },
+  "ortaokul_5": {
+    "kolay": [
+      {
+        "question": "24 + 36 işleminin sonucu kaçtır?",
+        "answer": "60"
+      },
+      {
+        "question": "81 ÷ 9 işleminin sonucu kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "12 × 8 işleminin sonucu kaçtır?",
+        "answer": "96"
+      },
+      {
+        "question": "Bir sayının 3 katı 18 ise sayı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir dikdörtgenin kenarları 9 cm ve 4 cm. Çevresi kaç cm’dir?",
+        "answer": "26"
+      },
+      {
+        "question": "Bir sayının 1/5’i 6’dır. Sayı kaçtır?",
+        "answer": "30"
+      },
+      {
+        "question": "Bir üçgenin kenarları 5, 6 ve 7 cm. Çevresi kaç cm’dir?",
+        "answer": "18"
+      },
+      {
+        "question": "Bir sayının 4 katı 32 ise bu sayı kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir otobüs 1 saatte 60 km gidiyor. 5 saatte kaç km gider?",
+        "answer": "300"
+      },
+      {
+        "question": "Bir üçgenin iç açılarının toplamı kaç derecedir?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir sayı 9’un 5 eksiğidir. Bu sayı kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir öğrencinin 36 soruluk testte 27 doğru cevabı varsa başarı yüzdesi kaçtır?",
+        "answer": "75"
+      },
+      {
+        "question": "Bir karenin çevresi 40 cm’dir. Karenin bir kenarı kaç cm’dir?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir sayının yarısı 15’tir. Sayı kaçtır?",
+        "answer": "30"
+      },
+      {
+        "question": "Bir kitap 240 sayfadır. Günde 30 sayfa okunursa kaç günde biter?",
+        "answer": "8"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir sayının %25’i 20’dir. Sayı kaçtır?",
+        "answer": "80"
+      },
+      {
+        "question": "Bir sayının 3/4’ü 24’tür. Sayı kaçtır?",
+        "answer": "32"
+      },
+      {
+        "question": "Bir dikdörtgenin çevresi 36 cm, kısa kenarı 8 cm. Uzun kenar kaç cm’dir?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir araba 3 saatte 180 km gidiyor. Hızı kaç km/saattir?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir dikdörtgenin çevresi 54 cm’dir. Uzun kenar 16 cm ise kısa kenar kaç cm’dir?",
+        "answer": "11"
+      },
+      {
+        "question": "Bir sayı 5’in 3 katının 4 fazlasıdır. Bu sayı kaçtır?",
+        "answer": "19"
+      },
+      {
+        "question": "Bir otobüs 5 saatte 300 km yol alıyor. Aynı hızla 8 saatte kaç km gider?",
+        "answer": "480"
+      },
+      {
+        "question": "Bir sayı 72’nin 3/8’idir. Bu sayı kaçtır?",
+        "answer": "27"
+      },
+      {
+        "question": "Bir mağazada 200 TL’lik ürüne %10 indirim yapılırsa yeni fiyatı kaç TL olur?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir okulda 180 öğrenci vardır. Bunların 2/5’i kız ise kaç erkek öğrenci vardır?",
+        "answer": "108"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir sayının %40’ı 36’dır. Sayı kaçtır?",
+        "answer": "90"
+      },
+      {
+        "question": "Bir sayının 2 fazlasının 3 katı 21 ise sayı kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir dikdörtgenin çevresi 72 cm’dir. Uzun kenar kısa kenarın 2 katıdır. Kısa kenar kaç cm’dir?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir sayının 2 katının 5 fazlası 23’tür. Sayı kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir kenarı 9 cm olan karenin çevresi ile alanı toplamı kaçtır?",
+        "answer": "117"
+      },
+      {
+        "question": "Bir araba saatte 90 km hızla 3 saat, sonra 60 km hızla 2 saat gidiyor. Toplam kaç km yol almıştır?",
+        "answer": "420"
+      },
+      {
+        "question": "Bir mağazada 300 TL’lik ürüne %20 indirim yapıldı. Ürün 10 TL daha indirimli satılırsa satış fiyatı kaç TL olur?",
+        "answer": "230"
+      },
+      {
+        "question": "Bir öğrenci 50 soruluk testte 40 doğru, 6 yanlış yaptı. Boş soru sayısı kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 120 cm², kısa kenarı 8 cm. Uzun kenar kaç cm’dir?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir üçgende bir açı 2x, diğer açı 3x, üçüncü açı 100°. x kaçtır?",
+        "answer": "16"
+      }
+    ]
+  },
+  "ortaokul_6": {
+    "kolay": [
+      {
+        "question": "Bir öğrenci sabah 18, akşam 24 soru çözmüştür. Toplam kaç soru çözmüştür?",
+        "answer": "42"
+      },
+      {
+        "question": "Bir sayı 72’nin 1/8’idir. Bu sayı kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir otobüs 3 saatte 180 km giderse, saatteki hızı kaç km’dir?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir mağazada bir ürün 80 TL’dir. %25 indirim yapılırsa yeni fiyatı kaç TL olur?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir sınıfta 24 öğrenci vardır. Bunların 3/8’i kız ise kaç kız öğrenci vardır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir dikdörtgenin çevresi 30 cm’dir. Uzun kenar 9 cm ise kısa kenar kaç cm’dir?",
+        "answer": "6"
+      },
+      {
+        "question": "5² işleminin sonucu kaçtır?",
+        "answer": "25"
+      },
+      {
+        "question": "√49 işleminin sonucu kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir kenarı 10 cm olan karenin alanı kaç cm²’dir?",
+        "answer": "100"
+      },
+      {
+        "question": "Bir dikdörtgenin kenar uzunlukları 12 cm ve 8 cm’dir. Alanı kaç cm²’dir?",
+        "answer": "96"
+      },
+      {
+        "question": "Bir karenin alanı 49 cm²’dir. Bir kenar uzunluğu kaç cm’dir?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir dairenin yarıçapı 7 cm’dir. π = 3 alınırsa çevresi kaç cm’dir?",
+        "answer": "42"
+      },
+      {
+        "question": "Bir dik üçgende dik kenarlar 6 cm ve 8 cm’dir. Hipotenüs kaç cm’dir?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir kenar uzunluğu 5 cm olan küpün hacmi kaç cm³’tür?",
+        "answer": "125"
+      },
+      {
+        "question": "Bir dikdörtgen prizmanın tabanı 4 cm x 5 cm, yüksekliği 10 cm’dir. Hacmi kaç cm³’tür?",
+        "answer": "200"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir araba saatte 90 km hızla giderse, 4 saatte kaç km yol alır?",
+        "answer": "360"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 48 cm², bir kenarı 6 cm. Diğer kenar kaç cm’dir?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir üçgende açıların ölçüleri 40°, 70° ve x°. x kaç derecedir?",
+        "answer": "70"
+      },
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 7 cm, uzun kenarı 9 cm’dir. Alanı kaç cm²’dir?",
+        "answer": "63"
+      },
+      {
+        "question": "Bir dik üçgenin dik kenarları 6 cm ve 8 cm. Hipotenüs kaç cm’dir?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir kare prizmanın taban kenarı 4 cm, yüksekliği 10 cm. Hacmi kaç cm³’tür?",
+        "answer": "160"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 10x5 cm²’dir. Alan kaçtır?",
+        "answer": "50"
+      },
+      {
+        "question": "Bir küpün bir ayrıtı 4 cm. Hacmi kaç cm³’tür?",
+        "answer": "64"
+      },
+      {
+        "question": "Bir dik üçgende dik kenar uzunlukları 9 cm ve 12 cm’dir. Hipotenüs kaç cm’dir?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir küpün bir kenar uzunluğu 6 cm’dir. Hacmi kaç cm³’tür?",
+        "answer": "216"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 4 cm, uzun kenarı x cm. Çevresi 36 cm ise x kaçtır?",
+        "answer": "14"
+      },
+      {
+        "question": "Bir işçi bir işi 8 günde bitiriyor. Aynı işi 4 işçi birlikte kaç günde bitirir?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 84 cm²’dir. Kısa kenarı 7 cm ise uzun kenarı kaç cm’dir?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir dik üçgenin kenarları 9 cm ve 12 cm. Hipotenüs kaç cm’dir?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 6x² cm², kenarları 2x ve 3x. x kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir üçgenin kenarları 9, 12 ve x cm. Üçgen eşkenar ise x kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir kare prizmanın yüksekliği 5 cm, tabanı 9 cm. Hacmi kaç cm³’tür?",
+        "answer": "405"
+      },
+      {
+        "question": "Bir dik üçgende dik kenarlar 8 cm ve 15 cm’dir. Hipotenüs uzunluğu kaç cm’dir?",
+        "answer": "17"
+      },
+      {
+        "question": "Bir küpün hacmi 512 cm³’tür. Bir kenar uzunluğu kaç cm’dir?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir küpün yüzey alanı 150 cm². Bir ayrıt uzunluğu kaç cm’dir?",
+        "answer": "5"
+      }
+    ]
+  },
+  "ortaokul_7": {
+    "kolay": [
+      {
+        "question": "Bir sayının %50’si 60 ise sayı kaçtır?",
+        "answer": "120"
+      },
+      {
+        "question": "Bir dikdörtgenin çevresi 40 cm, kısa kenarı 8 cm. Uzun kenar kaç cm’dir?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir karenin alanı 49 cm²’dir. Bir kenarı kaç cm’dir?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 12×5 cm². Alan kaçtır?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir üçgenin iç açılarının toplamı kaç derecedir?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir dörtgenin iç açılar toplamı kaç derecedir?",
+        "answer": "360"
+      },
+      {
+        "question": "Bir karenin çevresi 28 cm. Bir kenar kaç cm’dir?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir sayı 8’in 3 katıysa bu sayı kaçtır?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 8 cm, uzun kenarı 10 cm’dir. Alanı kaç cm²’dir?",
+        "answer": "80"
+      },
+      {
+        "question": "Bir sayının karesi 49’dur. Bu sayı kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir karenin alanı 64 cm²’dir. Bir kenar uzunluğu kaç cm’dir?",
+        "answer": "8"
+      },
+      {
+        "question": "9² + 4² işleminin sonucu kaçtır?",
+        "answer": "97"
+      },
+      {
+        "question": "Bir öğrencinin 10 soruluk testte 7 doğru, 2 yanlış, 1 boşu vardır. Başarı yüzdesi kaçtır?",
+        "answer": "70"
+      },
+      {
+        "question": "Bir sayının 3 katı 27’dir. Sayı kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir dikdörtgenin çevresi 48 cm’dir. Kısa kenarı 10 cm ise uzun kenarı kaç cm’dir?",
+        "answer": "14"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir sayının 3 katının 5 eksiği 10’dur. Sayı kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir sayının 1/3’ü 15’tir. Sayı kaçtır?",
+        "answer": "45"
+      },
+      {
+        "question": "Bir üçgenin bir açısı 70°, diğeri 50°. Üçüncü açı kaç derecedir?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir sayının 5 fazlasının 2 katı 20 ise sayı kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir dörtgenin iç açıları toplamı 360°. Üç açı 80°, 90° ve 110° ise dördüncü açı kaçtır?",
+        "answer": "80"
+      },
+      {
+        "question": "Bir sayının 3 katının 8 fazlası 26’dır. Bu sayı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir sayının 1/5’i 12’dir. Sayı kaçtır?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir doğru 90° dönerse hangi konuma gelir?",
+        "answer": "Dik konuma"
+      },
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 8 cm, uzun kenarı 12 cm’dir. Alanı kaç cm²’dir?",
+        "answer": "96"
+      },
+      {
+        "question": "Bir sınıfta 10 erkek, 20 kız vardır. Kızların oranı kaçtır?",
+        "answer": "2/3"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir sayının 2 katı 6 fazlasına eşittir. Sayı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir üçgende açıların oranı 2:3:4’tür. En büyük açı kaç derecedir?",
+        "answer": "80"
+      },
+      {
+        "question": "Bir sayının 4 fazlasının yarısı 10’dur. Sayı kaçtır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir üçgenin kenarları 7, 24 ve 25’tir. Bu üçgenin tipi kaçtır?",
+        "answer": "dik üçgen"
+      },
+      {
+        "question": "Bir karenin çevresi 48 cm. Bir kenar uzunluğu kaç cm’dir?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir sayının 3 katı 15 fazlasına eşittir. Sayı kaçtır?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir sayının 2 fazlasının 3 katı 27’dir. Sayı kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir sayının karesinin yarısı 50’dir. Bu sayı kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir sayının 2 katının 1 fazlası 25’tir. Bu sayı kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir dikdörtgenin uzun kenarı kısa kenarının 2 katıdır. Alanı 128 cm² ise kısa kenar kaç cm’dir?",
+        "answer": "8"
+      }
+    ]
+  },
+  "ortaokul_8": {
+    "kolay": [
+      {
+        "question": "Bir veri grubunun ortalaması 10’dur. 4 sayının toplamı kaçtır?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir sayının 20 fazlası 45’tir. Bu sayı kaçtır?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir doğru 180° dönerse hangi konuma gelir?",
+        "answer": "Kendisine"
+      },
+      {
+        "question": "Bir üçgenin iç açılarının ölçüleri 50°, 60° ve x°’dir. x kaçtır?",
+        "answer": "70"
+      },
+      {
+        "question": "24 ve 36 sayılarının en büyük ortak böleni (EBOB) kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "2’nin 4. kuvveti kaçtır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir torbada 3 kırmızı, 2 mavi bilye vardır. Kırmızı bilye seçme olasılığı kaçtır?",
+        "answer": "3/5"
+      },
+      {
+        "question": "Bir sayı hem 4’e hem 6’ya bölünebiliyorsa en küçük bu sayı kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "√100 işleminin sonucu kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "x = 5 ise, 3x + 4 işleminin sonucu kaçtır?",
+        "answer": "19"
+      },
+      {
+        "question": "Bir sınıfta 8 erkek, 12 kız vardır. Rastgele bir öğrenci seçildiğinde kız seçilme olasılığı kaçtır?",
+        "answer": "3/5"
+      },
+      {
+        "question": "Bir dik üçgende kenarlar 5 cm ve 12 cm. Hipotenüs kaç cm’dir?",
+        "answer": "13"
+      },
+      {
+        "question": "Bir küpün hacmi 64 cm³’tür. Bir ayrıt uzunluğu kaç cm’dir?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir dik üçgenin dik kenarları 5 cm ve 12 cm’dir. Hipotenüsü kaç cm’dir?",
+        "answer": "13"
+      },
+      {
+        "question": "Bir küpün bir kenarı 6 cm’dir. Hacmi kaç cm³’tür?",
+        "answer": "216"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir dikdörtgenin alanı 5x cm², kenarları x ve 5. x kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir sayı 2x + 3 = 9 denklemini sağlıyorsa x kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "√81 işleminin sonucu kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir torbada 5 kırmızı, 3 mavi, 2 yeşil bilye vardır. Kırmızı seçilme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir sayının küpü 27’dir. Bu sayı kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 7x², kenarları 7x ve x. x kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir karenin alanı 9x². x = 4 ise alan kaç cm²’dir?",
+        "answer": "144"
+      },
+      {
+        "question": "Bir dik üçgenin dik kenarları 9 cm ve 40 cm’dir. Hipotenüs uzunluğu kaç cm’dir?",
+        "answer": "41"
+      },
+      {
+        "question": "Bir dik üçgende kenarlar 8 cm ve 15 cm. Hipotenüs kaç cm’dir?",
+        "answer": "17"
+      },
+      {
+        "question": "Bir cebirsel ifadede x = 4 ise, 2x² + 3x işleminin sonucu kaçtır?",
+        "answer": "44"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir sayının karekökü 9’dur. Sayı kaçtır?",
+        "answer": "81"
+      },
+      {
+        "question": "Bir torbada 4 kırmızı, 3 mavi, 5 yeşil bilye vardır. Mavi seçilme olasılığı kaçtır?",
+        "answer": "1/3"
+      },
+      {
+        "question": "Bir veri grubunda 5, 7, 8, 10, 10, 12 sayıları vardır. Bu grubun medyanı kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir dik üçgenin kenarları 9, 40, x. Hipotenüs kaçtır?",
+        "answer": "41"
+      },
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 2x, uzun kenarı 3x. Çevresi 50 cm ise x kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir dik üçgenin kenarları 9 ve 12. Hipotenüs kaçtır?",
+        "answer": "15"
+      },
+      {
+        "question": "2⁵ × 2³ işleminin sonucu kaçtır?",
+        "answer": "256"
+      },
+      {
+        "question": "Bir kare prizmanın tabanı 6 cm, yüksekliği 10 cm’dir. Hacmi kaç cm³’tür?",
+        "answer": "360"
+      },
+      {
+        "question": "x = 2, y = 3 ise, 3x² + 2y işleminin sonucu kaçtır?",
+        "answer": "18"
+      },
+      {
+        "question": "Bir dik üçgende bir dik kenar 15 cm, hipotenüs 17 cm’dir. Diğer dik kenar kaç cm’dir?",
+        "answer": "8"
+      }
+    ]
+  },
+  "lise_9": {
+    "kolay": [
+      {
+        "question": "2x + 5 = 15 denklemini sağlayan x değeri kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "√49 işleminin sonucu kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "3² + 4² işleminin sonucu kaçtır?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir dik üçgenin dik kenarları 6 ve 8 ise hipotenüs uzunluğu kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir üçgenin iç açıları toplamı kaç derecedir?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir dörtgenin iç açıları toplamı kaçtır?",
+        "answer": "360"
+      },
+      {
+        "question": "Bir sayının 3 katı 24 ise sayı kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir karenin alanı 64 cm² ise bir kenar uzunluğu kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "2³ × 2⁴ işleminin sonucu kaçtır?",
+        "answer": "128"
+      },
+      {
+        "question": "√49 işleminin sonucu kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "x = 3 iken 2x + 5 işleminin sonucu kaçtır?",
+        "answer": "11"
+      },
+      {
+        "question": "Bir sayının karesi 64’tür. Bu sayı kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "x + 5 = 12 denkleminde x kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir dik üçgende dik kenarlar 6 cm ve 8 cm ise hipotenüs kaç cm’dir?",
+        "answer": "10"
+      },
+      {
+        "question": "3x = 15 ise x kaçtır?",
+        "answer": "5"
+      }
+    ],
+    "orta": [
+      {
+        "question": "x/2 + 3 = 7 denklemini sağlayan x değeri kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir sayı 3x – 5 = 16 denklemini sağlıyorsa x kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir dikdörtgenin kenarları 5x ve 3x. Çevresi 64 cm ise x kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir üçgende kenarlar 6, 8, 10 cm ise bu üçgenin tipi kaçtır?",
+        "answer": "dik üçgen"
+      },
+      {
+        "question": "Bir karenin çevresi 32 cm. Bir kenar uzunluğu kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir dik üçgende dik kenar 9 cm, hipotenüs 15 cm ise diğer kenar kaç cm’dir?",
+        "answer": "12"
+      },
+      {
+        "question": "√25 × 3² işleminin sonucu kaçtır?",
+        "answer": "45"
+      },
+      {
+        "question": "Bir dik üçgende dik kenar uzunlukları 9 cm ve 12 cm’dir. Hipotenüs kaç cm’dir?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir sayının 2 katının 5 eksiği 21’dir. Sayı kaçtır?",
+        "answer": "13"
+      },
+      {
+        "question": "√36 + 2³ işleminin sonucu kaçtır?",
+        "answer": "14"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir sayının 2 fazlasının karesi 49’dur. Sayı kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir üçgende kenarlar 7, 24 ve x cm. x’in alabileceği en küçük tam sayı değeri kaçtır?",
+        "answer": "18"
+      },
+      {
+        "question": "Bir sayının karekökü 5 fazlasına eşittir. Sayı kaçtır?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir sayı 2x + 4 = 18 denklemini sağlıyorsa x kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir üçgenin kenarları 5, 12 ve 13’tür. Bu üçgenin alanı kaç cm²’dir?",
+        "answer": "30"
+      },
+      {
+        "question": "2³ × 4² işleminin sonucu kaçtır?",
+        "answer": "256"
+      },
+      {
+        "question": "√(49 + 16) işleminin sonucu kaçtır?",
+        "answer": "√65"
+      },
+      {
+        "question": "Bir dik üçgende bir dik kenar 7 cm, hipotenüs 25 cm ise diğer kenar kaç cm’dir?",
+        "answer": "24"
+      },
+      {
+        "question": "x² - 6x + 8 = 0 denklemini sağlayan x değerleri nelerdir?",
+        "answer": "2 ve 4"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 4x², kenarları 2x ve 2x. x kaçtır?",
+        "answer": "1"
+      }
+    ]
+  },
+  "lise_10": {
+    "kolay": [
+      {
+        "question": "√81 + 2² işleminin sonucu kaçtır?",
+        "answer": "13"
+      },
+      {
+        "question": "Bir sayının 4 katı 32 ise sayı kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "x - 9 = 4 denkleminde x kaçtır?",
+        "answer": "13"
+      },
+      {
+        "question": "Bir sayının küpü 27’dir. Bu sayı kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir doğru 90° dönerse hangi konuma gelir?",
+        "answer": "Dik konuma"
+      },
+      {
+        "question": "Bir karenin bir kenarı 5 cm ise alanı kaç cm²’dir?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir sayı hem 3’e hem 4’e bölünebiliyorsa en küçük bu sayı kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "√16 + 3³ işleminin sonucu kaçtır?",
+        "answer": "31"
+      },
+      {
+        "question": "x² = 81 ise x kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "x = 2 iken 5x² - 3 işleminin sonucu kaçtır?",
+        "answer": "17"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = 2x + 3 için f(5) kaçtır?",
+        "answer": "13"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = 3x + 2 ise, f(4) kaçtır?",
+        "answer": "14"
+      },
+      {
+        "question": "f(x) = x + 7 fonksiyonunda f(5) kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "f(x) = 2x + 3 fonksiyonunda f(0) değeri kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = 2x² - 1 ise, f(3) kaçtır?",
+        "answer": "17"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir sayı hem 2’nin hem 3’ün katıdır. 30’dan küçük en büyük bu sayı kaçtır?",
+        "answer": "24"
+      },
+      {
+        "question": "x² – 4x = 0 denklemini sağlayan x değerleri nelerdir?",
+        "answer": "0 ve 4"
+      },
+      {
+        "question": "Bir sayı 3'ün karesi ile 4'ün karesinin toplamına eşittir. Bu sayı kaçtır?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir karenin köşegen uzunluğu 10√2 cm ise bir kenarı kaç cm’dir?",
+        "answer": "10"
+      },
+      {
+        "question": "x² = 49 denkleminde x’in pozitif değeri kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir sayının karesinin 3 fazlası 28’dir. Sayı kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "x = 4 ise, 2x³ + x² işleminin sonucu kaçtır?",
+        "answer": "40"
+      },
+      {
+        "question": "f(x) = x² - 2x + 1 fonksiyonu için f(3) kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "f(x) = 2x² + 3x fonksiyonunda f(2) değeri kaçtır?",
+        "answer": "14"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = x² - 4x + 3 ise f(5) değeri kaçtır?",
+        "answer": "8"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir logaritma sorusu: log₂8 ifadesi kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "x² - 5x + 6 = 0 denkleminde x’in değerleri nelerdir?",
+        "answer": "2 ve 3"
+      },
+      {
+        "question": "x² = 16x - 64 denkleminde x kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "√(9x²) = 3x eşitliği hangi x değerleri için doğrudur?",
+        "answer": "x ≥ 0"
+      },
+      {
+        "question": "Bir denklem: x² - 9 = 0. Çözüm kümesi kaçtır?",
+        "answer": "{-3, 3}"
+      },
+      {
+        "question": "sin30° + cos60° işleminin sonucu kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²+2x için f(-3) kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "f(x) = x² - 4x + 4 fonksiyonunun tepe noktası hangi koordinattadır?",
+        "answer": "(2, 0)"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = 3x² - 12x + 9’un minimum değeri kaçtır?",
+        "answer": "0"
+      },
+      {
+        "question": "f(x) = 2x + 1 ve g(x) = x² ise (f ∘ g)(3) değeri kaçtır?",
+        "answer": "19"
+      }
+    ]
+  },
+  "lise_11": {
+    "kolay": [
+      {
+        "question": "f(x) = 3x + 2 için f(4) değeri kaçtır?",
+        "answer": "14"
+      },
+      {
+        "question": "Bir sayının karesi 49 ise sayı kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir üçgenin kenarları 9, 12 ve 15’tir. Bu üçgenin tipi kaçtır?",
+        "answer": "dik üçgen"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²−9. f(5) kaçtır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir karenin alanı 36 cm². Bir kenar kaç cm’dir?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 5x², kısa kenarı 5 cm. Uzun kenar kaç cm’dir?",
+        "answer": "x²"
+      },
+      {
+        "question": "Bir sayı 3x + 5 = 20 denklemini sağlıyorsa x kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir dörtgenin iç açıları toplamı kaç derecedir?",
+        "answer": "360"
+      },
+      {
+        "question": "Bir üçgenin bir açısı 60°, diğer açısı 80°. Üçüncü açı kaçtır?",
+        "answer": "40"
+      },
+      {
+        "question": "sin30° değeri kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "cos60° değeri kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "tan45° değeri kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "f(x) = 2x + 3 fonksiyonunda f(2) kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir doğrunun eğimi 2, y-eksenini kestiği nokta 3 ise denklemi kaçtır?",
+        "answer": "y = 2x + 3"
+      },
+      {
+        "question": "x + 4 = 10 denkleminde x kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir çemberin merkezi (0,0), yarıçapı 5’tir. Denklemi kaçtır?",
+        "answer": "x² + y² = 25"
+      },
+      {
+        "question": "Bir küpün bir kenarı 4 cm’dir. Hacmi kaç cm³’tür?",
+        "answer": "64"
+      },
+      {
+        "question": "Bir zar atıldığında tek sayı gelme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir kürenin yarıçapı 3 cm’dir. Hacmi (π ≈ 3 al) yaklaşık kaç cm³’tür?",
+        "answer": "108"
+      },
+      {
+        "question": "f(x) = x² + 1 fonksiyonunda f(3) değeri kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir doğru x-eksenini 4’te kesiyorsa denklemi ne olabilir?",
+        "answer": "y = k(x - 4)"
+      },
+      {
+        "question": "Bir silindirin taban yarıçapı 5 cm, yüksekliği 10 cm’dir. Hacmi kaç cm³’tür? (π=3 al)",
+        "answer": "750"
+      },
+      {
+        "question": "Bir üçgenin iç açıları toplamı kaç derecedir?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir doğru y = 3x + 2 denklemiyle verilmiştir. Eğim kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "sin0° değeri kaçtır?",
+        "answer": "0"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir fonksiyon f(x)=x²−4x+3 için f(5) kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=√x. f(9) kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir üçgende kenarlar 8, 15 ve x. x’in alabileceği aralık kaçtır?",
+        "answer": "(7,23)"
+      },
+      {
+        "question": "cos²30° + sin²30° işleminin sonucu kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "f(x) = x² - 2x + 1 fonksiyonunun grafiği hangi noktada tepe noktasına sahiptir?",
+        "answer": "(1, 0)"
+      },
+      {
+        "question": "Bir doğrunun denklemi y = -2x + 5’tir. Bu doğrunun x-eksenini kestiği nokta kaçtır?",
+        "answer": "(2.5, 0)"
+      },
+      {
+        "question": "x² - 9 = 0 denkleminin kökleri nelerdir?",
+        "answer": "-3 ve 3"
+      },
+      {
+        "question": "Bir kürenin yarıçapı 6 cm’dir. Hacmi (π=3 al) yaklaşık kaç cm³’tür?",
+        "answer": "864"
+      },
+      {
+        "question": "sin45° × cos45° işleminin sonucu kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "İki zar atıldığında toplamın 7 gelme olasılığı kaçtır?",
+        "answer": "1/6"
+      },
+      {
+        "question": "Bir dik üçgende bir dik kenar 8, hipotenüs 10 ise diğer kenar kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir doğrunun eğimi -3, y-eksenini kesme noktası -2 ise denklemi kaçtır?",
+        "answer": "y = -3x - 2"
+      },
+      {
+        "question": "f(x) = 3x² + 2x fonksiyonunda f(-1) kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "sin²60° + cos²60° işleminin sonucu kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir sayının logaritması: log₂16 ifadesi kaçtır?",
+        "answer": "4"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir üçgenin kenarları 5, 12, 13. Alanı kaçtır?",
+        "answer": "30"
+      },
+      {
+        "question": "sin²x + cos²x = 1 eşitliğini sağlayan x değerlerinden biri 30° ise cosx kaçtır?",
+        "answer": "√3/2"
+      },
+      {
+        "question": "f(x) = x² - 6x + 8 fonksiyonunun tepe noktası hangi koordinattadır?",
+        "answer": "(3, -1)"
+      },
+      {
+        "question": "y = 2x + 3 ve y = -x + 9 doğruları hangi noktada kesişir?",
+        "answer": "(2, 7)"
+      },
+      {
+        "question": "x² - 4x - 5 = 0 denkleminde köklerin çarpımı kaçtır?",
+        "answer": "-5"
+      },
+      {
+        "question": "sinx = 3/5 ise cosx kaçtır?",
+        "answer": "4/5"
+      },
+      {
+        "question": "Bir zar iki kez atılıyor. Toplamın 8 gelme olasılığı kaçtır?",
+        "answer": "5/36"
+      },
+      {
+        "question": "Bir koninin taban yarıçapı 3 cm, yüksekliği 12 cm’dir. Hacmi (π=3 al) kaç cm³’tür?",
+        "answer": "108"
+      },
+      {
+        "question": "Bir kürenin yüzey alanı 324π cm² ise yarıçapı kaç cm’dir?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir parabol y = x² - 4x + 4 denklemiyle verilmiştir. Tepe noktasının x koordinatı kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir dik üçgende bir dik kenar 5, hipotenüs 13’tür. Diğer kenar kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = x³ - 3x² + 2x için yerel maksimum noktası hangi x değerindedir?",
+        "answer": "x = 1"
+      },
+      {
+        "question": "Bir trigonometrik denklemde sinx = 1/2 ise, 0° ≤ x ≤ 360° aralığında x kaçtır?",
+        "answer": "30° ve 150°"
+      },
+      {
+        "question": "Bir denklem: log₅x = 2 ise x kaçtır?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir logaritma sorusu: log₁₀(1/100) = ?",
+        "answer": "-2"
+      }
+    ]
+  },
+  "lise_12": {
+    "kolay": [
+      {
+        "question": "Bir dikdörtgen prizmanın tabanı 6x4 cm, yüksekliği 5 cm’dir. Hacmi kaçtır?",
+        "answer": "120"
+      },
+      {
+        "question": "Bir çemberin yarıçapı 7 cm’dir. Çevresi kaç cm’dir? (π=3 al)",
+        "answer": "42"
+      },
+      {
+        "question": "Bir olayın olasılığı 0.25’tir. Bu olayın olmama olasılığı kaçtır?",
+        "answer": "0.75"
+      },
+      {
+        "question": "Bir dik üçgende bir dik kenar 9 cm, diğer kenar 12 cm ise hipotenüs kaçtır?",
+        "answer": "15"
+      },
+      {
+        "question": "2³ işleminin sonucu kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "sin90° değeri kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "cos0° değeri kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = 2x² ise f(3) kaçtır?",
+        "answer": "18"
+      },
+      {
+        "question": "Bir dik üçgenin hipotenüsü 13 cm, dik kenarları 5 cm ve x cm’dir. x kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir küpün bir kenarı 3 cm’dir. Yüzey alanı kaç cm²’dir?",
+        "answer": "54"
+      },
+      {
+        "question": "Bir dik üçgende tan45° değeri kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = x² - 4x + 3’ün minimum değeri kaçtır?",
+        "answer": "-1"
+      },
+      {
+        "question": "Bir doğru y = x denklemiyle veriliyorsa eğimi kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "cos180° değeri kaçtır?",
+        "answer": "-1"
+      },
+      {
+        "question": "Bir logaritma sorusu: log₁₀100 = ?",
+        "answer": "2"
+      },
+      {
+        "question": "log₁₀(100) işleminin sonucu kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir sayının logaritması 0’dır. Bu sayı kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Limit x→2 iken (x + 3) fonksiyonunun limiti kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir sayının 2 katının logaritması log₂(8)’dir. Bu sayı kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir limitin sağ ve sol limiti eşitse limit var mıdır?",
+        "answer": "Evet"
+      },
+      {
+        "question": "∫2x dx işleminin sonucu kaçtır?",
+        "answer": "x² + C"
+      },
+      {
+        "question": "Bir geometrik dizinin ilk terimi 2, ortak oranı 3’tür. 3. terim kaçtır?",
+        "answer": "18"
+      },
+      {
+        "question": "Bir fonksiyonun türevi f’(x) = 0 ise, fonksiyonun grafiği nasıldır?",
+        "answer": "Yatay (sabit)"
+      },
+      {
+        "question": "Bir aritmetik dizinin ilk terimi 4, ortak farkı 3’tür. 5. terim kaçtır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = 3x + 1 ise, türevi f’(x) kaçtır?",
+        "answer": "3"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir logaritma: log₃27 kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "log₂(8) + log₂(4) işleminin sonucu kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = x³ - 3x² + 2x için f’(x) kaçtır?",
+        "answer": "3x² - 6x + 2"
+      },
+      {
+        "question": "∫x dx işleminin sonucu kaçtır?",
+        "answer": "(x² / 2) + C"
+      },
+      {
+        "question": "log₃(9) - log₃(3) işleminin sonucu kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir fonksiyonun türevi negatif ise grafiğin özelliği kaçtır?",
+        "answer": "Azalan"
+      },
+      {
+        "question": "Bir limitte fonksiyonun sağ limiti ve sol limiti farklıysa, fonksiyonun limiti var mıdır?",
+        "answer": "Hayır"
+      },
+      {
+        "question": "Bir geometrik dizinin ilk terimi 2, ortak oranı 3. 4. terim kaçtır?",
+        "answer": "54"
+      },
+      {
+        "question": "Bir aritmetik dizide ilk terim 5, ortak fark 4. 6. terim kaçtır?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir limit sorusu: lim (x→2) (x² - 4)/(x - 2) kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir türev sorusu: f(x)=x² için f'(x) kaçtır?",
+        "answer": "2x"
+      },
+      {
+        "question": "Bir integral sorusu: ∫2x dx kaçtır?",
+        "answer": "x² + C"
+      },
+      {
+        "question": "lim x→1 için (x² - 1) / (x - 1) işleminin limiti kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir aritmetik dizide a₁ = 2, d = 4’tür. a₆ terimi kaçtır?",
+        "answer": "22"
+      },
+      {
+        "question": "Bir geometrik dizide a₁ = 3, r = 2 ise a₄ kaçtır?",
+        "answer": "24"
+      }
+    ],
+    "zor": [
+      {
+        "question": "log₂(32) - log₂(4) işleminin sonucu kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "lim x→0 için (sinx / x) işleminin sonucu kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "∫(2x + 1) dx işleminin sonucu kaçtır?",
+        "answer": "x² + x + C"
+      },
+      {
+        "question": "log₃(81) = ?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir limitte sonsuz/sonsuz belirsizliği varsa ve pay ve payda aynı dereceden polinomlarsa limit kaçtır?",
+        "answer": "Önde gelen katsayıların oranı"
+      },
+      {
+        "question": "Bir fonksiyonun türevi: f(x)=3x²−2x+1 için f'(2) kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir integral: ∫(3x² + 2x)dx kaçtır?",
+        "answer": "x³ + x² + C"
+      },
+      {
+        "question": "Bir limit sorusu: lim (x→1) (x³−1)/(x−1) kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir dizi: a₁=2, a₂=6, a₃=18. Bu dizinin türü kaçtır?",
+        "answer": "geometrik"
+      },
+      {
+        "question": "Bir türev: f(x)=x³−2x. f'(3) kaçtır?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir integral: ∫(x+1)² dx kaçtır?",
+        "answer": "(x³/3)+(x²)+x+C"
+      },
+      {
+        "question": "Bir limit sorusu: lim (x→∞) (3x²+2)/(x²+5) kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir aritmetik dizinin ilk terimi 5, ortak farkı -2’dir. 10. terim kaçtır?",
+        "answer": "-13"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = e^x için f’(x) kaçtır?",
+        "answer": "e^x"
+      },
+      {
+        "question": "Bir geometrik dizide a₁ = 2, r = 3’tür. a₅ terimi kaçtır?",
+        "answer": "162"
+      }
+    ]
+  },
+  "tyt": {
+    "kolay": [
+      {
+        "question": "2x + 4 = 10 denklemini sağlayan x değeri kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "√81 işleminin sonucu kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir dik üçgende kenarlar 3 ve 4 ise hipotenüs kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir sayının %20’si 30 ise sayı kaçtır?",
+        "answer": "150"
+      },
+      {
+        "question": "x² = 64 ise x kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir karenin çevresi 36 cm. Bir kenar kaç cm’dir?",
+        "answer": "9"
+      },
+      {
+        "question": "f(x)=x²+1 için f(4) kaçtır?",
+        "answer": "17"
+      },
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 5, uzun kenarı 8. Alanı kaçtır?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir sayının 2 katı 18 ise sayı kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir karenin alanı 81 cm². Bir kenarı kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir doğal sayının en küçük asal çarpanı her zaman kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "Tek bir asal sayı örneği veriniz.",
+        "answer": "3"
+      },
+      {
+        "question": "100 sayısının basamak sayısı kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir sayının 10 ile bölümünden kalan, sayının hangi basamağını verir?",
+        "answer": "Birler basamağı"
+      },
+      {
+        "question": "Bir sayı 5 ile tam bölünüyorsa birler basamağı ne olabilir?",
+        "answer": "0 veya 5"
+      },
+      {
+        "question": "36 ve 48 sayılarının EBOB’u kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "6 ve 8 sayılarının EKOK’u kaçtır?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir sayı 9’a tam bölünüyorsa rakamları toplamı neye eşittir?",
+        "answer": "9'un katı"
+      },
+      {
+        "question": "Bir sayı 2 ve 3’e tam bölünüyorsa hangi sayıya da tam bölünür?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir sayı 4’e bölünebiliyorsa son iki basamağı hangi sayıya bölünebilir olmalıdır?",
+        "answer": "4"
+      },
+      {
+        "question": "−3, 5, 0, 2 sayılarından en küçük olan hangisidir?",
+        "answer": "-3"
+      },
+      {
+        "question": "|−5| değeri kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir rasyonel sayının payı ve paydası aynıysa değeri kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "−2 < x < 4 aralığında kaç tam sayı vardır?",
+        "answer": "5"
+      },
+      {
+        "question": "Mutlak değeri 7 olan iki sayı yazınız.",
+        "answer": "7 ve -7"
+      },
+      {
+        "question": "1/2 + 1/3 işleminin sonucu kaçtır?",
+        "answer": "5/6"
+      },
+      {
+        "question": "2³ işleminin sonucu kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "√49 işleminin sonucu kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir sayının karesi 81 ise bu sayı kaçtır?",
+        "answer": "9 veya -9"
+      },
+      {
+        "question": "x² = 16 denkleminde x kaçtır?",
+        "answer": "4 veya -4"
+      },
+      {
+        "question": "3² × 3³ işleminin sonucu kaçtır?",
+        "answer": "243"
+      },
+      {
+        "question": "Bir sayının karekökü 10 ise sayının kendisi kaçtır?",
+        "answer": "100"
+      },
+      {
+        "question": "x³ = 8 denkleminde x kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "a² − b² ifadesi çarpanlarına nasıl ayrılır?",
+        "answer": "(a + b)(a - b)"
+      },
+      {
+        "question": "3/4 oranı yüzde olarak kaçtır?",
+        "answer": "75%"
+      },
+      {
+        "question": "Bir iş 5 işçi tarafından 10 günde bitiriliyorsa, aynı işi 10 işçi kaç günde bitirir?",
+        "answer": "5"
+      },
+      {
+        "question": "2x = 10 denkleminde x kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir sayının 25%’i 10 ise sayının tamamı kaçtır?",
+        "answer": "40"
+      },
+      {
+        "question": "x + 3 = 8 denkleminde x kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir sayı 4 katının 8 fazlası 20’dir. Sayı kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Ali’nin yaşı 10, babasının yaşı 30’dur. Kaç yıl sonra babasının yaşı Ali’nin yaşının iki katı olur?",
+        "answer": "10 yıl sonra"
+      },
+      {
+        "question": "Bir araç 60 km/s hızla 2 saat giderse kaç km yol alır?",
+        "answer": "120"
+      },
+      {
+        "question": "Bir işçi 6 günde bir işi bitiriyorsa, 2 işçi aynı işi kaç günde bitirir?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir malın satış fiyatı 200 TL, maliyeti 150 TL’dir. Kâr yüzdesi kaçtır?",
+        "answer": "33.3%"
+      },
+      {
+        "question": "Bir karışımda %20 tuz vardır. 100 g karışımda kaç gram tuz vardır?",
+        "answer": "20"
+      },
+      {
+        "question": "Bir saatte 60 km giden araba 3 saatte kaç km gider?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir kişi 200 TL’ye aldığı ürünü 240 TL’ye satarsa kâr oranı kaçtır?",
+        "answer": "20%"
+      },
+      {
+        "question": "Bir bahçede 12 elma ağacı, 8 armut ağacı vardır. Elma ağaçlarının oranı kaçtır?",
+        "answer": "3/5"
+      },
+      {
+        "question": "Bir grafik 3 öğrenci grubunun ortalamasını gösteriyor. 60, 70, 80 ortalamalarının genel ortalaması kaçtır?",
+        "answer": "70"
+      },
+      {
+        "question": "Bir kesrin payı 4 artırılırsa değeri 1 oluyor. Başlangıçta kesir 1/2 idi. Payda kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir kümenin eleman sayısı 5’tir. Alt küme sayısı kaçtır?",
+        "answer": "32"
+      },
+      {
+        "question": "A = {1, 2, 3} ve B = {a, b} ise Kartezyen çarpımın eleman sayısı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir önerme doğru ise doğruluk değeri kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir yanlış önermenin değili kaçtır?",
+        "answer": "Doğru"
+      },
+      {
+        "question": "Bir önermede p: 'Bugün yağmur yağıyor.' q: 'Zemin ıslak.' p⇒q önermesinin anlamı kaçtır?",
+        "answer": "Yağmur yağıyorsa zemin ıslaktır."
+      },
+      {
+        "question": "f(x) = 3x + 2 fonksiyonunda f(4) kaçtır?",
+        "answer": "14"
+      },
+      {
+        "question": "Bir polinom P(x) = x² + 2x + 1 ise sabit terimi kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "x² − 5x + 6 = 0 denkleminin kökleri kaçtır?",
+        "answer": "2 ve 3"
+      },
+      {
+        "question": "f(x) = x² fonksiyonunda f(−3) kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "P(x) = 2x³ + 3x² + 1 polinomunun derecesi kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir parabolün tepe noktası (2, 0) ise, bu parabol x² − 4x + 4 şeklinde yazılır mı?",
+        "answer": "Evet"
+      },
+      {
+        "question": "x² = 9 denkleminde köklerin toplamı kaçtır?",
+        "answer": "0"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = 2x + 5 için f(0) kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "5 farklı kalem kaç farklı şekilde sıralanabilir?",
+        "answer": "120"
+      },
+      {
+        "question": "Bir sınıfta 10 öğrenciden 2’si kaç şekilde seçilebilir?",
+        "answer": "45"
+      },
+      {
+        "question": "Bir zar atıldığında 3 gelme olasılığı kaçtır?",
+        "answer": "1/6"
+      },
+      {
+        "question": "Bir paranın tura gelme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir istatistik çalışmasında ortalama 50, veri sayısı 5’tir. Toplam veri değeri kaçtır?",
+        "answer": "250"
+      },
+      {
+        "question": "Bir veri grubunda en çok tekrar eden değere ne denir?",
+        "answer": "Mod"
+      },
+      {
+        "question": "Bir veri grubunun ortalaması 10, medyanı 8 ise, dağılım hangi yönde dağılmıştır?",
+        "answer": "Sağa"
+      },
+      {
+        "question": "Bir zar atılıyor, çift sayı gelme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir torbada 3 kırmızı, 2 mavi top vardır. Kırmızı top çekilme olasılığı kaçtır?",
+        "answer": "3/5"
+      },
+      {
+        "question": "Bir sınıfta 20 öğrenciden 12’si kızdır. Erkek oranı kaçtır?",
+        "answer": "2/5"
+      }
+    ],
+    "orta": [
+      {
+        "question": "x² - 5x + 6 = 0 denklemini sağlayan x değerleri nelerdir?",
+        "answer": "2 ve 3"
+      },
+      {
+        "question": "Bir üçgende kenarlar 5, 12, x. x kaç olabilir?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir logaritma: log₃27 = ?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=2x−1. f(5)=?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir dizi: a₁=2, a₂=6, a₃=18. Ortak oran kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir sayı 3x + 2 = 11 denklemini sağlıyorsa x=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir dörtgenin iç açıları toplamı kaç derecedir?",
+        "answer": "360"
+      },
+      {
+        "question": "Bir dik üçgende dik kenarlar 9, 12. Hipotenüs kaçtır?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²−4x+3. f(2)=?",
+        "answer": "-1"
+      },
+      {
+        "question": "Bir karenin köşegen uzunluğu 6√2 ise kenarı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir çift sayının 3 katı daima hangi tür sayıdır?",
+        "answer": "Çift"
+      },
+      {
+        "question": "Bir sayı hem 2’ye hem 3’e tam bölünüyorsa, bu sayı 6’ya da tam bölünür mü?",
+        "answer": "Evet"
+      },
+      {
+        "question": "Bir doğal sayının 4 ile bölümünden kalan 2 ise, bu sayı 10 olduğunda kalan kaç olur?",
+        "answer": "2"
+      },
+      {
+        "question": "Üç basamaklı en küçük çift sayı kaçtır?",
+        "answer": "100"
+      },
+      {
+        "question": "EBOB(18, 24) = ?",
+        "answer": "6"
+      },
+      {
+        "question": "EKOK(8, 12) = ?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir sayının 5’e bölümünden kalan 3’tür. Bu sayı 15 artırılırsa kalan ne olur?",
+        "answer": "3"
+      },
+      {
+        "question": "x = 3/4 ve y = 1/2 ise, x + y işleminin sonucu kaçtır?",
+        "answer": "5/4"
+      },
+      {
+        "question": "Bir kesrin payı 2 katına çıkar, paydası 4 katına çıkarılırsa kesir nasıl değişir?",
+        "answer": "Yarıya iner"
+      },
+      {
+        "question": "Rasyonel bir sayının tersi alınırsa pay ile payda nasıl yer değiştirir?",
+        "answer": "Yer değiştirir"
+      },
+      {
+        "question": "2³ × 2⁴ işleminin sonucu kaçtır?",
+        "answer": "128"
+      },
+      {
+        "question": "√(36 + 64) işleminin sonucu kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir sayının karesinin 9 eksiği 0 ise sayı kaçtır?",
+        "answer": "3 veya -3"
+      },
+      {
+        "question": "a² − 4a + 4 ifadesi çarpanlara ayrıldığında sonucu kaçtır?",
+        "answer": "(a - 2)²"
+      },
+      {
+        "question": "x² = 49 ise, x kaçtır?",
+        "answer": "7 veya -7"
+      },
+      {
+        "question": "Bir sayının karekökü 5’tir. Sayı kaçtır?",
+        "answer": "25"
+      },
+      {
+        "question": "|x − 3| = 5 eşitliğini sağlayan x değerleri nelerdir?",
+        "answer": "8 ve -2"
+      },
+      {
+        "question": "x + 4 > 9 eşitsizliğini sağlayan en küçük tam sayı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "x − 2 = 5 denkleminde x kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir denklemde bilinmeyen hem payda hem payda üstteyse ne yapılır?",
+        "answer": "Ortak payda bulunur"
+      },
+      {
+        "question": "Bir işçi bir işi 8 günde bitiriyor. Aynı işten 2 işçi varsa kaç günde biter?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir araba 90 km/s hızla 4 saat giderse kaç km yol alır?",
+        "answer": "360"
+      },
+      {
+        "question": "Bir baba 40, oğlu 10 yaşında. Kaç yıl sonra baba yaşının oğlunun iki katı olur?",
+        "answer": "10 yıl sonra"
+      },
+      {
+        "question": "Bir ürünün maliyeti 200 TL, satış fiyatı 250 TL’dir. Kâr yüzdesi kaçtır?",
+        "answer": "25%"
+      },
+      {
+        "question": "Bir karışımın %20’si tuzdur. 200 g karışımda kaç g tuz vardır?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir kamyon 240 km yolu 80 km/s hızla giderse kaç saatte gider?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir kişi bir işi 12 günde bitiriyor. Aynı işi 3 kişi kaç günde bitirir?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir havuzun 1/3’ü dolu. Havuzun tamamı 90 litre ise dolu kısmın hacmi kaçtır?",
+        "answer": "30"
+      },
+      {
+        "question": "Bir alışverişte indirim oranı %10’dur. 300 TL’lik ürün indirimle kaç TL olur?",
+        "answer": "270"
+      },
+      {
+        "question": "Bir çikolatanın fiyatı 4 TL, 5 tane alınırsa toplam fiyat kaçtır?",
+        "answer": "20"
+      },
+      {
+        "question": "f(x) = 2x + 1 ve g(x) = x² ise (f ∘ g)(2) kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir polinom P(x) = x³ + 2x² + 1’in derecesi kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "x² − 5x + 6 = 0 denkleminin köklerinin çarpımı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir fonksiyonun grafiği y = x doğrusuna göre simetrikse ters fonksiyon mudur?",
+        "answer": "Evet"
+      },
+      {
+        "question": "Bir zar iki kez atıldığında çift sayı gelme olasılığı kaçtır?",
+        "answer": "1/4"
+      },
+      {
+        "question": "Bir torbada 3 kırmızı, 2 mavi top vardır. Kırmızı top çekme olasılığı kaçtır?",
+        "answer": "3/5"
+      },
+      {
+        "question": "Bir grup öğrencinin yaş ortalaması 15’tir. 3 öğrenci daha katılırsa ve ortalama değişmezse, yeni öğrencilerin yaş ortalaması kaçtır?",
+        "answer": "15"
+      },
+      {
+        "question": "5 farklı kalem 2 farklı kişiye kaç şekilde dağıtılabilir?",
+        "answer": "32"
+      },
+      {
+        "question": "Bir önermede hem p hem q doğruysa p ∧ q önermesinin sonucu kaçtır?",
+        "answer": "Doğru"
+      },
+      {
+        "question": "Bir veri grubunda 10, 15, 20 değerleri varsa ortalama kaçtır?",
+        "answer": "15"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir limit: lim (x→2) (x²−4)/(x−2) = ?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir türev: f(x)=x³−2x. f'(2)=?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir integral: ∫(3x² + 2x)dx = ?",
+        "answer": "x³ + x² + C"
+      },
+      {
+        "question": "Bir denklem: log₂x = 5 ise x=?",
+        "answer": "32"
+      },
+      {
+        "question": "Bir geometrik dizide a₁=2, r=3. 5. terim=?",
+        "answer": "162"
+      },
+      {
+        "question": "Bir fonksiyon: f(x)=1/x. f'(x)=?",
+        "answer": "-1/x²"
+      },
+      {
+        "question": "Bir oran sorusu: 2 işçi 6 günde işin yarısını yapıyor. 4 işçi tüm işi kaç günde yapar?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir üçgenin kenarları 7, 24, 25. Bu üçgenin alanı kaçtır?",
+        "answer": "84"
+      },
+      {
+        "question": "Bir dizi: aₙ=3n+2. a₁₀=?",
+        "answer": "32"
+      },
+      {
+        "question": "Bir integral: ∫(2x+1)dx = ?",
+        "answer": "x² + x + C"
+      },
+      {
+        "question": "Bir doğal sayı hem 4’e hem 6’ya bölünebiliyor. Bu sayı en küçük kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir üç basamaklı sayı hem 5’e hem 9’a tam bölünüyorsa en küçük bu sayı kaçtır?",
+        "answer": "90"
+      },
+      {
+        "question": "Bir sayının %25’i 60 ise, sayının %10’u kaçtır?",
+        "answer": "24"
+      },
+      {
+        "question": "EBOB(84, 120) ve EKOK(84, 120) çarpımı kaçtır?",
+        "answer": "10080"
+      },
+      {
+        "question": "Bir kesir sadeleştirildiğinde 3/4 oluyorsa, pay 12 ise payda kaçtır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir sayı 3’ün katı ama 9’un katı değilse, bu sayı 18’in katı olabilir mi?",
+        "answer": "Hayır"
+      },
+      {
+        "question": "Bir sayı 8 ile tam bölünebiliyorsa son üç basamağı hangi sayıya bölünebilir olmalıdır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir kesrin payı 2 artar, paydası 3 azalırsa değeri değişmezse, pay/payda oranı kaçtır?",
+        "answer": "2/3"
+      },
+      {
+        "question": "√(25 + 144) işleminin sonucu kaçtır?",
+        "answer": "13"
+      },
+      {
+        "question": "2³ × 5² işleminin sonucu kaçtır?",
+        "answer": "200"
+      },
+      {
+        "question": "x³ = 27 ise x kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "x² − 9x + 20 = 0 denkleminin köklerinin toplamı kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "a² − b² = 45 ve a − b = 5 ise a + b kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir sayının karekökü 2 fazlasına eşitse sayı kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "|x − 2| = 6 eşitliğinin çözüm kümesi kaçtır?",
+        "answer": "{8, -4}"
+      },
+      {
+        "question": "x² − 16 > 0 eşitsizliğini sağlayan x aralıkları kaçtır?",
+        "answer": "x < -4 veya x > 4"
+      },
+      {
+        "question": "3x − 5 > 4x + 2 eşitsizliğini sağlayan x değerleri nelerdir?",
+        "answer": "x < -7"
+      },
+      {
+        "question": "x + 2 = 1/x denkleminin çözüm kümesi kaçtır?",
+        "answer": "{-1, 1}"
+      },
+      {
+        "question": "x² − 3x − 10 = 0 denkleminin kökleri kaçtır?",
+        "answer": "5 ve -2"
+      },
+      {
+        "question": "Bir baba 40, oğlu 10 yaşında. Kaç yıl sonra babasının yaşı oğlunun üç katı olur?",
+        "answer": "5"
+      },
+      {
+        "question": "8 in yarıma bölümü kaçtır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir işçi 8 saatte işin 1/4’ünü yapıyorsa, tamamını kaç saatte yapar?",
+        "answer": "32"
+      },
+      {
+        "question": "Bir araba 90 km/s hızla giderken 270 km yolu kaç saatte alır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir ürünün fiyatı %20 indirimle 160 TL oldu. Ürünün indirimsiz fiyatı kaçtır?",
+        "answer": "200"
+      },
+      {
+        "question": "Bir işçi günde 5 parça üretiyor. 4 işçi 10 günde kaç parça üretir?",
+        "answer": "200"
+      },
+      {
+        "question": "Bir sıvı karışımı %40 tuz içeriyor. 200 g karışıma 100 g saf su eklenirse yeni oran kaçtır?",
+        "answer": "26.6%"
+      },
+      {
+        "question": "Bir tren 60 km/h hızla 5 saatte gidiyor. Aynı mesafeyi 90 km/h ile kaç saatte gider?",
+        "answer": "3.33"
+      },
+      {
+        "question": "Bir markette elmaların %10’u çürük. 300 elmanın kaçı sağlamdır?",
+        "answer": "270"
+      },
+      {
+        "question": "Bir grafik satışların 100’den 150’ye çıktığını gösteriyor. Artış yüzdesi kaçtır?",
+        "answer": "50%"
+      },
+      {
+        "question": "Bir çiftlikte tavuk ve inek toplam 30 hayvandır, toplam ayak sayısı 74’tür. Tavuk sayısı kaçtır?",
+        "answer": "17"
+      },
+      {
+        "question": "Bir işin %60’ı tamamlanmışken 5 işçi daha katılıyor. İşin kalan kısmı önceki sürede biterse başlangıçta kaç işçi vardı?",
+        "answer": "5"
+      },
+      {
+        "question": "f(x) = x² − 2x + 3 fonksiyonunun tepe noktası kaçtır?",
+        "answer": "(1, 2)"
+      },
+      {
+        "question": "P(x) = x³ − 3x² + 2x polinomunun derecesi kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "x² − 5x + 4 = 0 denkleminde köklerin çarpımı kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "f(x) = 2x + 1, g(x) = x² ise (f ∘ g)(2) kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir fonksiyonun grafiği aşağı doğru açılıyorsa katsayısı pozitiftir mi negatiftir?",
+        "answer": "Negatiftir"
+      },
+      {
+        "question": "Bir zar iki kez atılıyor. Toplamın 10 gelme olasılığı kaçtır?",
+        "answer": "1/12"
+      },
+      {
+        "question": "Bir torbada 4 kırmızı, 6 mavi top vardır. İki top çekildiğinde ikisinin de kırmızı olma olasılığı kaçtır?",
+        "answer": "2/15"
+      },
+      {
+        "question": "Bir sınıfta notlar 60, 70, 80, 90’dır. Ortalama kaçtır?",
+        "answer": "75"
+      },
+      {
+        "question": "Bir kümenin 6 elemanı varsa, kaç alt kümesi vardır?",
+        "answer": "64"
+      }
+    ]
+  },
+  "ayt": {
+    "kolay": [
+      {
+        "question": "Bir logaritma: log₁₀10 = ?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir limit: lim (x→3) (x²−9)/(x−3) = ?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²+2x. f(3)=?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir üçgende kenarlar 6, 8, 10. Bu üçgenin tipi kaçtır?",
+        "answer": "dik üçgen"
+      },
+      {
+        "question": "Bir karede kenar 12 cm. Alanı kaçtır?",
+        "answer": "144"
+      },
+      {
+        "question": "Bir denklem: 2x−3=9. x=?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir sayı 4x + 2 = 14 denklemini sağlıyorsa x=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir oran sorusu: 3 işçi 8 günde işi bitiriyor. 6 işçi kaç günde bitirir?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x³−x. f(2)=?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir logaritma: log₂8=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir doğal sayının kendisiyle çarpımı hangi tür sayıdır?",
+        "answer": "Kare sayı"
+      },
+      {
+        "question": "123 sayısında yüzler basamağındaki rakam kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir sayı hem 3’e hem 5’e bölünebiliyorsa hangi sayıya da tam bölünür?",
+        "answer": "15"
+      },
+      {
+        "question": "EBOB(8, 12) kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "EKOK(6, 9) kaçtır?",
+        "answer": "18"
+      },
+      {
+        "question": "Bir kesrin payı 3 katına çıkar, paydası aynı kalırsa kesir ne olur?",
+        "answer": "3 katına çıkar"
+      },
+      {
+        "question": "|−7| işleminin sonucu kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "x + 5 = 9 denkleminde x kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "2³ × 2² işleminin sonucu kaçtır?",
+        "answer": "32"
+      },
+      {
+        "question": "√49 işleminin sonucu kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "a² − b² ifadesi nasıl çarpanlara ayrılır?",
+        "answer": "(a - b)(a + b)"
+      },
+      {
+        "question": "3/4 oranı, yüzde olarak kaçtır?",
+        "answer": "%75"
+      },
+      {
+        "question": "x + 4 = 10 denkleminde x kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir işçi bir işi 6 günde bitiriyorsa 2 işçi kaç günde bitirir?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir karışımın %20’si tuzdur. 200 g karışımda kaç g tuz vardır?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir kümede 5 eleman varsa kaç alt küme vardır?",
+        "answer": "32"
+      },
+      {
+        "question": "Bir önermede p: 'Bugün hava yağmurlu.' q: 'Okula gidiyorum.' ise p ∧ q neyi ifade kaçtır?",
+        "answer": "Bugün hava yağmurlu ve okula gidiyorum."
+      },
+      {
+        "question": "f(x) = 2x + 1 fonksiyonunda f(3) kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "P(x) = x² + 3x + 2 polinomunun derecesi kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "x² − 5x + 6 = 0 denkleminin kökleri kaçtır?",
+        "answer": "2 ve 3"
+      },
+      {
+        "question": "Bir zar atıldığında 4 gelme olasılığı kaçtır?",
+        "answer": "1/6"
+      },
+      {
+        "question": "Bir torbada 2 kırmızı, 3 mavi top var. Mavi çekme olasılığı kaçtır?",
+        "answer": "3/5"
+      },
+      {
+        "question": "Bir veri grubunun ortalaması 10, eleman sayısı 5’tir. Toplamları kaçtır?",
+        "answer": "50"
+      },
+      {
+        "question": "i² değeri kaçtır?",
+        "answer": "-1"
+      },
+      {
+        "question": "x² − 4x + 4 ≥ 0 eşitsizliği hangi x değerleri için sağlanır?",
+        "answer": "Her x için"
+      },
+      {
+        "question": "y = x² + 3 parabolünün tepe noktası kaçtır?",
+        "answer": "(0, 3)"
+      },
+      {
+        "question": "sin30° değeri kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "cos60° değeri kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "log₂8 işleminin sonucu kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir aritmetik dizide a₁ = 3, d = 2 ise 5. terim kaçtır?",
+        "answer": "11"
+      },
+      {
+        "question": "Bir geometrik dizide ilk terim 2, oran 3 ise 4. terim kaçtır?",
+        "answer": "54"
+      },
+      {
+        "question": "Bir fonksiyon birebir ise ne anlama gelir?",
+        "answer": "Her x farklı bir y'ye gider"
+      },
+      {
+        "question": "Bir limitte x→2 iken f(x)→5 ise lim f(x) kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "f(x) = x² fonksiyonunun türevi kaçtır?",
+        "answer": "2x"
+      },
+      {
+        "question": "f(x) = 3x fonksiyonunun integrali kaçtır?",
+        "answer": "(3/2)x² + C"
+      },
+      {
+        "question": "Bir doğru y = 2x + 3 ise eğimi kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "Kartezyen çarpımında A={1,2}, B={a,b} ise A×B kümesinin eleman sayısı kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir parabolün tepe noktası (2,−3) ise kollar yukarı açılıyorsa a katsayısı kaçtır?",
+        "answer": "Pozitif"
+      },
+      {
+        "question": "Bir logaritmik fonksiyonun tanım kümesi nasıl olmalıdır?",
+        "answer": "x > 0"
+      },
+      {
+        "question": "Bir polinomun derecesi 3 ise kaçıncı dereceden terimi vardır?",
+        "answer": "x³"
+      },
+      {
+        "question": "Bir veri grubunun modu neyi gösterir?",
+        "answer": "En çok tekrar eden değeri"
+      },
+      {
+        "question": "Bir grafik altında kalan alan hangi kavramı ifade kaçtır?",
+        "answer": "İntegral"
+      },
+      {
+        "question": "Bir üçgenin iç açılar toplamı kaçtır?",
+        "answer": "180"
+      },
+      {
+        "question": "sin²x + cos²x ifadesi her zaman kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir sayının logaritması tanımsızsa sayı hangi değerdedir?",
+        "answer": "0 veya negatif"
+      },
+      {
+        "question": "Bir rasyonel sayının paydası sıfır olursa ne olur?",
+        "answer": "Tanımsız olur"
+      },
+      {
+        "question": "Bir cebirsel ifadede değişken olmayan kısma ne denir?",
+        "answer": "Sabit terim"
+      },
+      {
+        "question": "Bir fonksiyonun türevi sıfırsa bu neyi gösterir?",
+        "answer": "Ekstremum nokta"
+      },
+      {
+        "question": "Bir logaritma tabanı 1 olamaz çünkü neden?",
+        "answer": "Sabit olurdu"
+      },
+      {
+        "question": "Bir polinomun kökü x = 2 ise P(2) kaçtır?",
+        "answer": "0"
+      },
+      {
+        "question": "Bir çemberin yarıçapı 7 cm ise çevresi (π=3) kaçtır?",
+        "answer": "42"
+      },
+      {
+        "question": "Bir dik üçgende dik kenarlar 3 ve 4 ise hipotenüs kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir fonksiyonun grafiği orijine göre simetrikse hangi türdür?",
+        "answer": "Tek fonksiyon"
+      },
+      {
+        "question": "Bir sayının mutlak değeri daima nasıl bir sayıdır?",
+        "answer": "Pozitif veya sıfır"
+      },
+      {
+        "question": "Bir bileşik olayın olasılığı nasıl bulunur?",
+        "answer": "Çarpım yoluyla"
+      },
+      {
+        "question": "Bir sayı 0 ile 1 arasında ise karesi ne olur?",
+        "answer": "Daha küçük bir sayı"
+      },
+      {
+        "question": "Bir dizinin farkı sabitse bu dizi hangi türdür?",
+        "answer": "Aritmetik dizi"
+      },
+      {
+        "question": "Bir sayının logaritması 2 ise bu sayı tabanın karesine eşit midir?",
+        "answer": "Evet"
+      },
+      {
+        "question": "Bir limit yoksa fonksiyon ne olur?",
+        "answer": "Süreksiz"
+      },
+      {
+        "question": "Türev ile integral arasındaki ilişki kaçtır?",
+        "answer": "Türev, integralin tersidir"
+      },
+      {
+        "question": "Bir üçgenin kenarları 3, 4, 5 ise bu üçgen nasıl bir üçgendir?",
+        "answer": "Dik üçgen"
+      },
+      {
+        "question": "Bir doğrunun eğimi artarsa grafik nasıl olur?",
+        "answer": "Daha dik olur"
+      },
+      {
+        "question": "Bir polinomun katsayılar toplamı nasıl bulunur?",
+        "answer": "x=1 yazılarak"
+      },
+      {
+        "question": "Bir logaritma ifadesi log₃9 ise değeri kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir dairenin alanı πr² formülüyle bulunur. r=5 ise alan kaçtır?",
+        "answer": "25π"
+      },
+      {
+        "question": "Bir limitin sonucu ∞ çıkarsa fonksiyon nasıl davranır?",
+        "answer": "Divergent (sınırsız artar)"
+      },
+      {
+        "question": "Bir parabolün simetri ekseni x = 2 ise tepe noktası hangi doğru üzerindedir?",
+        "answer": "x=2"
+      },
+      {
+        "question": "Bir dizinin ilk terimi 2, ortak farkı 5 ise 6. terim kaçtır?",
+        "answer": "27"
+      },
+      {
+        "question": "Bir trigonometrik denklemde tan45° kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir bileşik fonksiyonda iç fonksiyonun sonucu dış fonksiyona girer mi?",
+        "answer": "Evet"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir limit: lim (x→0) (x+4)/4=?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir türev: f(x)=3x²−4x+2. f'(x)=?",
+        "answer": "6x-4"
+      },
+      {
+        "question": "Bir integral: ∫(x² + 2x)dx=?",
+        "answer": "(x³/3)+x²+C"
+      },
+      {
+        "question": "Bir dizi: aₙ=2n+1. a₁₀=?",
+        "answer": "21"
+      },
+      {
+        "question": "Bir üçgenin kenarları 8, 15, 17. Alanı kaçtır?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir logaritma: log₃9=?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir denklem: x²−9=0. Çözüm kümesi?",
+        "answer": "{-3,3}"
+      },
+      {
+        "question": "Bir oran sorusu: 5 işçi 10 günde işi bitiriyorsa, 10 işçi kaç günde bitirir?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=1/x. f'(x)=?",
+        "answer": "-1/x²"
+      },
+      {
+        "question": "Bir limit: lim (x→∞) (3x²+2)/(x²+5) = ?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir reel sayının karesi ile kendisi arasındaki fark 12’dir. Sayı kaçtır?",
+        "answer": "4 veya -3"
+      },
+      {
+        "question": "EBOB(48, 60) değeri kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir sayı 3 ve 7’ye bölünebiliyorsa hangi sayıya da tam bölünür?",
+        "answer": "21"
+      },
+      {
+        "question": "x + 2 = 1/x denkleminde x değerleri kaçtır?",
+        "answer": "-1 ve 1"
+      },
+      {
+        "question": "√(x²) = |x| eşitliği hangi x değerleri için doğrudur?",
+        "answer": "Tüm reel x için"
+      },
+      {
+        "question": "Bir polinom P(x) = x³ − 2x² + 3x − 6 ise P(2) kaçtır?",
+        "answer": "-2"
+      },
+      {
+        "question": "x² − 5x + 6 = 0 denkleminin köklerinin toplamı kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir geometrik dizide ilk terim 3, ortak oran 2’dir. 5. terim kaçtır?",
+        "answer": "48"
+      },
+      {
+        "question": "sin30° + cos60° işleminin sonucu kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir parabolün denklemi y = x² − 6x + 5 ise tepe noktası kaçtır?",
+        "answer": "(3, -4)"
+      },
+      {
+        "question": "log₂x = 3 eşitliğinde x kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir fonksiyonun türevi f′(x) = 0 ise ne söylenebilir?",
+        "answer": "Fonksiyon sabittir"
+      },
+      {
+        "question": "f(x) = x² − 3x + 2 fonksiyonunun minimum değeri kaçtır?",
+        "answer": "-0.25"
+      },
+      {
+        "question": "Bir limitin sonucu 0/0 biçimindeyse hangi yöntem uygulanır?",
+        "answer": "Çarpanlara ayırma veya L'Hospital"
+      },
+      {
+        "question": "Bir doğru y = −3x + 2 denklemiyle verilmişse bu doğrunun eğimi kaçtır?",
+        "answer": "-3"
+      },
+      {
+        "question": "Bir kümede 4 eleman varsa kaç farklı alt küme vardır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir zar iki kez atılıyor. Toplamın 7 gelme olasılığı kaçtır?",
+        "answer": "1/6"
+      },
+      {
+        "question": "Bir çemberin yarıçapı 5 cm ise alanı (π=3 alın) kaçtır?",
+        "answer": "75"
+      },
+      {
+        "question": "Bir logaritma log₅(25) değeri kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir integrali ∫2x dx işleminin sonucu kaçtır?",
+        "answer": "x² + C"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir türev: f(x)=x³−2x²+x. f'(2)=?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir integral: ∫(4x³−2x)dx=?",
+        "answer": "x⁴-x²+C"
+      },
+      {
+        "question": "Bir dizi: aₙ=5·2ⁿ. a₆=?",
+        "answer": "320"
+      },
+      {
+        "question": "Bir logaritma: log₅25=?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir limit: lim (x→0) (1−cosx)/x²=?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir denklem: eˣ=1. x=?",
+        "answer": "0"
+      },
+      {
+        "question": "Bir türev: f(x)=√x. f'(x)=?",
+        "answer": "1/(2√x)"
+      },
+      {
+        "question": "Bir integral: ∫(x+4)dx=?",
+        "answer": "x²/2+4x+c"
+      },
+      {
+        "question": "Bir limit: lim (x→∞) (5x−3)/(2x+4)=?",
+        "answer": "5/2"
+      },
+      {
+        "question": "Bir fonksiyon: f(x)=x²−x. x=5 için türevi kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir sayının karesinin 3 fazlası, sayının 10 katına eşitse sayı kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "EBOB(84, 126) × EKOK(84, 126) çarpımı neye eşittir?",
+        "answer": "84 × 126"
+      },
+      {
+        "question": "Bir kesir sadeleştirildiğinde 2/3 oluyorsa, pay 8 ise payda kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "x³ − 4x² + 5x − 2 = 0 denkleminde x = 1 kök müdür?",
+        "answer": "Evet"
+      },
+      {
+        "question": "x² − 2x + 1 = 0 denkleminin çözüm kümesi kaçtır?",
+        "answer": "{1}"
+      },
+      {
+        "question": "Bir logaritma denkleminde logₓ81 = 4 ise x kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir fonksiyonun türevi f′(x) = 6x − 12 ise ekstremum noktası kaçtır?",
+        "answer": "x = 2"
+      },
+      {
+        "question": "Bir fonksiyonun türevi negatifse fonksiyonun davranışı nasıldır?",
+        "answer": "Azalır"
+      },
+      {
+        "question": "Bir limit lim(x→2) (x² − 4)/(x − 2) işleminin sonucu kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "f(x) = x² − 3x + 2 fonksiyonunun artan olduğu aralık kaçtır?",
+        "answer": "(3/2, ∞)"
+      },
+      {
+        "question": "Bir integral ∫(2x + 3) dx işleminin sonucu kaçtır?",
+        "answer": "x² + 3x + C"
+      },
+      {
+        "question": "Bir parabolün tepe noktası (2,−4) ve kollar yukarı açılıyorsa denklem formu kaçtır?",
+        "answer": "y = a(x-2)² - 4"
+      },
+      {
+        "question": "sin²x + cos²x = 1 özdeşliği hangi açılar için geçerlidir?",
+        "answer": "Tüm açılar için"
+      },
+      {
+        "question": "tan45° + cot45° toplamı kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir karmaşık sayı z = 3 + 4i ise |z| değeri kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir geometrik dizide a₁ = 2, r = 2 ise 6. terim kaçtır?",
+        "answer": "64"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = 2x² − 8x + 6 ise minimum değeri kaçtır?",
+        "answer": "-2"
+      },
+      {
+        "question": "Bir kümede 5 eleman varsa kaç farklı 2’li alt küme vardır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir parabolün kolları aşağı açılıyorsa a katsayısı pozitif mi negatif mi olur?",
+        "answer": "Negatif"
+      },
+      {
+        "question": "Bir integral ∫₀² 3x dx işleminin sonucu kaçtır?",
+        "answer": "6"
+      }
+    ]
+  },
+  "kpss": {
+    "kolay": [
+      {
+        "question": "Bir orantı: 3/5 = x/20. x=?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir sayı 5’in 4 katıdır. Sayı=?",
+        "answer": "20"
+      },
+      {
+        "question": "Bir karenin kenarı 10 cm. Alan=?",
+        "answer": "100"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 7x5 cm². Alan=?",
+        "answer": "35"
+      },
+      {
+        "question": "Bir denklem: x + 4 = 9. x=?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir orantı: 2 işçi 6 günde işi yapıyor. 3 işçi kaç günde yapar?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=2x+1. f(3)=?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir üçgenin kenarları 3, 4, 5. Tipi?",
+        "answer": "dik üçgen"
+      },
+      {
+        "question": "Bir sayı 3 katının 5 eksiğine eşit. Sayı=?",
+        "answer": "2.5"
+      },
+      {
+        "question": "Bir karede çevre 40 cm. Kenar=?",
+        "answer": "10"
+      },
+      {
+        "question": "1 ile 100 arasındaki doğal sayıların toplamı kaçtır?",
+        "answer": "5050"
+      },
+      {
+        "question": "Bir sayının 0 ile çarpımı ne olur?",
+        "answer": "0"
+      },
+      {
+        "question": "En küçük asal sayı hangisidir?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir tam sayı ile ters işaretlisinin toplamı kaçtır?",
+        "answer": "0"
+      },
+      {
+        "question": "5! (5 faktöriyel) kaçtır?",
+        "answer": "120"
+      },
+      {
+        "question": "Bir sayı 9’a bölünebiliyorsa rakamları toplamı kaçın katıdır?",
+        "answer": "9'un"
+      },
+      {
+        "question": "Bir sayı 4’e bölünebiliyorsa son iki basamağı neye bölünebilir olmalıdır?",
+        "answer": "4"
+      },
+      {
+        "question": "EBOB(24, 36) kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "EKOK(8, 12) kaçtır?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir sayının asal çarpanlarının çarpımı neyi verir?",
+        "answer": "Sayıyı"
+      },
+      {
+        "question": "x + 3 = 8 denkleminde x kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "2x = 14 ise x kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir kesrin payı 2 katına çıkar, paydası aynı kalırsa kesir ne olur?",
+        "answer": "2 katına çıkar"
+      },
+      {
+        "question": "Bir kesrin paydası 0 olursa ne olur?",
+        "answer": "Tanımsız olur"
+      },
+      {
+        "question": "|−8| işleminin sonucu kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "x + 5 > 9 eşitsizliğinde x’in en küçük tam değeri kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "2³ × 2² işleminin sonucu kaçtır?",
+        "answer": "32"
+      },
+      {
+        "question": "√64 işleminin sonucu kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "a² − b² ifadesi nasıl çarpanlara ayrılır?",
+        "answer": "(a - b)(a + b)"
+      },
+      {
+        "question": "Bir sayının karesi 36 ise sayı kaçtır?",
+        "answer": "6 veya -6"
+      },
+      {
+        "question": "3/4 oranı yüzde olarak kaçtır?",
+        "answer": "%75"
+      },
+      {
+        "question": "x + 2 = 10 denkleminde x kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir işçi 12 günde bitiriyor, 2 işçi aynı işi kaç günde bitirir?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir malın fiyatı 200 TL’den 250 TL’ye çıkarsa artış yüzdesi kaçtır?",
+        "answer": "%25"
+      },
+      {
+        "question": "Bir karışımın %20’si tuz. 300 g karışımda kaç g tuz vardır?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir araba 60 km/h hızla 3 saat giderse kaç km yol alır?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir musluk havuzu 8 saatte dolduruyor, 2 musluk birlikte kaç saatte doldurur?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir tren 90 km/h hızla 270 km giderse kaç saatte gider?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir baba 42, oğlu 12 yaşında. Kaç yıl sonra baba yaşının 2 katı olur?",
+        "answer": "18"
+      },
+      {
+        "question": "Bir ürünün maliyeti 400 TL, kâr %25. Satış fiyatı kaç TL?",
+        "answer": "500"
+      },
+      {
+        "question": "Bir kümede 3 eleman varsa kaç alt kümesi vardır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir küme A={1,2,3}, B={2,3,4}. A∩B kaçtır?",
+        "answer": "{2,3}"
+      },
+      {
+        "question": "Bir modüler aritmetikte 17 ≡ ? (mod 5)",
+        "answer": "2"
+      },
+      {
+        "question": "Bir işlem tanımı: a ★ b = a + 2b. 3 ★ 4 işlemi sonucu kaçtır?",
+        "answer": "11"
+      },
+      {
+        "question": "Bir torbada 4 kırmızı, 6 mavi top var. Mavi çekme olasılığı kaçtır?",
+        "answer": "3/5"
+      },
+      {
+        "question": "Bir zar atıldığında 6 gelme olasılığı kaçtır?",
+        "answer": "1/6"
+      },
+      {
+        "question": "5 kişi yan yana kaç farklı şekilde oturabilir?",
+        "answer": "120"
+      },
+      {
+        "question": "Bir kümenin 4 elemanı varsa 2’li kombinasyon sayısı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir olasılık denemesinde tüm olayların toplam olasılığı kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir veri grubunda ortalama 20, toplam 100 ise kaç eleman vardır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir tablodaki veriler sıralandığında ortadaki değere ne denir?",
+        "answer": "Medyan"
+      },
+      {
+        "question": "Bir grafikte dairesel grafik hangi veri türüne uygundur?",
+        "answer": "Yüzdelik dağılımlar"
+      },
+      {
+        "question": "Bir tabloyu yorumlamak ne demektir?",
+        "answer": "Veri ilişkisini incelemek"
+      },
+      {
+        "question": "Bir grafik artış gösteriyorsa ne söylenir?",
+        "answer": "Veriler büyüyor"
+      },
+      {
+        "question": "Bir mantık önermesi p ∧ q doğrudur. Bu durumda p ve q nasıldır?",
+        "answer": "İkisi de doğru"
+      },
+      {
+        "question": "Bir önerme p: 'Bugün hava yağmurlu.' p’nin değili kaçtır?",
+        "answer": "Bugün hava yağmurlu değil."
+      },
+      {
+        "question": "Bir denklemde x hem payda hem üstteyse çözümün ilk adımı kaçtır?",
+        "answer": "Ortak payda bulunur"
+      },
+      {
+        "question": "Bir sayı 12 ile tam bölünüyorsa 3 ve 4 ile bölünebilir mi?",
+        "answer": "Evet"
+      },
+      {
+        "question": "Bir sayı 5 ile tam bölünebilmesi için son basamak ne olmalıdır?",
+        "answer": "0 veya 5"
+      },
+      {
+        "question": "Bir sayının 10 katının 3 eksiği 47 ise sayı kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir kesir 1’den küçükse pay mı payda mı büyüktür?",
+        "answer": "Payda"
+      },
+      {
+        "question": "Bir olasılık 0 ise bu neyi gösterir?",
+        "answer": "İmkansız olay"
+      },
+      {
+        "question": "Bir olasılık 1 ise bu neyi gösterir?",
+        "answer": "Kesin olay"
+      },
+      {
+        "question": "Bir sayı 2 ve 3’e tam bölünebiliyorsa hangi sayıya da bölünür?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir yaş problemi: Ali, Ayşe’nin yaşının 3 katı. Toplam yaş 32. Ayşe kaç yaşında?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir işçi 1 saatte işin 1/8’ini yapıyor. Tamamını kaç saatte yapar?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir karışımın %40’ı su. 100 g karışıma 100 g su eklenirse oran kaçtır?",
+        "answer": "%70 su"
+      },
+      {
+        "question": "Bir araba 80 km/h hızla giderken 2,5 saatte kaç km yol alır?",
+        "answer": "200"
+      },
+      {
+        "question": "Bir kümenin tüm elemanlarını kapsayan kümeye ne denir?",
+        "answer": "Evrensel küme"
+      },
+      {
+        "question": "Bir tam sayının çift olup olmadığını anlamak için son basamağa bakılır mı?",
+        "answer": "Evet"
+      },
+      {
+        "question": "Bir veri grubunun tepe değeri neyi gösterir?",
+        "answer": "En çok tekrar eden değeri"
+      },
+      {
+        "question": "Bir tabloda oran sabit kalıyorsa ne tür ilişki vardır?",
+        "answer": "Doğru orantı"
+      },
+      {
+        "question": "Bir orantıda a/b = c/d ise a × d ile b × c arasında nasıl ilişki vardır?",
+        "answer": "Eşittir"
+      },
+      {
+        "question": "Bir fonksiyon y = 3x + 2. x 4 olursa y kaçtır?",
+        "answer": "14"
+      },
+      {
+        "question": "Bir işlem tablosunda a ◇ b = a² + b. 2 ◇ 3 işlemi sonucu kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir modüler işlem 14 ≡ ? (mod 6)",
+        "answer": "2"
+      },
+      {
+        "question": "Bir mantıkta doğru ∧ yanlış sonucu kaçtır?",
+        "answer": "Yanlış"
+      },
+      {
+        "question": "Bir denklem 2x + 5 = 11. x kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir doğal sayının 1 fazlası hangi kümede yer alır?",
+        "answer": "Doğal sayılarda"
+      },
+      {
+        "question": "Bir toplama işleminde yer değiştirme özelliği hangi sayılar için geçerlidir?",
+        "answer": "Tüm reel sayılar"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir oran: 4 işçi 6 günde, 8 işçi kaç günde bitirir?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir denklem: 2x−5=9. x=?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir logaritma: log₂32=?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir sayı 3x + 2 = 11. x=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir üçgenin kenarları 7, 24, 25. Alan=?",
+        "answer": "84"
+      },
+      {
+        "question": "Bir karenin alanı 100. Çevre=?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²−4x+3. f(5)=?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir limit: lim (x→1)(x²−1)/(x−1)=?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir türev: f(x)=3x². f'(x)=?",
+        "answer": "6x"
+      },
+      {
+        "question": "Bir integral: ∫(x+2)dx=?",
+        "answer": "(x²/2)+2x+C"
+      },
+      {
+        "question": "Bir sayının 3 fazlasının 2 katı 18 ise sayı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "x² = 49 denkleminin çözüm kümesi kaçtır?",
+        "answer": "{-7, 7}"
+      },
+      {
+        "question": "EBOB(36, 84) + EKOK(36, 84) işleminin sonucu kaçtır?",
+        "answer": "336"
+      },
+      {
+        "question": "Bir sayının %20’si 60 ise sayının tamamı kaçtır?",
+        "answer": "300"
+      },
+      {
+        "question": "Bir dikdörtgenin çevresi 24 cm ve kısa kenarı 4 cm ise uzun kenarı kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "x + 3y = 15 ve y = 3 ise x kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir aracın hızı 80 km/h, süresi 2.5 saat. Alınan yol kaç km?",
+        "answer": "200"
+      },
+      {
+        "question": "Bir karenin alanı 81 cm². Çevresi kaç cm’dir?",
+        "answer": "36"
+      },
+      {
+        "question": "Bir işin 1/3’ünü Ali, 1/4’ünü Ayşe yapıyor. Kalan kısmı işin kaçta kaçıdır?",
+        "answer": "5/12"
+      },
+      {
+        "question": "Bir otobüs 120 km yolu 2 saatte alıyor. 180 km yolu kaç saatte alır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir sayı 8’in katı ve 60’tan küçükse alabileceği en büyük değer kaçtır?",
+        "answer": "56"
+      },
+      {
+        "question": "|x−5| = 3 denkleminde x kaçtır?",
+        "answer": "8 veya 2"
+      },
+      {
+        "question": "Bir baba 48 yaşında, oğlu 12 yaşında. Kaç yıl sonra baba yaşının 3 katı olur?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir mal %25 indirimle 150 TL’ye alındıysa etiketi kaç TL’dir?",
+        "answer": "200"
+      },
+      {
+        "question": "Bir karışımın %40’ı su, 60 gram su eklenince oran %50 oluyor. Başlangıçta karışım kaç gramdı?",
+        "answer": "240"
+      },
+      {
+        "question": "Bir işçi günde 8 saatte 12 parça üretiyor. 10 saat çalışırsa kaç parça üretir?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir dik üçgende hipotenüs 13, bir dik kenar 5. Diğer kenar kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir sayı 12’ye bölündüğünde kalan 8, 4’e bölündüğünde kalan kaç olur?",
+        "answer": "0"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=2x+3. f(4) kaçtır?",
+        "answer": "11"
+      },
+      {
+        "question": "Bir işlem tanımı: a★b = a² − b. 5★2 işleminin sonucu kaçtır?",
+        "answer": "23"
+      },
+      {
+        "question": "Bir torbada 5 kırmızı, 3 mavi top var. Kırmızı çekme olasılığı kaçtır?",
+        "answer": "5/8"
+      },
+      {
+        "question": "Bir zar 2 defa atıldığında toplam 7 gelme olasılığı kaçtır?",
+        "answer": "1/6"
+      },
+      {
+        "question": "Bir permütasyon: 5! / 3! işleminin sonucu kaçtır?",
+        "answer": "20"
+      },
+      {
+        "question": "Bir olasılık deneyinde 4 olaydan 3’ü istenen sonucu veriyor. Olasılık kaçtır?",
+        "answer": "3/4"
+      },
+      {
+        "question": "Bir kümede 5 eleman varsa kaç alt kümesi vardır?",
+        "answer": "32"
+      },
+      {
+        "question": "Bir mantık önermesi: p → q yanlışsa ne söylenebilir?",
+        "answer": "p doğru, q yanlış"
+      },
+      {
+        "question": "Bir denklem: 2x + 3 = 11. x kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir sayı 15 ile 20 arasında, 3 ve 5’in katı. Sayı kaçtır?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir üçgenin iç açılar toplamı kaçtır?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir dairenin yarıçapı 7 cm. Çevresi kaç cm’dir? (π=3 al)",
+        "answer": "42"
+      },
+      {
+        "question": "Bir işçi 12 günde bir işi bitiriyor. 3 işçi aynı işi kaç günde bitirir?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir grafik sabit hız gösteriyorsa ne tür hareket vardır?",
+        "answer": "Düzgün doğrusal hareket"
+      },
+      {
+        "question": "Bir tablo ortalaması 50, 10 kişi var. Toplam değer kaçtır?",
+        "answer": "500"
+      },
+      {
+        "question": "Bir denklemde x/3 + 2 = 6 ise x kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir yaş problemi: Anne 36, kızı 12 yaşında. Kaç yıl sonra annenin yaşı kızının yaşının iki katı olur?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir sayı 2 ile çarpılıp 10 eklenirse 24 oluyor. Sayı kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir aritmetik dizide 1. terim 3, fark 2 dir buna göre 5. terim kaçtır?",
+        "answer": "11"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²−4x+3. f(2) kaçtır?",
+        "answer": "-1"
+      },
+      {
+        "question": "Bir denklem: 3x−2=7. x kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir sayı 4’ün karesi ile 5’in çarpımına eşittir. Sayı kaçtır?",
+        "answer": "80"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir dizi: aₙ=2n²+3n. a₅=?",
+        "answer": "65"
+      },
+      {
+        "question": "Bir limit: lim (x→∞)(4x²+2)/(x²+1)=?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir türev: f(x)=x³−3x²+2x. f'(2)=?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir logaritma: log₃(1/9)=?",
+        "answer": "-2"
+      },
+      {
+        "question": "Bir oran: 5 işçi bir işi 12 günde bitiriyorsa, aynı işi 10 işçi kaç günde bitirir?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir integral: ∫(2x³−x²)dx=?",
+        "answer": "(x⁴/2)-(x³/3)+C"
+      },
+      {
+        "question": "Bir denklem: eˣ=7. ln7=?",
+        "answer": "1.9459"
+      },
+      {
+        "question": "Bir limit: lim (x→0)(tanx)/x=?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir türev: f(x)=lnx. f'(x)=?",
+        "answer": "1/x"
+      },
+      {
+        "question": "Bir logaritma: log₁₀(1000)=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir sayının 3 fazlasının 2 katı, sayının 5 eksiğinin 4 katına eşittir. Sayı kaçtır?",
+        "answer": "11"
+      },
+      {
+        "question": "Bir işin %30’unu Ayşe, %45’ini Ali yapıyor. Kalanı Veli yaparsa Veli’nin yaptığı oran kaçtır?",
+        "answer": "%25"
+      },
+      {
+        "question": "x² − 5x + 6 = 0 denkleminin kökleri çarpımı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir baba yaşının 1/3’ü oğlunun yaşıdır. Yaşları toplamı 48 ise baba kaç yaşındadır?",
+        "answer": "36"
+      },
+      {
+        "question": "Bir kamyon 80 km/h hızla 3 saatte gidiyor. Aynı yolu 2 saatte gitmesi için hızı kaç olmalı?",
+        "answer": "120"
+      },
+      {
+        "question": "Bir üçgende kenarları 5, 12, 13. Bu üçgenin alanı kaçtır?",
+        "answer": "30"
+      },
+      {
+        "question": "Bir geometrik dizide a₁=3, r=2. 5. terim kaçtır?",
+        "answer": "48"
+      },
+      {
+        "question": "Bir olasılık deneyinde A olayı %40, B olayı %30, her ikisi birlikte %10. A∪B olasılığı kaçtır?",
+        "answer": "%60"
+      },
+      {
+        "question": "Bir kümenin 6 elemanı varsa 3’lü permütasyon sayısı kaçtır?",
+        "answer": "120"
+      },
+      {
+        "question": "Bir işlem tanımı: a★b = a² + b² − ab. 4★2 işleminin sonucu kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir dairenin yarıçapı 10 cm. Alanı kaç cm²’dir? (π=3 al)",
+        "answer": "300"
+      },
+      {
+        "question": "x² − 9 = 0 denkleminin kökleri farkı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir sayı 5 ile çarpılıp 8 artırıldığında kendisinin 3 katına eşit oluyorsa sayı kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir iş 6 günde bitiyor. İşçilerden biri 2 gün sonra katılırsa toplam iş süresi kaç olur?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir dikdörtgenin köşegen uzunluğu 13, kısa kenarı 5 ise uzun kenarı kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir olasılıkta 1 kırmızı, 2 mavi, 3 yeşil top var. Yeşil çekilme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir parabolden geçen üç nokta (0,3), (1,6), (2,11). Parabol denklemi y=ax²+bx+c kaçtır?",
+        "answer": "y=x²+2x+3"
+      },
+      {
+        "question": "Bir sayı 3 ile bölündüğünde kalan 1, 4 ile bölündüğünde kalan 2. Sayı 12’ye bölündüğünde kalan kaç olur?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir karenin alanı 49 cm². Köşegeni kaç cm’dir?",
+        "answer": "7√2"
+      },
+      {
+        "question": "Bir denklemde 2x² + 3x − 2 = 0. Köklerin toplamı kaçtır?",
+        "answer": "-3/2"
+      },
+      {
+        "question": "Bir işçi A işi 12 saatte, B işi 18 saatte yapıyor. İkisi birlikte kaç saatte yapar?",
+        "answer": "7.2"
+      },
+      {
+        "question": "Bir mantık önermesi: (p → q) ∧ (¬q). Ne söylenebilir?",
+        "answer": "p yanlıştır"
+      },
+      {
+        "question": "Bir sayı 8’in katı, 10’un katı ama 50’nin katı değil. En küçük böyle sayı kaçtır?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir aritmetik dizide a₁=5, a₅=17. Fark kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir işlem tanımı: a⊙b = a³ − b². 4⊙2 işleminin sonucu kaçtır?",
+        "answer": "56"
+      },
+      {
+        "question": "Bir zar iki defa atılıyor. Toplam 9 gelme olasılığı kaçtır?",
+        "answer": "1/9"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=3x²−2x+1. f(−1) değeri kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir karışımın %25’i tuz, 60 g su eklenince oran %20 oluyor. Başlangıçta karışım kaç gramdı?",
+        "answer": "240"
+      },
+      {
+        "question": "Bir dik üçgende kenarlar 9 ve 12. Hipotenüs kaçtır?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir olasılıkta bir madeni para 3 defa atılıyor. En fazla 1 yazı gelme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir denklemde |2x−5|=3. x kaçtır?",
+        "answer": "4 veya 1"
+      },
+      {
+        "question": "Bir kümede 7 eleman varsa alt kümelerden en az 2 elemanlı kaç tanesi vardır?",
+        "answer": "120"
+      },
+      {
+        "question": "Bir sayı 7’nin katı, 3 fazlası 10’un katı. En küçük sayı kaçtır?",
+        "answer": "49"
+      },
+      {
+        "question": "Bir üçgenin kenarları 8, 15, 17. Bu üçgen dik üçgen midir?",
+        "answer": "Evet"
+      },
+      {
+        "question": "Bir parabolün tepe noktası (1,−4), bir noktası (0,−3). Denklemi kaçtır?",
+        "answer": "y=(x-1)²-4"
+      },
+      {
+        "question": "Bir olasılık deneyinde A olayı 0.3, B olayı 0.5, birlikte 0.1. A∩B olasılığı kaçtır?",
+        "answer": "0.1"
+      },
+      {
+        "question": "Bir denklem: 3x + 5 = 2x + 12. x kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir sayı 9’un katı, rakamları toplamı 18. Sayının en küçük değeri kaçtır?",
+        "answer": "189"
+      },
+      {
+        "question": "Bir aritmetik dizinin 1. terimi 4, fark 6. 10. terim kaçtır?",
+        "answer": "58"
+      },
+      {
+        "question": "Bir olasılıkta zar atıldığında çift sayı gelme olasılığı kaçtır?",
+        "answer": "1/2"
+      }
+    ]
+  },
+  "dgs": {
+    "kolay": [
+      {
+        "question": "Bir oran: 2 işçi 6 günde işin yarısını yapıyor. Tüm işi 4 işçi kaç günde bitirir?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir denklem: 2x + 3 = 9. x=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir karenin kenarı 8 cm. Alan=?",
+        "answer": "64"
+      },
+      {
+        "question": "Bir logaritma: log₂8=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir limit: lim (x→1)(x²−1)/(x−1)=?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²−2x+1. f(3)=?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir dizi: a₁=2, a₂=6. r=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir oran: 4 işçi 10 günde, 8 işçi kaç günde?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir üçgenin kenarları 9, 12, 15. Tipi?",
+        "answer": "dik üçgen"
+      },
+      {
+        "question": "Bir karede köşegen 10√2 cm. Kenar=?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir sayının 2 fazlasının 3 katı 21 ise sayı kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "3x − 4 = 8 denkleminde x kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir sayının 1/3’ü 12 ise sayı kaçtır?",
+        "answer": "36"
+      },
+      {
+        "question": "Bir doğal sayının 5 katı 60 ise sayı kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir sayının karesi 81 ise sayı kaçtır?",
+        "answer": "9 veya -9"
+      },
+      {
+        "question": "Bir üçgenin kenar uzunlukları 3, 4, 5 ise bu üçgenin alanı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "x² − 16 = 0 denkleminin kökleri toplamı kaçtır?",
+        "answer": "0"
+      },
+      {
+        "question": "EBOB(24, 36) kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "EKOK(6, 15) kaçtır?",
+        "answer": "30"
+      },
+      {
+        "question": "Bir sayı 5 ve 3’ün katıysa hangi sayının da katıdır?",
+        "answer": "15"
+      },
+      {
+        "question": "√49 işleminin sonucu kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "2³ × 2⁴ işleminin sonucu kaçtır?",
+        "answer": "128"
+      },
+      {
+        "question": "Bir kesir 3/5 ise yüzde olarak karşılığı kaçtır?",
+        "answer": "%60"
+      },
+      {
+        "question": "Bir sayının 25 fazlası 100 ise sayı kaçtır?",
+        "answer": "75"
+      },
+      {
+        "question": "|−10| işleminin sonucu kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir sayı 7 ile tam bölünebiliyorsa son iki basamağı neye bölünebilir olmalıdır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 6, uzun kenarı 10. Alan kaçtır?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir işçi 12 günde işi bitiriyor. 3 işçi birlikte kaç günde bitirir?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir cismin hızı 60 km/h, süresi 4 saat. Yol kaç km’dir?",
+        "answer": "240"
+      },
+      {
+        "question": "Bir araba 100 km/h hızla 1.5 saat giderse kaç km yol alır?",
+        "answer": "150"
+      },
+      {
+        "question": "Bir baba 42, oğlu 18 yaşında. Kaç yıl sonra baba yaşının 2 katı olur?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir karışımın %20’si tuz. 200 g karışımda tuz miktarı kaçtır?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir ürünün fiyatı 300 TL’den 240 TL’ye düşüyor. İndirim oranı kaçtır?",
+        "answer": "%20"
+      },
+      {
+        "question": "Bir dik üçgenin kenarları 8, 15, 17. Alan kaçtır?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=3x−2. f(5) kaçtır?",
+        "answer": "13"
+      },
+      {
+        "question": "Bir sayı 2’nin kuvvetidir ve 64’tür. Üssü kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir sayının karekökü 11’dir. Sayı kaçtır?",
+        "answer": "121"
+      },
+      {
+        "question": "Bir sayı 3’e bölündüğünde kalan 2. 6’ya bölündüğünde kalan kaç olur?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir dikdörtgenin çevresi 30, kısa kenarı 5. Uzun kenar kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir üçgenin kenarları 6, 8, 10. Bu üçgenin tipi kaçtır?",
+        "answer": "Dik üçgen"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²−2x+1. f(3) kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir olasılık deneyinde zar atıldığında tek sayı gelme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir zar 2 defa atılıyor. İki atışta da 6 gelme olasılığı kaçtır?",
+        "answer": "1/36"
+      },
+      {
+        "question": "Bir kümede 4 eleman varsa kaç alt kümesi vardır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir işlem tanımı: a★b = a + 2b. 3★5 işleminin sonucu kaçtır?",
+        "answer": "13"
+      },
+      {
+        "question": "Bir modüler aritmetikte 17 ≡ ? (mod 5)",
+        "answer": "2"
+      },
+      {
+        "question": "Bir permütasyon 6 elemanlı kümede 2’li permütasyon sayısı kaçtır?",
+        "answer": "30"
+      },
+      {
+        "question": "Bir kombinasyon: 5 elemandan 3’lü kombinasyon sayısı kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir olasılıkta tüm olayların toplamı kaçtır?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir veri grubunun ortalaması 20, toplamı 100. Kaç eleman vardır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir grafik doğrusal artış gösteriyorsa ilişki kaçtır?",
+        "answer": "Doğru orantı"
+      },
+      {
+        "question": "Bir tablo ortalaması 50, 5 kişi varsa toplam kaçtır?",
+        "answer": "250"
+      },
+      {
+        "question": "Bir orantıda a/b = c/d ise a×d ile b×c arasındaki ilişki kaçtır?",
+        "answer": "Eşit"
+      },
+      {
+        "question": "Bir işlem tanımı: a◇b = a²−b². 5◇3 işleminin sonucu kaçtır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir sayı 3’ün katı ama 6’nın katı değilse bu sayıya örnek kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir denklemde 2x + 5 = 17. x kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir sayı 9’un katı ve 100’den küçük. En büyük değer kaçtır?",
+        "answer": "99"
+      },
+      {
+        "question": "Bir kümenin eleman sayısı 3. Alt küme sayısı kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir kümenin alt kümelerinden biri boş küme midir?",
+        "answer": "Evet"
+      },
+      {
+        "question": "Bir mantık önermesi p: 'Bugün yağmur yağıyor.' p’nin değili kaçtır?",
+        "answer": "Bugün yağmur yağmıyor."
+      },
+      {
+        "question": "Bir işlem tablosunda a⊗b = 2a − b. 4⊗3 sonucu kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir aritmetik dizide a₁=2, fark=3. 6. terim kaçtır?",
+        "answer": "17"
+      },
+      {
+        "question": "Bir geometrik dizide a₁=2, r=3. 4. terim kaçtır?",
+        "answer": "54"
+      },
+      {
+        "question": "Bir üçgende iki kenar 5 ve 7, üçüncü kenar en az kaç olabilir?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir üçgende iki kenar toplamı üçüncü kenardan büyük mü olmalıdır?",
+        "answer": "Evet"
+      },
+      {
+        "question": "Bir denklem |x−4|=3. x kaçtır?",
+        "answer": "1 veya 7"
+      },
+      {
+        "question": "Bir mantık önermesi p ve q doğruysa p∨q sonucu kaçtır?",
+        "answer": "Doğru"
+      },
+      {
+        "question": "Bir sayı 4 ile bölünebiliyorsa son iki basamak neye bölünebilir?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir sayı 2 ile 3’e bölünebiliyorsa hangi sayıya da bölünür?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir işlem: a△b = a² + 2b. 2△3 işleminin sonucu kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir olasılıkta olumsuz olay olasılığı 0.3. Olumlu olayın olasılığı kaçtır?",
+        "answer": "0.7"
+      },
+      {
+        "question": "Bir yaş problemi: Ali, Ayşe’nin yaşının 2 katı. Toplam yaş 36. Ali kaç yaşında?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir karışımın %30’u şeker. 200 g karışıma 100 g su eklenirse yeni oran kaçtır?",
+        "answer": "%20"
+      },
+      {
+        "question": "Bir sayı 4’e bölündüğünde 3 kalanını veriyor. 8’e bölündüğünde kalan kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir denklem 3x − 2 = 16. x kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir kare prizmanın tabanı 5 cm, yüksekliği 10 cm. Hacim kaçtır?",
+        "answer": "250"
+      },
+      {
+        "question": "Bir küre yarıçapı 3 cm. Hacmi kaçtır? (π=3 al)",
+        "answer": "108"
+      },
+      {
+        "question": "Bir mantık önermesi doğru ise değili nasıl olur?",
+        "answer": "Yanlış"
+      },
+      {
+        "question": "Bir denklem: 5x + 3 = 23. x kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir sayı 7 ile tam bölünüyorsa 14 ile de bölünür mü?",
+        "answer": "Hayır"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir logaritma: log₅25=?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir türev: f(x)=x³−x. f'(x)=?",
+        "answer": "3x²-1"
+      },
+      {
+        "question": "Bir integral: ∫(3x²−2x)dx=?",
+        "answer": "x³-x²+C"
+      },
+      {
+        "question": "Bir limit: lim (x→0)(sinx)/x=?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir fonksiyon: f(x)=1/x. f'(x)=?",
+        "answer": "-1/x²"
+      },
+      {
+        "question": "Bir dizi: aₙ=2n+3. a₁₀=?",
+        "answer": "23"
+      },
+      {
+        "question": "Bir denklem: eˣ=4. ln4=?",
+        "answer": "1.386"
+      },
+      {
+        "question": "Bir üçgenin kenarları 7, 24, 25. Alan=?",
+        "answer": "84"
+      },
+      {
+        "question": "Bir logaritma: log₁₀100=?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir türev: f(x)=lnx. f'(x)=?",
+        "answer": "1/x"
+      },
+      {
+        "question": "Bir sayının yarısının 3 fazlası 9 ise sayı kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "x + 2y = 16 ve y = 5 ise x kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir işçi 8 günde, diğeri 12 günde işi bitiriyor. Birlikte kaç günde bitirirler?",
+        "answer": "4.8"
+      },
+      {
+        "question": "Bir karenin alanı 49 cm². Çevresi kaçtır?",
+        "answer": "28"
+      },
+      {
+        "question": "Bir sayının 2 katının 5 eksiği 9 ise sayı kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir baba yaşının 1/4’ü oğlunun yaşıdır. Yaşları toplamı 50 ise baba kaç yaşındadır?",
+        "answer": "40"
+      },
+      {
+        "question": "EBOB(48, 60) + EKOK(48, 60) kaçtır?",
+        "answer": "360"
+      },
+      {
+        "question": "Bir sayı 4 ile 6’nın ortak katıysa en küçük değer kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir üçgenin kenarları 6, 8, 10. Bu üçgenin alanı kaçtır?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir sayının %25’i 60 ise sayı kaçtır?",
+        "answer": "240"
+      },
+      {
+        "question": "Bir denklemde 2x − 3 = 11. x kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir sayı 3’ün katı, 4 fazlası 15’in katı. Sayı kaçtır?",
+        "answer": "21"
+      },
+      {
+        "question": "Bir karışımın %30’u tuz. 300 g karışıma 100 g su eklenirse oran kaçtır?",
+        "answer": "%22.5"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²−2x+3. f(−1) kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir dikdörtgenin uzun kenarı kısa kenarın 3 katı. Çevresi 48 ise kısa kenar kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir zar iki kez atıldığında toplam 9 gelme olasılığı kaçtır?",
+        "answer": "1/9"
+      },
+      {
+        "question": "Bir kümenin 5 elemanı varsa 2’li kombinasyon sayısı kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir olasılık deneyinde A olayı %40, B olayı %30. A∪B = %60 ise A∩B kaçtır?",
+        "answer": "%10"
+      },
+      {
+        "question": "Bir işlem: a★b = a² − b². 6★4 işleminin sonucu kaçtır?",
+        "answer": "20"
+      },
+      {
+        "question": "Bir sayı 3 ile bölünebiliyor ama 6 ile bölünemiyorsa ne söylenebilir?",
+        "answer": "Tek sayıdır"
+      },
+      {
+        "question": "Bir aritmetik dizide a₁=4, a₅=16. Fark kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir geometrik dizide a₁=2, r=3. 4. terim kaçtır?",
+        "answer": "54"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=2x+5. Tersi kaçtır?",
+        "answer": "f⁻¹(x)=(x-5)/2"
+      },
+      {
+        "question": "Bir denklem |x−2| = 5. x kaçtır?",
+        "answer": "7 veya -3"
+      },
+      {
+        "question": "Bir sayının 3 katı 45’in 2 katına eşitse sayı kaçtır?",
+        "answer": "30"
+      },
+      {
+        "question": "Bir karenin köşegeni 10 cm. Alan kaçtır?",
+        "answer": "50"
+      },
+      {
+        "question": "Bir üçgenin iç açılarının oranı 1:2:3. En büyük açı kaç derecedir?",
+        "answer": "90"
+      },
+      {
+        "question": "Bir işlem: a◇b = 3a − b. 4◇2 işleminin sonucu kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir mantık önermesi: p → q yanlıştır. Ne söylenebilir?",
+        "answer": "p doğru, q yanlış"
+      },
+      {
+        "question": "Bir denklem 3x + 2 = 17. x kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir araba 80 km/h hızla 2 saat, 60 km/h hızla 1 saat gidiyor. Ortalama hızı kaçtır?",
+        "answer": "73.3"
+      },
+      {
+        "question": "Bir iş 10 günde bitiyor. İşçilerden biri 2 gün sonra katılırsa toplam süre yaklaşık kaç olur?",
+        "answer": "6.7"
+      },
+      {
+        "question": "Bir yaş problemi: Anne 36, kızı 12. Kaç yıl sonra anne yaşının 2 katı olur?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir üçgenin kenarları 5, 7, 8. Alanı kaçtır? (Heron formülü)",
+        "answer": "17.32"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²−4x+4. Minimum değeri kaçtır?",
+        "answer": "0"
+      },
+      {
+        "question": "Bir kümenin eleman sayısı 6. Kaç alt kümesi vardır?",
+        "answer": "64"
+      },
+      {
+        "question": "Bir denklem: 2x² − 8x + 6 = 0. Kökleri toplamı kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir mantıkta ¬(p ∧ q) neye denktir?",
+        "answer": "¬p ∨ ¬q"
+      },
+      {
+        "question": "Bir sayı 8’e bölündüğünde kalan 3. 4’e bölündüğünde kalan kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir zar 3 kez atıldığında hiç 6 gelmeme olasılığı kaçtır?",
+        "answer": "125/216"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir limit: lim (x→∞)(2x²+3)/(x²+5)=?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir integral: ∫(x²−3x+2)dx=?",
+        "answer": "(x³/3)-(3x²/2)+2x+C"
+      },
+      {
+        "question": "Bir türev: f(x)=x³−2x²+4x. f'(3)=?",
+        "answer": "19"
+      },
+      {
+        "question": "Bir logaritma: log₃81=?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir limit: lim (x→0)(1−cosx)/x²=?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir dizi: aₙ=3·2ⁿ. a₅=?",
+        "answer": "96"
+      },
+      {
+        "question": "Bir türev: f(x)=eˣ. f'(x)=?",
+        "answer": "eˣ"
+      },
+      {
+        "question": "Bir integral: ∫cosx dx=?",
+        "answer": "sinx + C"
+      },
+      {
+        "question": "Bir logaritma: log₂(1/8)=?",
+        "answer": "-3"
+      },
+      {
+        "question": "Bir fonksiyon: f(x)=√x. f'(4)=?",
+        "answer": "1/4"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = 2x² − 3x + 1. f(−2) + f(3) kaçtır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir geometrik dizide a₁ = 2, a₄ = 54. Ortak oran kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir kümede 8 eleman var. En az 1 eleman içeren alt küme sayısı kaçtır?",
+        "answer": "255"
+      },
+      {
+        "question": "Bir zar 3 kez atıldığında toplamın 10 gelme olasılığı kaçtır?",
+        "answer": "27/216"
+      },
+      {
+        "question": "Bir sayının 2 katının karesi, sayının 8 fazlasına eşitse sayı kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir işçi 5 günde, diğeri 8 günde iş yapıyor. 2 gün birlikte çalıştıktan sonra kalan işi biri tek başına yaparsa toplam kaç gün sürer?",
+        "answer": "3.6"
+      },
+      {
+        "question": "Bir fonksiyon f(x) = x³ − 3x² + 2x. f(−1) kaçtır?",
+        "answer": "-6"
+      },
+      {
+        "question": "Bir modüler denklem: 7x ≡ 2 (mod 5). x kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir olasılık deneyinde A olayı %30, B olayı %50, A∩B = %20. A∪B kaçtır?",
+        "answer": "%60"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=2x+1 ve g(x)=x². (f∘g)(2) kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir sayı 8 ile bölündüğünde kalan 3, 5 ile bölündüğünde kalan 2. En küçük sayı kaçtır?",
+        "answer": "23"
+      },
+      {
+        "question": "Bir geometrik dizide a₁=3, r=2. İlk 6 terimin toplamı kaçtır?",
+        "answer": "189"
+      },
+      {
+        "question": "Bir polinom P(x)=x³−2x²−5x+6. P(3) kaçtır?",
+        "answer": "0"
+      },
+      {
+        "question": "Bir denklem: 2x² − 5x − 3 = 0. Köklerinin çarpımı kaçtır?",
+        "answer": "-1.5"
+      },
+      {
+        "question": "Bir üçgenin alanı 24 cm², yüksekliği 6 cm. Taban uzunluğu kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir olasılık: 3 kırmızı, 2 mavi top var. İki top çekildiğinde ikisinin kırmızı gelme olasılığı kaçtır?",
+        "answer": "3/10"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²+3x−4. f(2)×f(−3) kaçtır?",
+        "answer": "-20"
+      },
+      {
+        "question": "Bir denklem: |x−3| = 2x−5. x kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir parabol y = x²−6x+8. Tepe noktası kaçtır?",
+        "answer": "(3,-1)"
+      },
+      {
+        "question": "Bir dizide aₙ = 3n² − n. a₅ − a₄ farkı kaçtır?",
+        "answer": "26"
+      },
+      {
+        "question": "Bir olasılık: Bir zar 4 kez atılıyor. En az bir 6 gelme olasılığı kaçtır?",
+        "answer": "671/1296"
+      },
+      {
+        "question": "Bir kümede 10 eleman var. 4’lü kombinasyon sayısı kaçtır?",
+        "answer": "210"
+      },
+      {
+        "question": "Bir mantık önermesi: (¬p ∧ q) → r yanlıştır. Ne söylenebilir?",
+        "answer": "¬p ∧ q doğru, r yanlış"
+      },
+      {
+        "question": "Bir polinomun kökleri 2 ve 3. P(x) = x² − 5x + k. k kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir denklem 3x − |x| = 6. x kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir sayının logaritması log₂(8) − log₂(4). Sonuç kaçtır?",
+        "answer": "0.5"
+      },
+      {
+        "question": "Bir kümenin alt küme sayısı 128. Eleman sayısı kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir aritmetik dizide a₁=2, a₁₀=29. Fark kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir permütasyon: 6 farklı kitap 2 raf üzerine yerleştirilecek. Kaç farklı şekilde olur?",
+        "answer": "720"
+      },
+      {
+        "question": "Bir integral ∫(2x+3)dx = ?",
+        "answer": "x²+3x+C"
+      },
+      {
+        "question": "Bir olasılık deneyinde, zar atıldığında tek sayı gelme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir logaritma sorusu: log₃(81) + log₃(3). Sonuç kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir üçgende sin30 = 1/2, hipotenüs 10. Karşı kenar kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir dizide aₙ = 2aₙ₋₁ + 1, a₁=1. a₄ kaçtır?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir işlem tanımı: a★b = (a+b)/(a−b). 5★3 kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir denklem sisteminde x+y=10, x−y=4. x kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir üçgenin çevresi 24 cm, kenarları 3:4:5 oranında. En uzun kenar kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir karmaşık sayı z = 3 + 4i. |z| kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir parabol y = x² − 4x + 3. Kökleri kaçtır?",
+        "answer": "1 ve 3"
+      },
+      {
+        "question": "Bir integral ∫(3x² − 2x + 1)dx = ?",
+        "answer": "x³ - x² + x + C"
+      }
+    ]
+  },
+  "ales": {
+    "kolay": [
+      {
+        "question": "Bir denklem: 3x + 6 = 15. x=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir logaritma: log₁₀10=?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir oran: 4 işçi 8 günde, 8 işçi kaç günde?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir limit: lim (x→2)(x²−4)/(x−2)=?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir dizi: a₁=1, a₂=3, a₃=9. r=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir fonksiyon: f(x)=2x+3. f(4)=?",
+        "answer": "11"
+      },
+      {
+        "question": "Bir karede kenar 5 cm. Alan=?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir logaritma: log₂8=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir integral: ∫(x)dx=?",
+        "answer": "(x²/2)+C"
+      },
+      {
+        "question": "Bir türev: f(x)=x². f'(x)=?",
+        "answer": "2x"
+      },
+      {
+        "question": "Bir sayının 3 fazlasının yarısı 8 ise sayı kaçtır?",
+        "answer": "13"
+      },
+      {
+        "question": "Bir dik üçgenin dik kenarları 3 ve 4 cm’dir. Hipotenüs uzunluğu kaçtır?",
+        "answer": "5"
+      },
+      {
+        "question": "24 ve 36 sayılarının EBOB’u kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir karenin çevresi 32 cm ise bir kenarı kaç cm’dir?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir sayı 5 ile bölündüğünde 2 kalanını veriyor. Bu sayı 7 ile bölündüğünde kalan kaç olur?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 5 cm, uzun kenarı 12 cm ise alanı kaçtır?",
+        "answer": "60"
+      },
+      {
+        "question": "Bir işçi bir işi 8 günde bitiriyorsa 2 işçi aynı işi kaç günde bitirir?",
+        "answer": "4"
+      },
+      {
+        "question": "3x + 5 = 11 denkleminde x kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir sayının %25’i 40 ise sayı kaçtır?",
+        "answer": "160"
+      },
+      {
+        "question": "Bir dairenin yarıçapı 7 cm’dir. Çevresi kaç cm’dir? (π=3)",
+        "answer": "42"
+      },
+      {
+        "question": "Bir baba yaşının 3 katı, oğlunun yaşının 2 katına eşittir. Baba 36 yaşında ise oğlu kaç yaşındadır?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir sayının 2 katının 5 fazlası 17’dir. Sayı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir üçgenin iç açılarının toplamı kaç derecedir?",
+        "answer": "180"
+      },
+      {
+        "question": "Bir sayı 12’nin katı ve 18’in katıysa en küçük değeri kaçtır?",
+        "answer": "36"
+      },
+      {
+        "question": "Bir aritmetik dizide a₁=2, fark=3. 6. terim kaçtır?",
+        "answer": "17"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=2x+1. f(4) kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir dik üçgende tan30° = ?",
+        "answer": "1/√3"
+      },
+      {
+        "question": "Bir doğru diğerine paralel ise bu doğruların eğimleri nasıldır?",
+        "answer": "Eşittir"
+      },
+      {
+        "question": "Bir zar atıldığında çift sayı gelme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir kesir 3/5’tir. Payı 6 olursa payda kaç olur?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir karenin alanı 64 cm² ise bir kenarı kaç cm’dir?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir dairenin alanı 314 cm², π=3.14 alırsak yarıçapı kaç cm’dir?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir araba 60 km/h hızla 2 saat, sonra 80 km/h hızla 1 saat gidiyor. Ortalama hızı kaçtır?",
+        "answer": "66.6"
+      },
+      {
+        "question": "Bir iş 9 günde bitiyor. İşçilerden biri 3 gün sonra katılırsa iş kaç günde biter?",
+        "answer": "5.14"
+      },
+      {
+        "question": "Bir sayı 2’nin kuvvetidir ve 128’e eşittir. Üs kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir üçgenin kenarları 5, 5, 8. Bu üçgenin tipi kaçtır?",
+        "answer": "İkizkenar"
+      },
+      {
+        "question": "Bir öğrenci 100 soruluk testte 80 net yaptı. Başarı yüzdesi kaçtır?",
+        "answer": "80"
+      },
+      {
+        "question": "Bir denklem |x−2|=3 ise x’in alabileceği değerler nelerdir?",
+        "answer": "5 ve -1"
+      },
+      {
+        "question": "Bir dikdörtgenin köşegen uzunluğu 13, bir kenarı 5 ise diğer kenarı kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir sayının karesi 49. Sayı kaçtır?",
+        "answer": "7"
+      },
+      {
+        "question": "Bir karışımın %30’u tuz, %70’i sudur. 100 g karışımda kaç g tuz vardır?",
+        "answer": "30"
+      },
+      {
+        "question": "Bir işin 3/5’i tamamlandıysa kalan kısmı yüzde kaçtır?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir mantık önermesi: 'Eğer yağmur yağarsa yer ıslanır.' Tersi kaçtır?",
+        "answer": "Eğer yer ıslanmazsa yağmur yağmamıştır."
+      },
+      {
+        "question": "Bir kümede 4 eleman var. Alt küme sayısı kaçtır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir mantıkta p→q yanlış ise ne doğrudur?",
+        "answer": "p doğru, q yanlış"
+      },
+      {
+        "question": "Bir üçgende kenar uzunlukları 6, 8, 10. Bu üçgenin alanı kaçtır?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir olasılık deneyinde A olayı %40, B olayı %30 ve A∩B=%10. A∪B kaçtır?",
+        "answer": "%60"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 36 cm² ve bir kenarı 9 cm. Diğer kenar kaç cm’dir?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir sayı hem 3 hem 4 ile bölünebiliyorsa hangi sayıyla da bölünür?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir karenin köşegeni 10 cm. Alanı kaçtır?",
+        "answer": "50"
+      },
+      {
+        "question": "Bir küpün hacmi 27 cm³. Bir kenar uzunluğu kaç cm’dir?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir sayı 4 ile çarpılıp 8 artırıldığında 24 oluyor. Sayı kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir logaritma sorusu: log₂(8) kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir olasılıkta zar iki kez atılıyor. Toplamın çift gelme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir üçgenin iki açısı 45° ve 60° ise üçüncü açı kaçtır?",
+        "answer": "75"
+      },
+      {
+        "question": "Bir işlem tanımı: a★b = a² − b². 7★3 kaçtır?",
+        "answer": "40"
+      },
+      {
+        "question": "Bir orantıda 3/5 = x/15 ise x kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir karışımda su oranı %40’tan %50’ye çıkarılmak isteniyor. 100 g karışıma kaç g su eklenmeli?",
+        "answer": "20"
+      },
+      {
+        "question": "Bir geometrik dizide a₁=2, r=3. 4. terim kaçtır?",
+        "answer": "54"
+      },
+      {
+        "question": "Bir küpün yüzey alanı 216 cm². Bir kenar uzunluğu kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir mantık önermesi: ¬(p ∧ q) neye denktir?",
+        "answer": "¬p ∨ ¬q"
+      },
+      {
+        "question": "Bir parabol y=x²−4x+3. Tepe noktası kaçtır?",
+        "answer": "(2,-1)"
+      },
+      {
+        "question": "Bir işlem tanımı: a◇b = 3a−2b. 5◇3 kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir sayı 7 ile bölündüğünde 4 kalanını veriyor. Aynı sayı 14 ile bölündüğünde kalan kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir denklem sistemi: x+y=12, x−y=4. x kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir olasılık deneyinde zar atılıyor. 3’ün katı gelme olasılığı kaçtır?",
+        "answer": "1/3"
+      },
+      {
+        "question": "Bir üçgende kenar uzunlukları 5, 12, 13. Bu üçgenin tipi kaçtır?",
+        "answer": "Dik üçgen"
+      },
+      {
+        "question": "Bir dairenin yarıçapı 5 cm. Alan kaçtır? (π=3)",
+        "answer": "75"
+      },
+      {
+        "question": "Bir üçgende iki kenar farkı 2, toplamı 10. Üçüncü kenar kaç olabilir?",
+        "answer": "5"
+      },
+      {
+        "question": "Bir zar iki kez atılıyor. Toplam 7 gelme olasılığı kaçtır?",
+        "answer": "1/6"
+      },
+      {
+        "question": "Bir öğrenci 20 soruluk testte 15 net yaptı. Başarı oranı kaçtır?",
+        "answer": "75"
+      },
+      {
+        "question": "Bir üçgende kenar uzunlukları oranı 3:4:5. Çevresi 36 cm. En uzun kenar kaç cm?",
+        "answer": "15"
+      },
+      {
+        "question": "Bir sayı 9’un katıdır. Sayının rakamları toplamı kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir karenin çevresi 20 cm. Alan kaçtır?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir üçgenin alanı 12 cm², yüksekliği 4 cm. Taban uzunluğu kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir dairenin çevresi 18π cm. Yarıçap kaçtır?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir mantık önermesi: p∨(¬p∧q) sadeleşirse ne olur?",
+        "answer": "p∨q"
+      },
+      {
+        "question": "Bir denklem: 2x−7=9. x kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir sayı 15 ile bölünebiliyorsa 5 ve kaç ile bölünebilir?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir kare prizmanın tabanı 4 cm, yüksekliği 10 cm. Hacmi kaçtır?",
+        "answer": "160"
+      },
+      {
+        "question": "Bir logaritma: log₁₀(1000)=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir geometrik şeklin 4 kenarı eşit ve karşılıklı açıları 90°. Bu şekil kaçtır?",
+        "answer": "Kare"
+      },
+      {
+        "question": "Bir oran 2/3, ikinci oran 4/9. Bu iki oran orantılı mı?",
+        "answer": "Evet"
+      },
+      {
+        "question": "Bir sayının 4’te biri 8’dir. Sayı kaçtır?",
+        "answer": "32"
+      },
+      {
+        "question": "Bir üçgende iki açı eşit ise bu üçgenin tipi kaçtır?",
+        "answer": "İkizkenar"
+      },
+      {
+        "question": "Bir olasılıkta 3 madeni para atılıyor. En az bir yazı gelme olasılığı kaçtır?",
+        "answer": "7/8"
+      },
+      {
+        "question": "Bir işlem: a★b = ab + a + b. 2★3 kaçtır?",
+        "answer": "11"
+      },
+      {
+        "question": "Bir kare kök: √(25/9) = ?",
+        "answer": "5/3"
+      },
+      {
+        "question": "Bir üçgende kenarlar 9, 40, 41. Bu üçgenin tipi kaçtır?",
+        "answer": "Dik üçgen"
+      }
+    ],
+    "orta": [
+      {
+        "question": "Bir logaritma: log₅125=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir türev: f(x)=x³−2x. f'(x)=?",
+        "answer": "3x²-2"
+      },
+      {
+        "question": "Bir integral: ∫(3x²−2x)dx=?",
+        "answer": "x³-x²+C"
+      },
+      {
+        "question": "Bir limit: lim (x→0)(tanx)/x=?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir fonksiyon: f(x)=x²−4x+3. f(5)=?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir oran: 2 işçi 4 günde, 8 işçi kaç günde?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir dizi: aₙ=5·2ⁿ. a₄=?",
+        "answer": "80"
+      },
+      {
+        "question": "Bir üçgenin kenarları 9, 12, 15. Alan=?",
+        "answer": "54"
+      },
+      {
+        "question": "Bir logaritma: log₃9=?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir limit: lim (x→∞)(4x²+2)/(x²+1)=?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir işçi 10 günde, diğeri 15 günde bir işi bitiriyor. Beraber çalışırlarsa iş kaç günde biter?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir karenin alanı 64 cm². Köşegen uzunluğu kaçtır?",
+        "answer": "8√2"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²−4x+3. f(5)−f(2) kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir sayı 3 ile bölündüğünde 2 kalanını, 5 ile bölündüğünde 3 kalanını veriyor. En küçük sayı kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir baba yaşının 1/3’ü kadar yaşta bir oğlu var. Yaşları toplamı 48 ise baba kaç yaşındadır?",
+        "answer": "36"
+      },
+      {
+        "question": "Bir dik üçgende dik kenar uzunlukları 6 ve 8 cm. Hipotenüs uzunluğu kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir karışımın %40’ı tuz. 200 g karışıma 50 g su eklenirse yeni oran kaçtır?",
+        "answer": "%32"
+      },
+      {
+        "question": "Bir zar iki kez atıldığında toplamın 9 gelme olasılığı kaçtır?",
+        "answer": "1/9"
+      },
+      {
+        "question": "Bir sayının yarısının karesi 49. Sayı kaçtır?",
+        "answer": "14"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=3x−4. Tersi kaçtır?",
+        "answer": "f⁻¹(x)=(x+4)/3"
+      },
+      {
+        "question": "Bir denklem |x−3|=5. x kaç olabilir?",
+        "answer": "8 veya -2"
+      },
+      {
+        "question": "Bir üçgenin kenarları 7, 24, 25. Üçgenin tipi kaçtır?",
+        "answer": "Dik üçgen"
+      },
+      {
+        "question": "Bir geometrik dizide a₁=2, r=3. 5. terim kaçtır?",
+        "answer": "162"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x²−2x. Minimum değeri kaçtır?",
+        "answer": "-1"
+      },
+      {
+        "question": "Bir olasılık deneyinde A olayı %40, B olayı %30, A∩B=%10. A∪B kaçtır?",
+        "answer": "%60"
+      },
+      {
+        "question": "Bir denklem sistemi: x+y=10, x−y=2. x kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir işlem tanımı: a★b = 2a + 3b. 4★5 kaçtır?",
+        "answer": "23"
+      },
+      {
+        "question": "Bir sayı 7’nin katı, 2 fazlası 5’in katı. Sayı kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir kümede 6 eleman varsa 3’lü kombinasyon sayısı kaçtır?",
+        "answer": "20"
+      },
+      {
+        "question": "Bir olasılıkta zar 3 kez atılıyor. Hiç 6 gelmeme olasılığı kaçtır?",
+        "answer": "125/216"
+      },
+      {
+        "question": "Bir iş 4 işçi tarafından 8 günde bitiriliyorsa, aynı iş 6 işçiyle kaç günde biter?",
+        "answer": "5.33"
+      },
+      {
+        "question": "Bir dikdörtgenin alanı 48 cm², kısa kenarı 4 cm. Uzun kenar kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir baba ve oğlunun yaşları toplamı 60, farkı 24. Baba kaç yaşındadır?",
+        "answer": "42"
+      },
+      {
+        "question": "Bir denklem: 2x²−8x+6=0. Köklerinin toplamı kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir aritmetik dizide a₁=3, fark=4. 10. terim kaçtır?",
+        "answer": "39"
+      },
+      {
+        "question": "Bir logaritma sorusu: log₂(32)−log₂(4) kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir işlem tanımı: a◇b = a²−b². 6◇2 kaçtır?",
+        "answer": "32"
+      },
+      {
+        "question": "Bir üçgende kenar uzunlukları oranı 3:4:5. Çevresi 72 cm. En uzun kenar kaçtır?",
+        "answer": "30"
+      },
+      {
+        "question": "Bir sayı 15 ile bölünebiliyorsa hangi iki sayıyla da bölünebilir?",
+        "answer": "3 ve 5"
+      },
+      {
+        "question": "Bir geometrik şeklin dört kenarı eşit ve açıları 90°. Bu şekil kaçtır?",
+        "answer": "Kare"
+      },
+      {
+        "question": "Bir denklem |x+4| = 2x+1. x kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir olasılık deneyinde madeni para iki kez atılıyor. İkisinin de yazı gelme olasılığı kaçtır?",
+        "answer": "1/4"
+      },
+      {
+        "question": "Bir sayı 11’in katıdır. 3 katı 99 ise sayı kaçtır?",
+        "answer": "33"
+      },
+      {
+        "question": "Bir üçgende açıların oranı 1:2:3. En büyük açı kaç derecedir?",
+        "answer": "90"
+      },
+      {
+        "question": "Bir karışımın %20’si tuz. 300 g karışıma 100 g tuz eklenirse yeni oran kaçtır?",
+        "answer": "%40"
+      },
+      {
+        "question": "Bir sayı 5’in katıdır. 2 katı 50 ise sayı kaçtır?",
+        "answer": "25"
+      },
+      {
+        "question": "Bir üçgende yükseklik 8 cm, taban 12 cm. Alan kaçtır?",
+        "answer": "48"
+      },
+      {
+        "question": "Bir mantık önermesi: p∧(¬q∨r) ifadesinde p ve q yanlış, r doğru ise sonuç kaçtır?",
+        "answer": "Yanlış"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x³−2x²+x. f(3) kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir denklem: x²−4x−12=0. x kaçtır?",
+        "answer": "6 veya -2"
+      },
+      {
+        "question": "Bir olasılık deneyinde A olayı %50, B olayı %50 ve A∩B=%25. A∪B kaçtır?",
+        "answer": "%75"
+      }
+    ],
+    "zor": [
+      {
+        "question": "Bir integral: ∫(4x³−3x²+2x)dx=?",
+        "answer": "x⁴-x³+x²+C"
+      },
+      {
+        "question": "Bir türev: f(x)=x³−3x²+2x. f'(2)=?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir limit: lim (x→1)(x³−1)/(x−1)=?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir logaritma: log₂16=?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir dizi: aₙ=3n²+2n. a₅=?",
+        "answer": "85"
+      },
+      {
+        "question": "Bir fonksiyon: f(x)=eˣ. f'(x)=?",
+        "answer": "eˣ"
+      },
+      {
+        "question": "Bir limit: lim (x→0)(sinx)/x=?",
+        "answer": "1"
+      },
+      {
+        "question": "Bir türev: f(x)=lnx. f'(x)=?",
+        "answer": "1/x"
+      },
+      {
+        "question": "Bir integral: ∫(sinx)dx=?",
+        "answer": "-cosx + C"
+      },
+      {
+        "question": "Bir denklem: log₁₀x=3. x=?",
+        "answer": "1000"
+      },
+      {
+        "question": "Bir dik üçgende hipotenüs 13 cm, bir dik kenar 5 cm. Diğer dik kenar uzunluğu kaçtır?",
+        "answer": "12"
+      },
+      {
+        "question": "Bir işin 1/3’ünü A, 1/4’ünü B yapıyor. Kalanı C yapıyor ve iş 12 günde bitiyor. C tek başına aynı işi kaç günde bitirir?",
+        "answer": "24"
+      },
+      {
+        "question": "log₂x = 3 ise x kaçtır?",
+        "answer": "8"
+      },
+      {
+        "question": "Bir üçgenin kenar uzunlukları 6, 8, 10 cm. Bu üçgende alan kaçtır?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir havuz iki muslukla 8 saatte doluyor. Aynı havuz musluklardan biriyle 12 saatte dolarsa, diğer musluk tek başına kaç saatte doldurur?",
+        "answer": "24"
+      },
+      {
+        "question": "Bir parabole ait denklem y = x² - 6x + 8. Tepe noktası kaçtır?",
+        "answer": "(3, -1)"
+      },
+      {
+        "question": "Bir mantık önermesi: ¬(p ∨ q) ↔ (¬p ∧ ¬q). Bu ifade her durumda kaçtır?",
+        "answer": "Doğru"
+      },
+      {
+        "question": "Bir karenin köşegen uzunluğu 10√2 cm ise alanı kaçtır?",
+        "answer": "200"
+      },
+      {
+        "question": "Bir zar iki kez atılıyor. En az birinde 6 gelme olasılığı kaçtır?",
+        "answer": "11/36"
+      },
+      {
+        "question": "Bir sayı 4’ün kuvvetidir. log₄(256) kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir geometrik dizide a₁=5, r=2. 6. terim kaçtır?",
+        "answer": "160"
+      },
+      {
+        "question": "Bir üçgende kenarlar 5, 5, 6 cm. Üçgenin çevresi kaçtır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir denklem: 2^(x+1)=16. x kaçtır?",
+        "answer": "3"
+      },
+      {
+        "question": "Bir havuz 3 muslukla 6 saatte doluyor. Musluklardan biri tek başına 18 saatte dolduruyor. Diğer iki musluk eşit hızda. Her biri tek başına kaç saatte doldurur?",
+        "answer": "9"
+      },
+      {
+        "question": "Bir olasılıkta zar 3 kez atılıyor. En az birinde 1 gelme olasılığı kaçtır?",
+        "answer": "91/216"
+      },
+      {
+        "question": "Bir denklem: |x-2| + |x-5| = 7. x aralığı kaçtır?",
+        "answer": "[2,5]"
+      },
+      {
+        "question": "Bir dik koni 12 cm yükseklik ve 6 cm taban yarıçapına sahip. Hacmi kaçtır? (π=3 alınız)",
+        "answer": "432"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=2x²−3x+1. f'(x)=0 için x değeri kaçtır?",
+        "answer": "0.75"
+      },
+      {
+        "question": "Bir olasılık deneyinde 3 madeni para atılıyor. En az 2 tura gelme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir işlem: a★b = a² + b² − 2ab. 4★2 kaçtır?",
+        "answer": "4"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=x³−3x²+2x. f(0)=?, f(1)=?",
+        "answer": "0 ve 0"
+      },
+      {
+        "question": "Bir dikdörtgenin kısa kenarı 6 cm, uzun kenarı 10 cm. Köşegen uzunluğu kaçtır?",
+        "answer": "√136"
+      },
+      {
+        "question": "Bir kümede 10 eleman varsa 3 elemanlı alt küme sayısı kaçtır?",
+        "answer": "120"
+      },
+      {
+        "question": "Bir üçgende alan 60 cm², yükseklik 12 cm. Taban uzunluğu kaçtır?",
+        "answer": "10"
+      },
+      {
+        "question": "Bir denklem sistemi: 3x+2y=16, 2x−y=1. y kaçtır?",
+        "answer": "2"
+      },
+      {
+        "question": "Bir logaritmik denklem: log₃(x²−4)=2. x değerleri kaçtır?",
+        "answer": "±5"
+      },
+      {
+        "question": "Bir olasılıkta zar iki kez atılıyor. Toplamın tek gelme olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir aritmetik dizide ilk terim 7, ortak fark −3. 8. terim kaçtır?",
+        "answer": "-14"
+      },
+      {
+        "question": "Bir olasılıkta iki torbada toplam 10 kırmızı, 15 mavi bilye var. Rastgele seçilen bilyenin kırmızı olma olasılığı kaçtır?",
+        "answer": "2/5"
+      },
+      {
+        "question": "Bir üçgenin iç açıları toplamı 180°. Dış açılar toplamı kaçtır?",
+        "answer": "360"
+      },
+      {
+        "question": "Bir denklem: 2x²−8x+6=0. Diskriminant kaçtır?",
+        "answer": "16"
+      },
+      {
+        "question": "Bir parabolün tepe noktası (2,−9) ve x eksenini 3 ve 1 noktalarında kesiyor. Denklemi kaçtır?",
+        "answer": "y = a(x-3)(x-1)"
+      },
+      {
+        "question": "Bir mantık sorusu: (p→q)∧(¬q). Sonuç kaçtır?",
+        "answer": "¬p"
+      },
+      {
+        "question": "Bir dik üçgende tanθ=3/4. sinθ kaçtır?",
+        "answer": "3/5"
+      },
+      {
+        "question": "Bir denklem: (x−2)(x−4)=0. Kökler toplamı kaçtır?",
+        "answer": "6"
+      },
+      {
+        "question": "Bir küme A’da 8 eleman, B’de 6 eleman var. A∩B=3. A∪B kaçtır?",
+        "answer": "11"
+      },
+      {
+        "question": "Bir fonksiyon f(x)=|x−3|. En küçük değeri kaçtır?",
+        "answer": "0"
+      },
+      {
+        "question": "Bir olasılıkta 1’den 5’e kadar sayılar içeren torbadan rastgele iki sayı seçiliyor. Toplamın çift olma olasılığı kaçtır?",
+        "answer": "1/2"
+      },
+      {
+        "question": "Bir küpün bir ayrıtı 5 cm. Hacmi kaçtır?",
+        "answer": "125"
+      },
+      {
+        "question": "Bir geometrik şekil için çevre formülü: 2πr. Yarıçap  r = 7 cm ise çevre kaçtır? (π=3 al)",
+        "answer": "42"
+      }
+    ]
+  }
+}

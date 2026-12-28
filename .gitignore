@@ -1,0 +1,12 @@
+# Python sanal ortam ve önbellek
+backend/venv/
+**/__pycache__/
+*.py[cod]
+
+# Yerel veritabanı ve ortam değişkenleri
+backend/users.db
+.env
+
+# İşletim sistemi dosyaları
+Thumbs.db
+.DS_Store

@@ -1,0 +1,388 @@
+/* === TEMEL AYARLAR === */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background-color: #F9FAFB;
+  color: #0A3D62;
+  margin: 0;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* === LOGO RENKLERİ === */
+.text-nes { color: #0A3D62; }
+.bg-nes { background-color: #0A3D62; }
+
+.btn-nes {
+  background-color: #A31621;
+  border: none;
+  transition: background-color 0.25s ease, transform 0.2s ease;
+}
+.btn-nes:hover,
+.btn-nes:focus {
+  background-color: #5DADE2;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+.btn-nes:disabled {
+  opacity: 0.65;
+  transform: none;
+}
+
+/* === DİL SEÇİCİ === */
+.language-switcher {
+  background-color: #ffffff;
+  border-bottom: 1px solid rgba(10, 61, 98, 0.08);
+}
+
+.group-lang-switcher {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1000;
+}
+
+[dir="rtl"] .group-lang-switcher {
+  right: auto;
+  left: 16px;
+}
+
+/* === HERO ALANI === */
+.hero {
+  background: linear-gradient(135deg, #0A3D62, #5DADE2);
+  color: #ffffff;
+  min-height: 45vh;
+  padding: 48px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+}
+
+/* === TEST ALANI === */
+.hidden { display: none !important; }
+
+#test-section input {
+  font-size: 1.2rem;
+  text-align: center;
+  border: 2px solid #5DADE2;
+  box-shadow: 0 0 8px rgba(93, 173, 226, 0.35);
+}
+
+#resultBox {
+  font-size: 1.1rem;
+  transition: opacity 0.3s ease;
+}
+
+/* === ANALİZ TABLOSU === */
+table {
+  background: #ffffff;
+  border-radius: 8px;
+  overflow: hidden;
+}
+th {
+  background-color: #0A3D62 !important;
+  color: #ffffff !important;
+}
+td {
+  vertical-align: middle;
+}
+
+/* === KAYIT FORMU === */
+#register-section {
+  border-left: 5px solid #A31621 !important;
+  background-color: #FDFEFE;
+}
+
+/* === FOOTER === */
+footer {
+  background-color: #0A3D62;
+  color: #ffffff;
+  font-size: 0.9rem;
+}
+
+/* === WHATSAPP SABİT BALON === */
+.whatsapp-float {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 60px;
+  height: 60px;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  animation: float 3s ease-in-out infinite;
+}
+
+[dir="rtl"] .whatsapp-float {
+  right: auto;
+  left: 24px;
+}
+
+.whatsapp-icon {
+  width: 60px;
+  height: 60px;
+  cursor: pointer;
+  transition: transform 0.25s ease;
+}
+
+.whatsapp-icon:hover {
+  transform: scale(1.15);
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* === ETKİLEŞİMLİ GERİ BİLDİRİM === */
+.feedback-message {
+  position: fixed;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 2rem;
+  font-weight: 700;
+  color: #ffffff;
+  padding: 20px 40px;
+  border-radius: 16px;
+  display: block;
+  z-index: 3000;
+  pointer-events: none;
+  animation: popFeedback 0.25s ease-out;
+}
+
+.feedback-correct {
+  background-color: #2ecc71;
+  box-shadow: 0 8px 30px rgba(46, 204, 113, 0.55);
+}
+
+.feedback-wrong {
+  background-color: #e74c3c;
+  box-shadow: 0 8px 30px rgba(231, 76, 60, 0.55);
+}
+
+@keyframes popFeedback {
+  0% { transform: translate(-50%, -50%) scale(0.75); opacity: 0; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+.group-button {
+  display: inline-block;
+  margin: 20px auto 0;
+  padding: 12px 24px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  background-color: #2a9d8f;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.25s ease, transform 0.2s ease;
+}
+
+.group-button:hover {
+  background-color: #0A3D62;
+  transform: translateY(-1px);
+}
+
+/* === GRUP SAYFALARI === */
+.group-page {
+  text-align: center;
+  min-height: 100vh;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 20px 40px;
+  overflow-x: hidden;
+  position: relative;
+  background-size: 300% 300%;
+  animation: gradientFlow 10s ease infinite;
+}
+
+.group-card {
+  position: relative;
+  z-index: 10;
+  max-width: 680px;
+  width: 100%;
+  padding: 36px 28px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+}
+
+.group-page h1 {
+  font-size: 2.6rem;
+  font-weight: 800;
+  margin-bottom: 16px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  animation: popIn 0.7s ease;
+}
+
+.group-page h3 {
+  font-size: 1.35rem;
+  margin: 24px 0 12px;
+}
+
+.group-page p {
+  font-size: 1.15rem;
+  line-height: 1.65;
+  margin-bottom: 16px;
+}
+
+.group-page ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 auto 24px;
+  max-width: 480px;
+  text-align: start;
+}
+
+.group-page li {
+  font-size: 1.05rem;
+  margin: 10px 0;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+}
+
+.group-page.sirin {
+  background: linear-gradient(135deg, #a855f7, #ec4899, #8b5cf6);
+}
+
+.group-page.neseli {
+  background: linear-gradient(135deg, #f59e0b, #f97316, #eab308);
+}
+
+.group-page.tatli {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6, #ec4899);
+}
+
+.group-page.zirve {
+  background: linear-gradient(135deg, #0ea5e9, #10b981, #0A3D62);
+}
+
+.cta-message {
+  font-size: 1.1rem;
+  font-weight: 600;
+  background-color: rgba(0, 0, 0, 0.28);
+  color: #ffffff;
+  padding: 14px 20px;
+  border-radius: 12px;
+  margin: 20px 0;
+}
+
+.group-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.whatsapp-link {
+  background-color: #25D366;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 1.1rem;
+  font-weight: 600;
+  padding: 14px 28px;
+  border-radius: 40px;
+  display: inline-block;
+  box-shadow: 0 6px 20px rgba(37, 211, 102, 0.45);
+  transition: background-color 0.25s ease, transform 0.2s ease;
+}
+
+.whatsapp-link:hover {
+  background-color: #128C7E;
+  color: #ffffff;
+  transform: scale(1.05);
+}
+
+.back-home-link {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 14px 24px;
+  border-radius: 40px;
+  display: inline-block;
+  transition: background-color 0.25s ease, transform 0.2s ease;
+}
+
+.back-home-link:hover {
+  background-color: rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  transform: scale(1.04);
+}
+
+@keyframes gradientFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.92); opacity: 0.7; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* === DÜŞEN MATEMATİK SEMBOLLERİ === */
+nav,
+.language-switcher,
+header,
+section,
+footer {
+  position: relative;
+  z-index: 10;
+}
+
+.form-select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+.symbol {
+  position: fixed;
+  top: 0;
+  color: rgba(255, 255, 255, 0.28);
+  font-size: 1.8rem;
+  pointer-events: none;
+  user-select: none;
+  animation: fall linear forwards;
+  z-index: 1;
+}
+
+@keyframes fall {
+  0% {
+    transform: translateY(-10vh);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(110vh);
+    opacity: 0;
+  }
+}
+
+.symbol-fade {
+  opacity: 0;
+  transition: opacity 1.2s ease-out;
+}

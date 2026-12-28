@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neş’eli Matematik</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page-title-key="pageTitle">
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center mx-auto" href="index.html">
+        <img src="logo.png" alt="Neş’eli Matematik" width="60" height="60" class="me-2">
+        <span class="fw-bold text-nes fs-4" data-translate="brandName">Neş’eli Matematik</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Dil Seçici -->
+  <div class="language-switcher text-end px-3 py-2">
+    <select id="languageSelect" class="form-select form-select-sm d-inline-block w-auto" aria-label="Language">
+      <option value="tr">Türkçe</option>
+      <option value="ku">Kurdî</option>
+      <option value="en">English</option>
+      <option value="de">Deutsch</option>
+      <option value="ar">العربية</option>
+      <option value="zh">中文</option>
+    </select>
+  </div>
+
+  <!-- Hero Section -->
+  <header class="hero text-center text-white">
+    <h1 class="display-5 fw-bold" data-translate="heroTitle">💗 Neş’eli Matematik</h1>
+    <p class="lead" data-translate="subtitle">Sınıfını seç, testi başlat ve seviyeni öğren!</p>
+  </header>
+
+  <!-- Class Selection -->
+  <section id="class-selection" class="py-5 text-center">
+    <div class="container">
+      <h2 class="fw-bold mb-4" data-translate="chooseLevelTitle">Sınıfını / Seviyeni Seç</h2>
+      <select id="gradeSelect" class="form-select w-75 w-md-50 mx-auto mb-3" style="max-width: 480px;">
+        <option value="" data-translate="chooseLevelOption">Bir seviye seç...</option>
+        <option value="ilkokul_1">İlkokul 1</option>
+        <option value="ilkokul_2">İlkokul 2</option>
+        <option value="ilkokul_3">İlkokul 3</option>
+        <option value="ilkokul_4">İlkokul 4</option>
+        <option value="ortaokul_5">Ortaokul 5</option>
+        <option value="ortaokul_6">Ortaokul 6</option>
+        <option value="ortaokul_7">Ortaokul 7</option>
+        <option value="ortaokul_8">Ortaokul 8</option>
+        <option value="lise_9">Lise 9</option>
+        <option value="lise_10">Lise 10</option>
+        <option value="lise_11">Lise 11</option>
+        <option value="lise_12">Lise 12</option>
+        <option value="tyt">TYT</option>
+        <option value="ayt">AYT</option>
+        <option value="kpss">KPSS</option>
+        <option value="dgs">DGS</option>
+        <option value="ales">ALES</option>
+      </select>
+      <button id="startTest" class="btn btn-nes btn-lg text-white fw-bold mt-3" data-translate="startTest">Teste Başla 🚀</button>
+    </div>
+  </section>
+
+  <!-- Test Section -->
+  <section id="test-section" class="py-5 text-center hidden">
+    <div class="container">
+      <h3 id="question-number" class="fw-bold mb-3"></h3>
+      <p id="question-text" class="lead mb-4"></p>
+      <input
+        type="text"
+        id="answerInput"
+        class="form-control mx-auto mb-3"
+        style="max-width: 480px;"
+        placeholder="Cevabını buraya yaz ve Enter’a bas"
+        data-translate-placeholder="answerPlaceholder"
+        autocomplete="off"
+      >
+      <button id="submitAnswer" class="btn btn-nes text-white fw-bold" data-translate="submitAnswer">Cevabı Gönder</button>
+      <p id="resultBox" class="mt-3 fw-bold"></p>
+    </div>
+  </section>
+
+  <!-- Result + Registration Section -->
+  <section id="result-section" class="py-5 text-center hidden bg-light">
+    <div class="container">
+      <h2 class="fw-bold mb-3" data-translate="testResult">🎯 Test Sonucu</h2>
+      <p id="score-summary" class="lead mb-2"></p>
+      <div class="progress mx-auto mb-3" style="max-width: 480px;">
+        <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"></div>
+      </div>
+      <div id="question-analysis" class="mb-4 text-start mx-auto table-responsive" style="max-width: 900px;"></div>
+      <p id="levelResult" class="fw-bold fs-4 mb-2"></p>
+      <p id="advice" class="mb-4"></p>
+      <div id="groupLinkContainer" class="mb-4"></div>
+
+      <div id="register-section" class="p-4 border rounded bg-white shadow-sm text-start mx-auto hidden" style="max-width: 520px;">
+        <h4 class="fw-bold mb-3 text-center" data-translate="registerTitle">📋 Sonuçlarını Kaydet ve Uzman Tavsiyesi Al</h4>
+
+        <label class="form-label" for="nameInput" data-translate="labelName">Ad Soyad:</label>
+        <input type="text" id="nameInput" class="form-control mb-2" placeholder="Adını ve soyadını gir" data-translate-placeholder="placeholderName">
+
+        <label class="form-label" for="emailInput" data-translate="labelEmail">E-posta:</label>
+        <input type="email" id="emailInput" class="form-control mb-2" placeholder="E-posta adresini gir" data-translate-placeholder="placeholderEmail">
+
+        <label class="form-label" for="phoneInput" data-translate="labelPhone">Telefon (WhatsApp):</label>
+        <input type="text" id="phoneInput" class="form-control mb-2" placeholder="+90 5xx xxx xx xx">
+
+        <label class="form-label" for="supportChoice" data-translate="labelSupport">Takviye almak ister misin?</label>
+        <select id="supportChoice" class="form-select mb-3">
+          <option value="Evet" data-translate="supportYes">Evet, uzmanla görüşmek istiyorum</option>
+          <option value="Hayır" data-translate="supportNo">Hayır, şimdilik istemiyorum</option>
+        </select>
+
+        <button id="saveUser" class="btn btn-nes text-white fw-bold w-100" data-translate="saveButton">Kaydet ve Uzmanla İletişime Geç 💬</button>
+      </div>
+
+      <button id="restartTest" class="btn btn-nes text-white fw-bold mt-4" data-translate="restartTest">Tekrar Dene 🔁</button>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-4 text-center text-white bg-nes mt-auto">
+    <p id="footerText" class="mb-2" data-translate="footerText">Durumunuzu değerlendirmemiz için uzmanımızla iletişime geçiniz.</p>
+    <p class="mb-2">
+      <a id="whatsappLink" href="https://wa.me/905057074171" target="_blank" rel="noopener noreferrer" class="text-white fw-semibold text-decoration-underline" data-translate="whatsappContact">💬 Bize WhatsApp’tan Ulaş</a>
+    </p>
+    <p class="mb-0 small opacity-75" data-translate="footerCopy">© 2026 Neş’eli Matematik | Her seviyeye uygun öğrenme dünyası</p>
+  </footer>
+
+  <!-- Sabit WhatsApp Baloncuğu -->
+  <a href="https://wa.me/905057074171" class="whatsapp-float" target="_blank" rel="noopener noreferrer" title="WhatsApp ile iletişime geç!">
+    <img src="whatsapp.png" alt="WhatsApp" class="whatsapp-icon">
+  </a>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.0/dist/confetti.browser.min.js"></script>
+  <script src="translations.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
