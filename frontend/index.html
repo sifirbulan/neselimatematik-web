@@ -37,21 +37,26 @@
     </div>
   </div>
 
-  <!-- Kompakt ve Simetrik Üst Bar (Sol: Giriş Yap, Sağ: Dil Seçici) -->
-  <header class="language-switcher top-mini-bar d-flex align-items-center justify-content-between gap-2 px-3">
-    <div class="top-bar-slot top-bar-left d-flex align-items-center gap-2">
+  <!-- Kompakt ve Tek Satır Üst Bar -->
+  <header class="language-switcher top-mini-bar d-flex align-items-center justify-content-between flex-nowrap gap-2 px-3">
+    <div class="top-bar-slot top-bar-left d-flex align-items-center gap-2 flex-nowrap">
       <!-- Giriş / Kullanıcı Menüsü -->
       <button id="openAuthBtn" type="button" class="btn btn-sm btn-auth top-pill-control rounded-pill fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
         <img src="nes-bird.png" alt="" class="btn-bird-icon">
         <span data-translate="authLoginBtn">Giriş Yap</span>
       </button>
-      <div id="userMenuWrap" class="d-none align-items-center gap-1 flex-wrap">
-        <span id="userGreeting" class="user-pill"></span>
+      <div id="userMenuWrap" class="d-none align-items-center justify-content-between flex-nowrap gap-2 w-100">
+        <div class="user-account-dropdown position-relative">
+          <button id="userGreeting" type="button" class="user-pill user-pill-btn" aria-expanded="false" aria-haspopup="true"></button>
+          <div id="userAccountMenu" class="user-account-menu d-none" role="menu">
+            <div id="userAccountInfo" class="user-account-info"></div>
+            <button id="logoutBtn" type="button" class="user-account-menu-item user-account-logout" role="menuitem" data-translate="authLogoutBtn">Çıkış Yap</button>
+          </div>
+        </div>
         <button id="openHistoryBtn" type="button" class="btn btn-sm btn-top-ghost rounded-pill px-2 fw-semibold" data-translate="authHistoryBtn">📊 Sınav Geçmişim</button>
-        <button id="logoutBtn" type="button" class="btn btn-sm btn-top-danger rounded-pill px-2 fw-semibold" data-translate="authLogoutBtn">Çıkış Yap</button>
       </div>
     </div>
-    <div class="top-bar-slot top-bar-right d-flex align-items-center justify-content-end">
+    <div class="top-bar-slot top-bar-right d-flex align-items-center justify-content-end flex-shrink-0">
       <select id="languageSelect" class="lang-pill-select top-pill-control" aria-label="Language">
         <option value="tr">Türkçe</option>
         <option value="ku">Kurdî</option>

@@ -535,6 +535,31 @@ if (classSelection && testSection && resultSection) {
     }
   }
 
+  const userAccountMenu = document.getElementById("userAccountMenu");
+  const userAccountInfo = document.getElementById("userAccountInfo");
+
+  function closeUserAccountMenu() {
+    if (userAccountMenu) userAccountMenu.classList.add("d-none");
+    if (userGreeting) userGreeting.setAttribute("aria-expanded", "false");
+  }
+
+  if (userGreeting && userAccountMenu) {
+    userGreeting.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = userAccountMenu.classList.contains("d-none");
+      userAccountMenu.classList.toggle("d-none", !willOpen);
+      userGreeting.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+    document.addEventListener("click", (e) => {
+      if (!userAccountMenu.classList.contains("d-none") && !userAccountMenu.contains(e.target) && e.target !== userGreeting) {
+        closeUserAccountMenu();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeUserAccountMenu();
+    });
+  }
+
   function updateAuthUI() {
     if (currentUser) {
       if (openAuthBtn) openAuthBtn.classList.add("d-none");
@@ -544,17 +569,22 @@ if (classSelection && testSection && resultSection) {
       }
       if (userGreeting) {
         const firstName = currentUser.name.split(/\s+/)[0];
-        userGreeting.innerHTML = `<img src="nes-bird.png" alt="" class="pill-bird-icon"><span>${escapeHtml(firstName)}</span>`;
+        userGreeting.innerHTML = `<img src="nes-bird.png" alt="" class="pill-bird-icon"><span class="text-truncate">${escapeHtml(firstName)}</span><span class="user-pill-caret">▾</span>`;
+      }
+      if (userAccountInfo) {
+        userAccountInfo.innerHTML = `<strong>${escapeHtml(currentUser.name)}</strong><span>${escapeHtml(currentUser.email || "")}</span>`;
       }
       if (nameInput && !nameInput.value) nameInput.value = currentUser.name;
       if (emailInput && !emailInput.value) emailInput.value = currentUser.email;
     } else {
+      closeUserAccountMenu();
       if (openAuthBtn) openAuthBtn.classList.remove("d-none");
       if (userMenuWrap) {
         userMenuWrap.classList.add("d-none");
         userMenuWrap.classList.remove("d-flex");
       }
       if (userGreeting) userGreeting.textContent = "";
+      if (userAccountInfo) userAccountInfo.textContent = "";
     }
     if (activeCategory && subDaisyContainer && !subDaisyContainer.classList.contains("hidden")) {
       if (activeCategory === "yazili") renderWrittenExamGrades();
