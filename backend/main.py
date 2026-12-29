@@ -385,12 +385,28 @@ class TranslateQuestionsRequest(BaseModel):
 
 
 # === OAuth 2.0 Yapılandırma & Yardımcılar ===
-def get_frontend_url() -> str:
-    return os.getenv("FRONTEND_URL", "http://127.0.0.1:5501").rstrip("/")
+def _request_origin(request: Optional[Request]) -> Optional[str]:
+    if not request:
+        return None
+    proto = (request.headers.get("x-forwarded-proto") or request.url.scheme or "https").split(",")[0].strip()
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc).split(",")[0].strip()
+    if host:
+        return f"{proto}://{host}".rstrip("/")
+    return None
 
 
-def get_backend_url() -> str:
-    return os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
+def get_frontend_url(request: Optional[Request] = None) -> str:
+    env_url = os.getenv("FRONTEND_URL")
+    if env_url:
+        return env_url.rstrip("/")
+    return (_request_origin(request) or "http://127.0.0.1:5501").rstrip("/")
+
+
+def get_backend_url(request: Optional[Request] = None) -> str:
+    env_url = os.getenv("BACKEND_URL")
+    if env_url:
+        return env_url.rstrip("/")
+    return (_request_origin(request) or "http://127.0.0.1:8000").rstrip("/")
 
 
 def _create_oauth_state(provider: str) -> str:
@@ -467,13 +483,13 @@ def _http_get_json(url: str, headers: Optional[dict] = None) -> dict:
         return json.loads(r.read().decode("utf-8"))
 
 
-def _redirect_auth_error(msg: str) -> RedirectResponse:
-    target = f"{get_frontend_url()}/index.html#auth_error={urllib.parse.quote(msg)}"
+def _redirect_auth_error(msg: str, request: Optional[Request] = None) -> RedirectResponse:
+    target = f"{get_frontend_url(request)}/index.html#auth_error={urllib.parse.quote(msg)}"
     return RedirectResponse(url=target, status_code=302)
 
 
-def _redirect_auth_success(token: str) -> RedirectResponse:
-    target = f"{get_frontend_url()}/index.html#auth_token={urllib.parse.quote(token)}"
+def _redirect_auth_success(token: str, request: Optional[Request] = None) -> RedirectResponse:
+    target = f"{get_frontend_url(request)}/index.html#auth_token={urllib.parse.quote(token)}"
     return RedirectResponse(url=target, status_code=302)
 
 
@@ -507,7 +523,6 @@ def get_auth_providers():
     return {
         "email": True,
         "google": bool(fb_cfg) or bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET")),
-        "facebook": bool(os.getenv("FACEBOOK_APP_ID") and os.getenv("FACEBOOK_APP_SECRET")),
         "apple": bool(os.getenv("APPLE_CLIENT_ID") and os.getenv("APPLE_CLIENT_SECRET")),
         "firebase_google": bool(fb_cfg),
         "firebase_config": fb_cfg,
@@ -563,9 +578,9 @@ def auth_firebase(data: FirebaseAuthRequest):
 
 
 @app.get("/auth/oauth/{provider}")
-def start_oauth(provider: str):
+def start_oauth(provider: str, request: Request):
     p = provider.strip().lower()
-    callback = f"{get_backend_url()}/auth/callback/{p}"
+    callback = f"{get_backend_url(request)}/auth/callback/{p}"
 
     if p == "google":
         cid = os.getenv("GOOGLE_CLIENT_ID")
@@ -585,28 +600,11 @@ def start_oauth(provider: str):
         )
         return RedirectResponse(f"https://accounts.google.com/o/oauth2/v2/auth?{params}", status_code=302)
 
-    if p == "facebook":
-        cid = os.getenv("FACEBOOK_APP_ID")
-        csec = os.getenv("FACEBOOK_APP_SECRET")
-        if not (cid and csec):
-            raise HTTPException(status_code=503, detail="Facebook OAuth ayarları (.env) henüz tamamlanmadı.")
-        state = _create_oauth_state("facebook")
-        params = urllib.parse.urlencode(
-            {
-                "client_id": cid,
-                "redirect_uri": callback,
-                "response_type": "code",
-                "scope": "email,public_profile",
-                "state": state,
-            }
-        )
-        return RedirectResponse(f"https://www.facebook.com/v19.0/dialog/oauth?{params}", status_code=302)
-
     if p == "apple":
         cid = os.getenv("APPLE_CLIENT_ID")
         csec = os.getenv("APPLE_CLIENT_SECRET")
         if not (cid and csec):
-            raise HTTPException(status_code=503, detail="Apple OAuth ayarları (.env) henüz tamamlanmadı.")
+            raise HTTPException(status_code=503, detail="Apple OAuth ayarları henüz tamamlanmadı.")
         state = _create_oauth_state("apple")
         params = urllib.parse.urlencode(
             {
@@ -624,11 +622,16 @@ def start_oauth(provider: str):
 
 
 @app.get("/auth/callback/google")
-def callback_google(code: Optional[str] = None, state: Optional[str] = None, error: Optional[str] = None):
+def callback_google(
+    request: Request,
+    code: Optional[str] = None,
+    state: Optional[str] = None,
+    error: Optional[str] = None,
+):
     if error or not code:
-        return _redirect_auth_error("Google girişi iptal edildi.")
+        return _redirect_auth_error("Google girişi iptal edildi.", request)
     if not _consume_oauth_state(state or "", "google"):
-        return _redirect_auth_error("Geçersiz veya süresi dolmuş Google oturum doğrulaması (state).")
+        return _redirect_auth_error("Geçersiz veya süresi dolmuş Google oturum doğrulaması (state).", request)
     try:
         tokens = _http_post_form(
             "https://oauth2.googleapis.com/token",
@@ -636,7 +639,7 @@ def callback_google(code: Optional[str] = None, state: Optional[str] = None, err
                 "code": code,
                 "client_id": os.getenv("GOOGLE_CLIENT_ID", ""),
                 "client_secret": os.getenv("GOOGLE_CLIENT_SECRET", ""),
-                "redirect_uri": f"{get_backend_url()}/auth/callback/google",
+                "redirect_uri": f"{get_backend_url(request)}/auth/callback/google",
                 "grant_type": "authorization_code",
             },
         )
@@ -646,40 +649,11 @@ def callback_google(code: Optional[str] = None, state: Optional[str] = None, err
         )
         email = profile.get("email")
         if not email or not profile.get("email_verified", True):
-            return _redirect_auth_error("Google hesabından doğrulanmış e-posta alınamadı.")
+            return _redirect_auth_error("Google hesabından doğrulanmış e-posta alınamadı.", request)
         user_id = _upsert_oauth_user("google", str(profile.get("sub", "")), email, profile.get("name", ""))
-        return _redirect_auth_success(create_session(user_id))
+        return _redirect_auth_success(create_session(user_id), request)
     except Exception:
-        return _redirect_auth_error("Google girişi tamamlanırken bir hata oluştu.")
-
-
-@app.get("/auth/callback/facebook")
-def callback_facebook(code: Optional[str] = None, state: Optional[str] = None, error: Optional[str] = None):
-    if error or not code:
-        return _redirect_auth_error("Facebook girişi iptal edildi.")
-    if not _consume_oauth_state(state or "", "facebook"):
-        return _redirect_auth_error("Geçersiz veya süresi dolmuş Facebook oturum doğrulaması (state).")
-    try:
-        qs = urllib.parse.urlencode(
-            {
-                "client_id": os.getenv("FACEBOOK_APP_ID", ""),
-                "client_secret": os.getenv("FACEBOOK_APP_SECRET", ""),
-                "redirect_uri": f"{get_backend_url()}/auth/callback/facebook",
-                "code": code,
-            }
-        )
-        tokens = _http_get_json(f"https://graph.facebook.com/v19.0/oauth/access_token?{qs}")
-        profile = _http_get_json(
-            "https://graph.facebook.com/v19.0/me?fields=id,name,email&"
-            + urllib.parse.urlencode({"access_token": tokens["access_token"]})
-        )
-        email = profile.get("email")
-        if not email:
-            return _redirect_auth_error("Facebook hesabından e-posta izni alınamadı.")
-        user_id = _upsert_oauth_user("facebook", str(profile.get("id", "")), email, profile.get("name", ""))
-        return _redirect_auth_success(create_session(user_id))
-    except Exception:
-        return _redirect_auth_error("Facebook girişi tamamlanırken bir hata oluştu.")
+        return _redirect_auth_error("Google girişi tamamlanırken bir hata oluştu.", request)
 
 
 @app.post("/auth/callback/apple")
@@ -691,9 +665,9 @@ async def callback_apple(request: Request):
     user = form.get("user")
     error = form.get("error")
     if error or not code:
-        return _redirect_auth_error("Apple girişi iptal edildi.")
+        return _redirect_auth_error("Apple girişi iptal edildi.", request)
     if not _consume_oauth_state(state or "", "apple"):
-        return _redirect_auth_error("Geçersiz veya süresi dolmuş Apple oturum doğrulaması (state).")
+        return _redirect_auth_error("Geçersiz veya süresi dolmuş Apple oturum doğrulaması (state).", request)
     try:
         tokens = _http_post_form(
             "https://appleid.apple.com/auth/token",
@@ -702,19 +676,19 @@ async def callback_apple(request: Request):
                 "client_secret": os.getenv("APPLE_CLIENT_SECRET", ""),
                 "code": code,
                 "grant_type": "authorization_code",
-                "redirect_uri": f"{get_backend_url()}/auth/callback/apple",
+                "redirect_uri": f"{get_backend_url(request)}/auth/callback/apple",
             },
         )
         id_token = tokens.get("id_token", "")
         parts = id_token.split(".")
         if len(parts) < 2:
-            return _redirect_auth_error("Apple kimlik doğrulama yanıtı geçersiz.")
+            return _redirect_auth_error("Apple kimlik doğrulama yanıtı geçersiz.", request)
         padded = parts[1] + "=" * (-len(parts[1]) % 4)
         claims = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
         email = claims.get("email")
         sub = str(claims.get("sub", ""))
         if not email:
-            return _redirect_auth_error("Apple hesabından e-posta bilgisi alınamadı.")
+            return _redirect_auth_error("Apple hesabından e-posta bilgisi alınamadı.", request)
         display_name = ""
         if user:
             try:
@@ -724,9 +698,9 @@ async def callback_apple(request: Request):
             except Exception:
                 pass
         user_id = _upsert_oauth_user("apple", sub, email, display_name)
-        return _redirect_auth_success(create_session(user_id))
+        return _redirect_auth_success(create_session(user_id), request)
     except Exception:
-        return _redirect_auth_error("Apple girişi tamamlanırken bir hata oluştu.")
+        return _redirect_auth_error("Apple girişi tamamlanırken bir hata oluştu.", request)
 
 
 @app.post("/auth/register")
