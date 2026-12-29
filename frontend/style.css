@@ -1294,11 +1294,15 @@ footer a:hover {
   transform: translateY(-2px);
 }
 
-/* === GRUP SAYFALARI (BİRBİRİNDEN NET AYRIŞAN, YÜKSEK KONTRASTLI TEMALAR) === */
+/* === GRUP SAYFALARI (MODERN AURORA & CAM KART TEMALARI) === */
 .group-page {
+  --card-accent: rgba(147, 197, 253, 0.42);
+  --card-glow: rgba(56, 189, 248, 0.24);
+  --title-tint: #ffffff;
+
   text-align: center;
   min-height: 100vh;
-  color: #ffffff;
+  color: #f8fafc;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1306,8 +1310,21 @@ footer a:hover {
   padding: 64px 20px 40px;
   overflow-x: hidden;
   position: relative;
-  background-size: 300% 300%;
-  animation: gradientFlow 12s ease infinite;
+  background-color: #0b192c;
+}
+
+.group-page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.8), transparent 82%);
+  -webkit-mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.8), transparent 82%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .group-card {
@@ -1315,81 +1332,116 @@ footer a:hover {
   z-index: 10;
   max-width: 680px;
   width: 100%;
-  padding: 40px 30px;
-  border-radius: 24px;
-  background: rgba(15, 23, 42, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+  padding: 42px 32px;
+  border-radius: 26px;
+  background: rgba(10, 18, 34, 0.46);
+  border: 1.5px solid var(--card-accent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.42),
+    0 0 42px var(--card-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .group-page h1 {
   font-size: 2.55rem;
   font-weight: 800;
   margin-bottom: 16px;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.28);
+  color: var(--title-tint);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
   animation: popIn 0.6s ease;
 }
 
 .group-page h3 {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   font-weight: 700;
   margin: 24px 0 12px;
+  color: #fde68a;
 }
 
 .group-page p {
   font-size: 1.12rem;
-  line-height: 1.65;
+  line-height: 1.7;
   margin-bottom: 16px;
-  color: rgba(255, 255, 255, 0.96);
+  color: rgba(241, 245, 249, 0.94);
 }
 
 .group-page ul {
   list-style: none;
   padding: 0;
   margin: 0 auto 24px;
-  max-width: 500px;
+  max-width: 520px;
   text-align: start;
 }
 
 .group-page li {
-  font-size: 1.04rem;
+  font-size: 1.03rem;
   margin: 10px 0;
-  padding: 12px 16px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
+  padding: 13px 16px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  backdrop-filter: blur(6px);
 }
 
-/* 🐣 Şirin Grubu — Sıcak Orkide & Gül */
+/* 🐣 Şirin Grubu — Kadife Erik, Gül Kurusu & Lavanta Aurora */
 .group-page.sirin {
-  background: linear-gradient(135deg, #7E22CE, #C026D3, #E11D74);
+  --card-accent: rgba(244, 114, 182, 0.45);
+  --card-glow: rgba(236, 72, 153, 0.28);
+  --title-tint: #fce7f3;
+  background:
+    radial-gradient(circle at 18% 22%, rgba(244, 114, 182, 0.48), transparent 46%),
+    radial-gradient(circle at 84% 76%, rgba(167, 139, 250, 0.45), transparent 50%),
+    radial-gradient(circle at 55% 15%, rgba(251, 191, 36, 0.16), transparent 42%),
+    linear-gradient(145deg, #1E1033 0%, #381854 52%, #1B1230 100%);
 }
 
-/* 🎈 Neş'eli Grubu — Canlı Turuncu & Kehribar (yüksek kontrastlı) */
+/* 🎈 Neş'eli Grubu — Ferah Turkuaz Lagün & Gün Işığı Altın Aurora */
 .group-page.neseli {
-  background: linear-gradient(135deg, #C2410C, #EA580C, #D97706);
+  --card-accent: rgba(45, 212, 191, 0.48);
+  --card-glow: rgba(20, 184, 166, 0.28);
+  --title-tint: #ccfbf1;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(45, 212, 191, 0.46), transparent 48%),
+    radial-gradient(circle at 84% 26%, rgba(56, 189, 248, 0.36), transparent 46%),
+    radial-gradient(circle at 72% 82%, rgba(251, 191, 36, 0.30), transparent 48%),
+    linear-gradient(145deg, #082F3D 0%, #0E5868 50%, #0A2538 100%);
 }
 
-/* 🍬 Tatlı Grubu — Ferah Turkuaz & Okyanus Mavisi */
+/* 🍬 Tatlı Grubu — Zümrüt Yeşili & Nane Aurora */
 .group-page.tatli {
-  background: linear-gradient(135deg, #0F766E, #0D9488, #2563EB);
+  --card-accent: rgba(52, 211, 153, 0.46);
+  --card-glow: rgba(16, 185, 129, 0.26);
+  --title-tint: #d1fae5;
+  background:
+    radial-gradient(circle at 20% 78%, rgba(52, 211, 153, 0.44), transparent 48%),
+    radial-gradient(circle at 80% 22%, rgba(56, 189, 248, 0.38), transparent 48%),
+    radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.16), transparent 55%),
+    linear-gradient(145deg, #072A27 0%, #0D5248 52%, #082332 100%);
 }
 
-/* 🚀 Zirve Grubu — Prestijli NEŞ Lacivert & Kraliyet Mavisi */
+/* 🚀 Zirve Grubu — Prestijli Gece Safiri & Şampiyonluk Altını (NEŞ İmzası) */
 .group-page.zirve {
-  background: linear-gradient(135deg, #0F2942, #1E4D7B, #2563EB);
+  --card-accent: rgba(251, 191, 36, 0.5);
+  --card-glow: rgba(79, 141, 247, 0.3);
+  --title-tint: #fef3c7;
+  background:
+    radial-gradient(circle at 18% 24%, rgba(79, 141, 247, 0.5), transparent 48%),
+    radial-gradient(circle at 82% 76%, rgba(251, 191, 36, 0.3), transparent 48%),
+    radial-gradient(circle at 80% 18%, rgba(179, 18, 23, 0.24), transparent 42%),
+    linear-gradient(145deg, #071A30 0%, #153A63 54%, #0B192C 100%);
 }
 
 .cta-message {
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   font-weight: 600;
-  background-color: rgba(15, 23, 42, 0.34);
-  color: #ffffff;
+  background-color: rgba(15, 23, 42, 0.42);
+  color: #f8fafc;
   padding: 14px 20px;
-  border-radius: 12px;
-  margin: 20px 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  margin: 22px 0;
+  border: 1px solid var(--card-accent);
 }
 
 .group-actions {
