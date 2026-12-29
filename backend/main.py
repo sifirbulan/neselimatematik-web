@@ -477,15 +477,88 @@ def _redirect_auth_success(token: str) -> RedirectResponse:
     return RedirectResponse(url=target, status_code=302)
 
 
+FIREBASE_CONFIG_PATH = os.path.abspath(os.path.join(BASE_DIR, "..", "firebase-applet-config.json"))
+_FIREBASE_PUBLIC_KEYS = ("apiKey", "authDomain", "projectId", "appId", "messagingSenderId", "storageBucket")
+
+
+def load_firebase_web_config() -> Optional[dict]:
+    if not os.path.exists(FIREBASE_CONFIG_PATH):
+        return None
+    try:
+        with open(FIREBASE_CONFIG_PATH, encoding="utf-8") as f:
+            raw = json.load(f)
+        cfg = {k: raw[k] for k in _FIREBASE_PUBLIC_KEYS if raw.get(k)}
+        if cfg.get("apiKey") and cfg.get("authDomain") and cfg.get("projectId"):
+            return cfg
+    except Exception:
+        pass
+    return None
+
+
+class FirebaseAuthRequest(BaseModel):
+    id_token: str = Field(..., min_length=20)
+
+
 # === Kimlik Doğrulama Endpoint'leri ===
 @app.get("/auth/providers")
 def get_auth_providers():
-    """Hangi sosyal medya OAuth sağlayıcılarının .env ile aktif olduğunu bildirir."""
+    """Hangi sosyal medya OAuth sağlayıcılarının aktif olduğunu bildirir."""
+    fb_cfg = load_firebase_web_config()
     return {
         "email": True,
-        "google": bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET")),
+        "google": bool(fb_cfg) or bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET")),
         "facebook": bool(os.getenv("FACEBOOK_APP_ID") and os.getenv("FACEBOOK_APP_SECRET")),
         "apple": bool(os.getenv("APPLE_CLIENT_ID") and os.getenv("APPLE_CLIENT_SECRET")),
+        "firebase_google": bool(fb_cfg),
+        "firebase_config": fb_cfg,
+    }
+
+
+@app.post("/auth/firebase")
+def auth_firebase(data: FirebaseAuthRequest):
+    """Firebase Auth Google kimlik belirtecini (ID Token) doğrular ve oturum açar."""
+    fb_cfg = load_firebase_web_config()
+    if not fb_cfg or not fb_cfg.get("apiKey"):
+        raise HTTPException(status_code=503, detail="Firebase Google girişi henüz yapılandırılmadı.")
+
+    lookup_url = f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={urllib.parse.quote(fb_cfg['apiKey'])}"
+    req = urllib.request.Request(
+        lookup_url,
+        data=json.dumps({"idToken": data.id_token}).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as r:
+            res = json.loads(r.read().decode("utf-8"))
+    except Exception:
+        raise HTTPException(status_code=401, detail="Google oturumu doğrulanamadı. Lütfen tekrar deneyin.")
+
+    users_list = res.get("users") or []
+    if not users_list:
+        raise HTTPException(status_code=401, detail="Geçersiz Google kimlik bilgisi.")
+
+    uinfo = users_list[0]
+    local_id = str(uinfo.get("localId") or "").strip()
+    email = str(uinfo.get("email") or "").strip().lower()
+    display_name = str(uinfo.get("displayName") or "").strip()
+    if not local_id or not email:
+        raise HTTPException(status_code=401, detail="Google hesabından e-posta bilgisi alınamadı.")
+
+    user_id = _upsert_oauth_user("google", local_id, email, display_name)
+    token = create_session(user_id)
+    with get_db_connection() as conn:
+        row = conn.execute("SELECT id, name, email FROM users WHERE id = ?", (user_id,)).fetchone()
+    attempts = get_user_attempts(user_id)
+    return {
+        "token": token,
+        "user": {
+            "id": row["id"] if row else user_id,
+            "name": row["name"] if row else (display_name or email.split("@")[0]),
+            "email": row["email"] if row else email,
+        },
+        "attempts": attempts,
+        "completed_levels": [a["level"] for a in attempts],
     }
 
 

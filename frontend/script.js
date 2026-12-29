@@ -726,12 +726,96 @@ if (classSelection && testSection && resultSection) {
     });
   }
 
+  let firebaseAuthCtx = null;
+
+  async function getFirebaseAuthCtx() {
+    if (firebaseAuthCtx) return firebaseAuthCtx;
+    const cfg = authProviders && authProviders.firebase_config;
+    if (!cfg || !cfg.apiKey) throw new Error("missing-firebase-config");
+    const [appMod, authMod] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+    ]);
+    const fbApp = appMod.getApps().length ? appMod.getApps()[0] : appMod.initializeApp(cfg);
+    const fbAuth = authMod.getAuth(fbApp);
+    firebaseAuthCtx = { auth: fbAuth, authMod };
+    return firebaseAuthCtx;
+  }
+
+  function showOpenInBrowserHint(reasonText) {
+    if (!socialInfoMsg) return;
+    const standaloneUrl = new URL(window.location.href);
+    if (standaloneUrl.hostname === "127.0.0.1") standaloneUrl.hostname = "localhost";
+    socialInfoMsg.innerHTML = `${escapeHtml(reasonText)} <a href="${escapeHtml(standaloneUrl.toString())}" target="_blank" rel="noopener noreferrer" class="fw-bold text-decoration-underline">Tarayıcıda Aç ve Giriş Yap</a>`;
+    socialInfoMsg.classList.remove("d-none");
+  }
+
+  async function signInWithFirebaseGoogle(btn) {
+    showAuthAlert(authError, "");
+    showAuthAlert(socialInfoMsg, "");
+
+    const standaloneUrl = new URL(window.location.href);
+    if (standaloneUrl.hostname === "127.0.0.1") {
+      standaloneUrl.hostname = "localhost";
+      window.location.replace(standaloneUrl.toString());
+      return;
+    }
+
+    if (window.self !== window.top) {
+      showOpenInBrowserHint("Google girişi için sayfayı ayrı tarayıcı sekmesinde açın:");
+      return;
+    }
+
+    const prevDisabled = btn ? btn.disabled : false;
+    if (btn) btn.disabled = true;
+    try {
+      const { auth, authMod } = await getFirebaseAuthCtx();
+      const provider = new authMod.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const cred = await authMod.signInWithPopup(auth, provider);
+      const idToken = await cred.user.getIdToken();
+      const res = await fetch(`${API_BASE_URL}/auth/firebase`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id_token: idToken }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAuthAlert(authError, data.detail || "Google girişi tamamlanamadı.");
+        return;
+      }
+      applyAuthSession(data);
+      if (authModal) authModal.hide();
+    } catch (err) {
+      const code = (err && err.code) || "";
+      if (
+        code === "auth/popup-blocked" ||
+        code === "auth/popup-closed-by-user" ||
+        code === "auth/cancelled-popup-request" ||
+        code === "auth/unauthorized-domain"
+      ) {
+        showOpenInBrowserHint("Açılır pencere engellendi veya kapatıldı. Yeni sekmede deneyin:");
+      } else {
+        showAuthAlert(authError, "Google ile giriş yapılırken bir hata oluştu.");
+      }
+    } finally {
+      if (btn) btn.disabled = prevDisabled;
+    }
+  }
+
   if (logoutBtn) {
     logoutBtn.addEventListener("click", async () => {
       try {
         await fetch(`${API_BASE_URL}/auth/logout`, { method: "POST", headers: getAuthHeaders() });
       } catch {
         // sessiz devam et
+      }
+      if (firebaseAuthCtx && firebaseAuthCtx.auth && firebaseAuthCtx.authMod) {
+        try {
+          await firebaseAuthCtx.authMod.signOut(firebaseAuthCtx.auth);
+        } catch {
+          // sessiz devam et
+        }
       }
       clearAuthSession();
     });
@@ -795,6 +879,10 @@ if (classSelection && testSection && resultSection) {
   document.querySelectorAll(".social-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const provider = btn.dataset.provider;
+      if (provider === "google" && authProviders.firebase_google && authProviders.firebase_config) {
+        signInWithFirebaseGoogle(btn);
+        return;
+      }
       if (!authProviders[provider]) {
         showAuthAlert(socialInfoMsg, window.t("authSocialNotConfigured"));
         return;
