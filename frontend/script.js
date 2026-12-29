@@ -867,7 +867,7 @@ if (classSelection && testSection && resultSection) {
     if (lastScore < 25) {
       tips.push("Şirin Grubu seviyesindesin: Temel kavramlardan başlayarak günde 15-20 dakikalık düzenli tekrar ve çözümlü örneklerle sağlam bir temel oluşturabilirsin.");
     } else if (lastScore < 50) {
-      tips.push("Neşeli Grubu seviyesindesin: Konu eksiğini kapatıp her gün kısa (10-15 soruluk) karma pratik testlerle netlerini hızla yükseltebilirsin.");
+      tips.push("Neş'eli Grubu seviyesindesin: Konu eksiğini kapatıp her gün kısa (10-15 soruluk) karma pratik testlerle netlerini hızla yükseltebilirsin.");
     } else if (lastScore < 75) {
       tips.push("Tatlı Grubu seviyesindesin: Genel düzeyin iyi! Yanlış yaptığın soruları inceleyip eksik alt başlıklara odaklanarak Zirve Grubu'na geçebilirsin.");
     } else {
