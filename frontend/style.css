@@ -1024,6 +1024,126 @@ body {
 .ak-wrong   { background-color: #FEE2E2; color: #7F1D1D; border-color: #FCA5A5; }
 .ak-blank   { background-color: #F1F5F9; color: #334155; border-color: #CBD5E1; }
 
+/* === KULLANICI GİRİŞİ, PROFİL & KİLİTLİ ALTIGEN === */
+.btn-auth {
+  background: linear-gradient(135deg, var(--nes-crimson), var(--nes-crimson-dark));
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 4px 12px rgba(179, 18, 23, 0.25);
+}
+
+.btn-auth:hover,
+.btn-auth:focus {
+  background: linear-gradient(135deg, var(--nes-crimson-light), var(--nes-crimson));
+  color: #ffffff;
+}
+
+.user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #DCE8F7;
+  color: var(--nes-navy);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.auth-modal-content {
+  border-radius: 18px;
+  border: 1px solid var(--nes-border);
+  overflow: hidden;
+}
+
+.auth-modal-header {
+  background: linear-gradient(135deg, var(--nes-navy), var(--nes-blue));
+  color: #ffffff;
+  border-bottom: 3px solid var(--nes-crimson);
+}
+
+.auth-modal-content .nav-pills .nav-link.active {
+  background: linear-gradient(135deg, var(--nes-navy), var(--nes-blue));
+}
+
+.social-divider {
+  position: relative;
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--nes-muted);
+}
+
+.social-divider::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--nes-border);
+  z-index: 0;
+}
+
+.social-divider span {
+  position: relative;
+  z-index: 1;
+  background: #ffffff;
+  padding: 0 10px;
+}
+
+.social-login-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 8px;
+  border-radius: 10px;
+  border: 1.5px solid var(--nes-border);
+  background: #ffffff;
+  color: #1E293B;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
+}
+
+.social-btn:hover {
+  border-color: var(--nes-blue);
+  background: #F4F8FD;
+  transform: translateY(-1px);
+}
+
+.daisy-btn.is-completed {
+  filter: grayscale(0.55) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.4));
+}
+
+.daisy-btn.is-completed .daisy-flower {
+  background: linear-gradient(145deg, #cbd5e1, #64748b);
+}
+
+.hex-lock-badge {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #16A34A;
+  color: #ffffff;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
 /* === PDF BUTONU, GRAFİKLER & TAVSİYE PANELİ === */
 .btn-pdf {
   background: linear-gradient(135deg, var(--nes-navy), var(--nes-blue));

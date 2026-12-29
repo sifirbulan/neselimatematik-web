@@ -246,6 +246,28 @@ const subDaisyContainer = document.getElementById("sub-daisy-container");
 const subDaisyTitle = document.getElementById("subDaisyTitle");
 const subDaisyGrid = document.getElementById("subDaisyGrid");
 
+// Kimlik doğrulama DOM elemanları
+const openAuthBtn = document.getElementById("openAuthBtn");
+const userMenuWrap = document.getElementById("userMenuWrap");
+const userGreeting = document.getElementById("userGreeting");
+const openHistoryBtn = document.getElementById("openHistoryBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const authModalEl = document.getElementById("authModal");
+const historyModalEl = document.getElementById("historyModal");
+const historyModalBody = document.getElementById("historyModalBody");
+const authNotice = document.getElementById("authNotice");
+const authError = document.getElementById("authError");
+const socialInfoMsg = document.getElementById("socialInfoMsg");
+const tabLoginBtn = document.getElementById("tabLoginBtn");
+const tabRegisterBtn = document.getElementById("tabRegisterBtn");
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const loginEmail = document.getElementById("loginEmail");
+const loginPassword = document.getElementById("loginPassword");
+const regName = document.getElementById("regName");
+const regEmail = document.getElementById("regEmail");
+const regPassword = document.getElementById("regPassword");
+
 if (classSelection && testSection && resultSection) {
   let questions = [];
   let currentQuestionIndex = 0;
@@ -266,6 +288,259 @@ if (classSelection && testSection && resultSection) {
   let isTransitioning = false;
   let translateReqSeq = 0;
   let introTimers = [];
+
+  // === Kullanıcı Oturum & Tek Sınav Kilidi Durumu ===
+  const AUTH_TOKEN_KEY = "nes_auth_token";
+  let authToken = localStorage.getItem(AUTH_TOKEN_KEY) || "";
+  let currentUser = null;
+  let userAttempts = [];
+  let completedLevels = new Set();
+  let authProviders = { email: true, google: false, facebook: false, apple: false };
+  let authModal = null;
+  let historyModal = null;
+
+  function getAuthHeaders(extra = {}) {
+    return authToken ? { ...extra, Authorization: `Bearer ${authToken}` } : { ...extra };
+  }
+
+  function showAuthAlert(el, msg) {
+    if (!el) return;
+    if (msg) {
+      el.textContent = msg;
+      el.classList.remove("d-none");
+    } else {
+      el.textContent = "";
+      el.classList.add("d-none");
+    }
+  }
+
+  function openAuthDialog(noticeMsg = "", tab = "login") {
+    showAuthAlert(authError, "");
+    showAuthAlert(socialInfoMsg, "");
+    showAuthAlert(authNotice, noticeMsg);
+    switchAuthTab(tab);
+    if (authModalEl && typeof bootstrap !== "undefined") {
+      if (!authModal) authModal = new bootstrap.Modal(authModalEl);
+      authModal.show();
+    }
+  }
+
+  function switchAuthTab(tab) {
+    const isLogin = tab === "login";
+    if (tabLoginBtn) tabLoginBtn.classList.toggle("active", isLogin);
+    if (tabRegisterBtn) tabRegisterBtn.classList.toggle("active", !isLogin);
+    if (loginForm) {
+      loginForm.classList.toggle("d-block", isLogin);
+      loginForm.classList.toggle("d-none", !isLogin);
+    }
+    if (registerForm) {
+      registerForm.classList.toggle("d-block", !isLogin);
+      registerForm.classList.toggle("d-none", isLogin);
+    }
+  }
+
+  function updateAuthUI() {
+    if (currentUser) {
+      if (openAuthBtn) openAuthBtn.classList.add("d-none");
+      if (userMenuWrap) {
+        userMenuWrap.classList.remove("d-none");
+        userMenuWrap.classList.add("d-flex");
+      }
+      if (userGreeting) {
+        const firstName = currentUser.name.split(/\s+/)[0];
+        userGreeting.textContent = `👤 ${firstName}`;
+      }
+      if (nameInput && !nameInput.value) nameInput.value = currentUser.name;
+      if (emailInput && !emailInput.value) emailInput.value = currentUser.email;
+    } else {
+      if (openAuthBtn) openAuthBtn.classList.remove("d-none");
+      if (userMenuWrap) {
+        userMenuWrap.classList.add("d-none");
+        userMenuWrap.classList.remove("d-flex");
+      }
+      if (userGreeting) userGreeting.textContent = "";
+    }
+    if (activeCategory && subDaisyContainer && !subDaisyContainer.classList.contains("hidden")) {
+      renderSubDaisy(activeCategory);
+    }
+  }
+
+  function applyAuthSession(data) {
+    if (data.token) {
+      authToken = data.token;
+      localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+    }
+    currentUser = data.user || null;
+    userAttempts = Array.isArray(data.attempts) ? data.attempts : [];
+    completedLevels = new Set(Array.isArray(data.completed_levels) ? data.completed_levels : userAttempts.map((a) => a.level));
+    updateAuthUI();
+  }
+
+  function clearAuthSession() {
+    authToken = "";
+    currentUser = null;
+    userAttempts = [];
+    completedLevels = new Set();
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+    updateAuthUI();
+  }
+
+  async function restoreSessionAndProviders() {
+    try {
+      const pRes = await fetch(`${API_BASE_URL}/auth/providers`);
+      if (pRes.ok) authProviders = await pRes.json();
+    } catch {
+      // sessiz devam et
+    }
+
+    if (!authToken) {
+      updateAuthUI();
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/me`, { headers: getAuthHeaders() });
+      if (res.ok) {
+        applyAuthSession(await res.json());
+      } else {
+        clearAuthSession();
+      }
+    } catch {
+      updateAuthUI();
+    }
+  }
+
+  function renderHistoryModal() {
+    if (!historyModalBody) return;
+    if (!userAttempts.length) {
+      historyModalBody.innerHTML = `<p class="text-muted text-center mb-0">${escapeHtml(window.t("authHistoryEmpty"))}</p>`;
+      return;
+    }
+    const rows = userAttempts
+      .map((a) => {
+        const dt = a.completed_at ? new Date(a.completed_at).toLocaleString("tr-TR") : "-";
+        return `
+          <tr>
+            <td class="fw-bold">${escapeHtml(a.level.toUpperCase())}</td>
+            <td>${a.correct_count} / ${a.wrong_count} / ${a.blank_count}</td>
+            <td class="fw-bold">${escapeHtml(formatNet(Number(a.net_score)))}</td>
+            <td>%${a.score_pct}</td>
+            <td>${escapeHtml(a.group_name)}</td>
+            <td class="small text-muted">${escapeHtml(dt)}</td>
+          </tr>
+        `;
+      })
+      .join("");
+    historyModalBody.innerHTML = `
+      <div class="table-responsive">
+        <table class="table table-bordered table-striped mb-0 text-center">
+          <thead>
+            <tr>
+              <th>${escapeHtml(window.t("reportLevel"))}</th>
+              <th>D / Y / B</th>
+              <th>${escapeHtml(window.t("netLabel"))}</th>
+              <th>%</th>
+              <th>Grup</th>
+              <th>${escapeHtml(window.t("reportDate"))}</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  if (openAuthBtn) openAuthBtn.addEventListener("click", () => openAuthDialog("", "login"));
+  if (tabLoginBtn) tabLoginBtn.addEventListener("click", () => switchAuthTab("login"));
+  if (tabRegisterBtn) tabRegisterBtn.addEventListener("click", () => switchAuthTab("register"));
+
+  if (openHistoryBtn) {
+    openHistoryBtn.addEventListener("click", () => {
+      renderHistoryModal();
+      if (historyModalEl && typeof bootstrap !== "undefined") {
+        if (!historyModal) historyModal = new bootstrap.Modal(historyModalEl);
+        historyModal.show();
+      }
+    });
+  }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", async () => {
+      try {
+        await fetch(`${API_BASE_URL}/auth/logout`, { method: "POST", headers: getAuthHeaders() });
+      } catch {
+        // sessiz devam et
+      }
+      clearAuthSession();
+    });
+  }
+
+  if (loginForm) {
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showAuthAlert(authError, "");
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: loginEmail.value.trim(),
+            password: loginPassword.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAuthAlert(authError, data.detail || "Giriş yapılamadı.");
+          return;
+        }
+        applyAuthSession(data);
+        loginForm.reset();
+        if (authModal) authModal.hide();
+      } catch {
+        showAuthAlert(authError, window.t("alertServerError"));
+      }
+    });
+  }
+
+  if (registerForm) {
+    registerForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showAuthAlert(authError, "");
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/register`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: regName.value.trim(),
+            email: regEmail.value.trim(),
+            password: regPassword.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showAuthAlert(authError, data.detail || "Kayıt oluşturulamadı.");
+          return;
+        }
+        applyAuthSession(data);
+        registerForm.reset();
+        if (authModal) authModal.hide();
+      } catch {
+        showAuthAlert(authError, window.t("alertServerError"));
+      }
+    });
+  }
+
+  document.querySelectorAll(".social-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const provider = btn.dataset.provider;
+      if (!authProviders[provider]) {
+        showAuthAlert(socialInfoMsg, window.t("authSocialNotConfigured"));
+        return;
+      }
+      window.location.href = `${API_BASE_URL}/auth/oauth/${encodeURIComponent(provider)}`;
+    });
+  });
+
+  restoreSessionAndProviders();
 
   function getCategoryData(category) {
     const map = {
@@ -408,18 +683,30 @@ if (classSelection && testSection && resultSection) {
     subDaisyGrid.innerHTML = "";
 
     info.items.forEach((item, idx) => {
+      const isDone = currentUser && completedLevels.has(item.value);
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `daisy-btn daisy-sub ${info.themeClass}`;
+      btn.className = `daisy-btn daisy-sub ${info.themeClass}${isDone ? " is-completed" : ""}`;
       btn.style.animationDelay = `${idx * 0.1}s`;
       btn.innerHTML = `
         <span class="daisy-flower" aria-hidden="true"></span>
         <span class="daisy-core">
-          <span class="daisy-emoji">${item.emoji}</span>
+          <span class="daisy-emoji">${isDone ? "🔒" : item.emoji}</span>
           <span class="daisy-label">${escapeHtml(item.label)}</span>
         </span>
+        ${isDone ? `<span class="hex-lock-badge">${escapeHtml(window.t("authCompletedBadge"))}</span>` : ""}
       `;
       btn.addEventListener("click", async () => {
+        if (!currentUser) {
+          openAuthDialog(window.t("authLoginRequired"), "login");
+          return;
+        }
+        if (completedLevels.has(item.value)) {
+          const prev = userAttempts.find((a) => a.level === item.value);
+          const extra = prev ? ` (Net: ${formatNet(Number(prev.net_score))}, %${prev.score_pct})` : "";
+          alert(`${window.t("authAlreadyTaken")}${extra}`);
+          return;
+        }
         playDaisyChime(idx);
         selectedLevel = item.value;
         selectedLevelLabel = item.label;
@@ -459,6 +746,7 @@ if (classSelection && testSection && resultSection) {
       resultSection.classList.add("hidden");
       classSelection.classList.remove("hidden");
       classSelection.classList.add("intro-done");
+      if (activeCategory) renderSubDaisy(activeCategory);
     });
   }
 
@@ -486,8 +774,16 @@ if (classSelection && testSection && resultSection) {
 
     try {
       const response = await fetch(
-        `${API_BASE_URL}/get-questions/${encodeURIComponent(level)}?lang=${encodeURIComponent(lang)}`
+        `${API_BASE_URL}/get-questions/${encodeURIComponent(level)}?lang=${encodeURIComponent(lang)}`,
+        { headers: getAuthHeaders() }
       );
+      if (response.status === 403) {
+        const errData = await response.json().catch(() => ({}));
+        alert(errData.detail || window.t("authAlreadyTaken"));
+        completedLevels.add(level);
+        if (activeCategory) renderSubDaisy(activeCategory);
+        return;
+      }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
 
@@ -1165,6 +1461,33 @@ if (classSelection && testSection && resultSection) {
     renderResultTexts();
 
     if (registerSection) registerSection.classList.remove("hidden");
+
+    // Giriş yapmış öğrencinin sınav sonucunu veritabanına kaydet ve bu sınavı kilitle
+    if (currentUser && authToken && !completedLevels.has(selectedLevel)) {
+      completedLevels.add(selectedLevel);
+      fetch(`${API_BASE_URL}/exam-attempts/`, {
+        method: "POST",
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          level: selectedLevel,
+          correct_count: correctAnswers,
+          wrong_count: wrongAnswers,
+          blank_count: blankAnswers,
+          net_score: Number(lastNet.toFixed(2)),
+          score_pct: lastScore,
+          group_name: window.t(lastGroupKey),
+          duration_sec: elapsedSeconds,
+        }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data && Array.isArray(data.attempts)) {
+            userAttempts = data.attempts;
+            completedLevels = new Set(data.completed_levels || userAttempts.map((a) => a.level));
+          }
+        })
+        .catch(() => {});
+    }
 
     if (withConfetti && typeof confetti === "function") {
       confetti({ particleCount: 200, spread: 95, origin: { y: 0.6 } });

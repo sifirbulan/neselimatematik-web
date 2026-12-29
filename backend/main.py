@@ -1,20 +1,24 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import hashlib
+import hmac
 import json
+import os
 import random
 import re
+import secrets
 import sqlite3
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 # Neş'eli Matematik FastAPI Uygulaması
-app = FastAPI(title="Neş'eli Matematik API", version="2.4")
+app = FastAPI(title="Neş'eli Matematik API", version="2.5")
 
 # CORS Ayarları (allow_origins=["*"] kullanıldığında allow_credentials=False olmalı)
 app.add_middleware(
@@ -30,6 +34,7 @@ QUESTIONS_PATH = BASE_DIR / "questions.json"
 DB_PATH = BASE_DIR / "users.db"
 
 LETTERS = ["A", "B", "C", "D", "E"]
+SESSION_DAYS = 14
 
 GOOGLE_LANG_MAP = {
     "en": "en",
@@ -66,6 +71,47 @@ def get_db_connection() -> sqlite3.Connection:
 
 def init_db() -> None:
     with get_db_connection() as conn:
+        # Mevcut users tablosunu koru (gerekirse oluştur)
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS sessions (
+                token_hash TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                expires_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users (id)
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS exam_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                level TEXT NOT NULL,
+                correct_count INTEGER NOT NULL,
+                wrong_count INTEGER NOT NULL,
+                blank_count INTEGER NOT NULL,
+                net_score REAL NOT NULL,
+                score_pct INTEGER NOT NULL,
+                group_name TEXT NOT NULL,
+                duration_sec INTEGER DEFAULT 0,
+                completed_at TEXT NOT NULL,
+                UNIQUE(user_id, level),
+                FOREIGN KEY (user_id) REFERENCES users (id)
+            )
+            """
+        )
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS registrations (
@@ -95,6 +141,128 @@ def init_db() -> None:
 
 
 init_db()
+
+
+# === Parola ve Oturum Güvenliği ===
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 120_000)
+    return f"pbkdf2_sha256${salt.hex()}${dk.hex()}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    try:
+        scheme, salt_hex, dk_hex = stored_hash.split("$", 2)
+        if scheme != "pbkdf2_sha256":
+            return False
+        salt = bytes.fromhex(salt_hex)
+        expected = bytes.fromhex(dk_hex)
+        actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 120_000)
+        return hmac.compare_digest(actual, expected)
+    except Exception:
+        return False
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def create_session(user_id: int) -> str:
+    raw_token = secrets.token_urlsafe(32)
+    now = datetime.now(timezone.utc)
+    expires = now + timedelta(days=SESSION_DAYS)
+    with get_db_connection() as conn:
+        conn.execute(
+            "INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+            (hash_token(raw_token), user_id, now.isoformat(), expires.isoformat()),
+        )
+        conn.commit()
+    return raw_token
+
+
+def get_optional_user(authorization: Optional[str] = Header(default=None)) -> Optional[dict]:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return None
+    token = authorization.split(" ", 1)[1].strip()
+    if not token:
+        return None
+    with get_db_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT u.id, u.name, u.email, s.expires_at
+            FROM sessions s
+            JOIN users u ON u.id = s.user_id
+            WHERE s.token_hash = ?
+            """,
+            (hash_token(token),),
+        ).fetchone()
+    if not row:
+        return None
+    try:
+        exp = datetime.fromisoformat(row["expires_at"])
+        if exp < datetime.now(timezone.utc):
+            return None
+    except Exception:
+        return None
+    return {"id": row["id"], "name": row["name"], "email": row["email"]}
+
+
+def require_user(user: Optional[dict] = Depends(get_optional_user)) -> dict:
+    if not user:
+        raise HTTPException(status_code=401, detail="Bu işlem için giriş yapmanız gerekiyor.")
+    return user
+
+
+def get_user_attempts(user_id: int) -> List[dict]:
+    with get_db_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT level, correct_count, wrong_count, blank_count, net_score,
+                   score_pct, group_name, duration_sec, completed_at
+            FROM exam_attempts
+            WHERE user_id = ?
+            ORDER BY completed_at DESC
+            """,
+            (user_id,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def has_attempted_level(user_id: int, level: str) -> Optional[dict]:
+    with get_db_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT level, correct_count, wrong_count, blank_count, net_score,
+                   score_pct, group_name, duration_sec, completed_at
+            FROM exam_attempts
+            WHERE user_id = ? AND level = ?
+            """,
+            (user_id, level),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+# === Modeller ===
+class AuthRegisterRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=4, max_length=160)
+    password: str = Field(..., min_length=6, max_length=128)
+
+
+class AuthLoginRequest(BaseModel):
+    email: str = Field(..., min_length=4, max_length=160)
+    password: str = Field(..., min_length=1, max_length=128)
+
+
+class ExamAttemptRequest(BaseModel):
+    level: str = Field(..., min_length=1, max_length=60)
+    correct_count: int = Field(..., ge=0)
+    wrong_count: int = Field(..., ge=0)
+    blank_count: int = Field(..., ge=0)
+    net_score: float = Field(..., ge=0)
+    score_pct: int = Field(..., ge=0, le=100)
+    group_name: str = Field(..., min_length=1, max_length=80)
+    duration_sec: int = Field(default=0, ge=0)
 
 
 class AnswerRequest(BaseModel):
@@ -127,6 +295,145 @@ class TranslateQuestionsRequest(BaseModel):
     questions: List[QuestionItem]
 
 
+# === Kimlik Doğrulama Endpoint'leri ===
+@app.get("/auth/providers")
+def get_auth_providers():
+    """Hangi sosyal medya OAuth sağlayıcılarının ortam değişkenleriyle yapılandırıldığını bildir."""
+    return {
+        "email": True,
+        "google": bool(os.getenv("GOOGLE_CLIENT_ID")),
+        "facebook": bool(os.getenv("FACEBOOK_APP_ID")),
+        "apple": bool(os.getenv("APPLE_CLIENT_ID")),
+    }
+
+
+@app.post("/auth/register")
+def auth_register(data: AuthRegisterRequest):
+    email = data.email.strip().lower()
+    name = data.name.strip()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Geçerli bir e-posta adresi giriniz.")
+
+    with get_db_connection() as conn:
+        existing = conn.execute("SELECT id FROM users WHERE LOWER(email) = ?", (email,)).fetchone()
+        if existing:
+            raise HTTPException(status_code=409, detail="Bu e-posta adresi zaten kayıtlı. Lütfen giriş yapın.")
+        cursor = conn.execute(
+            "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+            (name, email, hash_password(data.password)),
+        )
+        conn.commit()
+        user_id = cursor.lastrowid
+
+    token = create_session(user_id)
+    return {
+        "token": token,
+        "user": {"id": user_id, "name": name, "email": email},
+        "attempts": [],
+        "completed_levels": [],
+    }
+
+
+@app.post("/auth/login")
+def auth_login(data: AuthLoginRequest):
+    email = data.email.strip().lower()
+    with get_db_connection() as conn:
+        row = conn.execute(
+            "SELECT id, name, email, password_hash FROM users WHERE LOWER(email) = ?",
+            (email,),
+        ).fetchone()
+    if not row or not verify_password(data.password, row["password_hash"]):
+        raise HTTPException(status_code=401, detail="E-posta veya şifre hatalı.")
+
+    token = create_session(row["id"])
+    attempts = get_user_attempts(row["id"])
+    return {
+        "token": token,
+        "user": {"id": row["id"], "name": row["name"], "email": row["email"]},
+        "attempts": attempts,
+        "completed_levels": [a["level"] for a in attempts],
+    }
+
+
+@app.post("/auth/logout")
+def auth_logout(authorization: Optional[str] = Header(default=None)):
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+        if token:
+            with get_db_connection() as conn:
+                conn.execute("DELETE FROM sessions WHERE token_hash = ?", (hash_token(token),))
+                conn.commit()
+    return {"status": "ok"}
+
+
+@app.get("/auth/me")
+def auth_me(user: dict = Depends(require_user)):
+    attempts = get_user_attempts(user["id"])
+    return {
+        "user": user,
+        "attempts": attempts,
+        "completed_levels": [a["level"] for a in attempts],
+    }
+
+
+@app.get("/exam-attempts/my")
+def my_exam_attempts(user: dict = Depends(require_user)):
+    attempts = get_user_attempts(user["id"])
+    return {
+        "attempts": attempts,
+        "completed_levels": [a["level"] for a in attempts],
+    }
+
+
+@app.post("/exam-attempts/")
+def save_exam_attempt(data: ExamAttemptRequest, user: dict = Depends(require_user)):
+    level = data.level.strip()
+    existing = has_attempted_level(user["id"], level)
+    if existing:
+        raise HTTPException(
+            status_code=409,
+            detail="Bu sınava daha önce girdiniz. Her sınava yalnızca bir kez girilebilir.",
+        )
+
+    completed_at = datetime.now(timezone.utc).isoformat()
+    try:
+        with get_db_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO exam_attempts
+                    (user_id, level, correct_count, wrong_count, blank_count,
+                     net_score, score_pct, group_name, duration_sec, completed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    user["id"],
+                    level,
+                    data.correct_count,
+                    data.wrong_count,
+                    data.blank_count,
+                    round(data.net_score, 2),
+                    data.score_pct,
+                    data.group_name.strip(),
+                    data.duration_sec,
+                    completed_at,
+                ),
+            )
+            conn.commit()
+    except sqlite3.IntegrityError:
+        raise HTTPException(
+            status_code=409,
+            detail="Bu sınava daha önce girdiniz. Her sınava yalnızca bir kez girilebilir.",
+        )
+
+    attempts = get_user_attempts(user["id"])
+    return {
+        "status": "ok",
+        "attempts": attempts,
+        "completed_levels": [a["level"] for a in attempts],
+    }
+
+
+# === Çeviri ve Soru Yardımcıları ===
 def normalize_text(value: str) -> str:
     return (
         value.strip()
@@ -321,11 +628,24 @@ def load_questions():
 
 
 @app.get("/get-questions/{level}")
-def get_questions(level: str, lang: str = Query(default="tr")):
+def get_questions(
+    level: str,
+    lang: str = Query(default="tr"),
+    user: Optional[dict] = Depends(get_optional_user),
+):
     data = load_questions()
 
     if level not in data:
         raise HTTPException(status_code=404, detail="Bu seviye için soru bulunamadı.")
+
+    # Giriş yapmış öğrenci bu sınava daha önce girdiyse backend seviyesinde engelle
+    if user:
+        prev = has_attempted_level(user["id"], level)
+        if prev:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Bu sınava daha önce girdiniz (Net: {prev['net_score']}, %{prev['score_pct']}). Her sınava yalnızca bir kez girilebilir.",
+            )
 
     easy = data[level].get("kolay", [])
     medium = data[level].get("orta", [])
@@ -417,6 +737,13 @@ def root():
     return {
         "message": "Neş'eli Matematik API çalışıyor 🚀",
         "endpoints": [
+            "/auth/providers",
+            "/auth/register",
+            "/auth/login",
+            "/auth/logout",
+            "/auth/me",
+            "/exam-attempts/",
+            "/exam-attempts/my",
             "/get-questions/{level}?lang={tr|en|ku|de|ar|zh}",
             "/translate-questions/",
             "/check-answer/",

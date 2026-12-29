@@ -18,6 +18,10 @@
 - **Otomatik Çok Dilli Çeviri:** Türkçe, Kürtçe, İngilizce, Almanca, Arapça (RTL) ve Çince; önbellekli soru ve cevap çevirisi
 - **Grup Sayfaları:** Şirin, Neş'eli, Tatlı ve Zirve grupları için yüksek kontrastlı öneri sayfaları
 - **Kayıt ve Çeviri Önbelleği API'si:** `POST /register/` ve `POST /translate-questions/` (`backend/users.db`)
+- **Öğrenci Girişi ve Tek Giriş Kilidi:**
+  - E-posta & şifre ile kayıt/giriş (`PBKDF2-SHA256` hash + oturum belirteci), `📊 Sınav Geçmişim` modalı
+  - Sosyal medya giriş butonları (`Google`, `Facebook`, `Apple`): `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID`, `APPLE_CLIENT_ID` ortam değişkenleri tanımlandığında aktifleşir (`/auth/providers`)
+  - Her sınava **yalnızca bir kez** girilebilir (`exam_attempts` tablosunda `UNIQUE(user_id, level)` ve backend `HTTP 403`/`409` kilidi)
 
 ## Kurulum ve Çalıştırma
 
