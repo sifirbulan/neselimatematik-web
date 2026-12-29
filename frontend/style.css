@@ -529,21 +529,15 @@ body {
   font-size: clamp(1.5rem, 3.2vw, 2.2rem);
   font-weight: 800;
   color: #ffffff;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   text-shadow: 0 2px 18px rgba(56, 189, 248, 0.45);
-}
-
-.daisy-subtitle {
-  color: rgba(226, 238, 255, 0.88);
-  font-size: 1.05rem;
-  margin-bottom: 24px;
 }
 
 .main-daisy-board {
   position: relative;
   max-width: 620px;
   margin: 0 auto;
-  padding: 20px 12px;
+  padding: 12px 12px 20px;
 }
 
 .circuit-overlay {
