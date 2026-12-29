@@ -12,6 +12,7 @@ Bu dosya, `neselimatematik-web` deposunda çalışan tüm ajanlar ve beceriler i
 4. **PWA Önbellek Kuralı:** `frontend/` altında kullanıcıya yansıyan her değişiklikte `frontend/sw.js` içindeki `CACHE_NAME` sürümü bir artırılır.
 5. **Cloud Run Starter Tier Kuralı:** Canlı yayın için proje `sinuous-micron-r7jcg`, bölge `europe-west2`, servis `neselimatematik` kullanılır; `--no-build --base-image=python313 --run-upload --max=1 --no-cpu-boost --labels=managed-by=antigravity` bayrakları korunur. `.firebaserc` ve `vendor/` GitHub'a commit edilmez.
 6. **KVKK ve Öğrenci İletişim Kuralı:** Kayıtlı öğrenci/veli telefon ve e-posta verileri loglara, hata çıktılarına veya git geçmişine yazılmaz. Mesaj ve arama işlemleri yalnızca açık rıza (18 yaş altı için veli onayı) olan kayıtlara ve Türkiye saatiyle `09:00–20:00` aralığında yapılır.
+7. **Etkileşimli Arayüz ve Stacking Context Kuralı:** Açılır menü (dropdown/popover) içeren `<header>` / `.top-mini-bar` kapsayıcıları, kardeş `<section>` elemanlarının (`z-index: 10`) üstünde ve Bootstrap modallarının (`1055`) altında bir `z-index` (`1030`) ile `overflow: visible` taşımalıdır. Dış tıklama kontrollerinde `e.target !== el` yerine `!el.contains(e.target)` kullanılır ve her yeni tıklanabilir menü yayın öncesi DOM/görünürlük testinden geçirilir.
 
 ## 5 Uzman Agent Rolü
 

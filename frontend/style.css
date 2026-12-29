@@ -2515,6 +2515,9 @@ footer {
 
 /* === KOMPAKT & SİMETRİK ÜST BAR (SOL: GİRİŞ YAP, SAĞ: DİL) === */
 .language-switcher.top-mini-bar {
+  position: relative;
+  z-index: 1030;
+  overflow: visible;
   background: #081c36;
   border-bottom: 1px solid rgba(147, 197, 253, 0.16);
   min-height: 40px;

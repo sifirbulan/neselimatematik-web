@@ -30,6 +30,23 @@ def run_checks():
     )
     if frontend_changed and "frontend/sw.js" not in changed:
         return "frontend/ dosyaları değişmiş ancak frontend/sw.js CACHE_NAME sürümü artırılmamış."
+
+    # Stacking-context ve dropdown güvenlik kontrolü
+    html_path = os.path.join(REPO_ROOT, "frontend", "index.html")
+    css_path = os.path.join(REPO_ROOT, "frontend", "style.css")
+    js_path = os.path.join(REPO_ROOT, "frontend", "script.js")
+    if os.path.exists(html_path) and os.path.exists(css_path):
+        html_txt = open(html_path, encoding="utf-8").read()
+        css_txt = open(css_path, encoding="utf-8").read()
+        if 'id="userAccountMenu"' in html_txt:
+            import re
+            m = re.search(r"\.language-switcher\.top-mini-bar\s*\{[^}]*z-index:\s*(\d+)", css_txt, re.S)
+            if not m or int(m.group(1)) <= 10:
+                return ".language-switcher.top-mini-bar z-index değeri >10 olmalı (açılır menü <section> altında kalır)."
+    if os.path.exists(js_path):
+        js_txt = open(js_path, encoding="utf-8").read()
+        if "e.target !== userGreeting" in js_txt:
+            return "script.js içinde 'e.target !== userGreeting' yerine '!userGreeting.contains(e.target)' kullanılmalı."
     return None
 
 

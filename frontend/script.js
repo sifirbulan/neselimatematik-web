@@ -545,13 +545,18 @@ if (classSelection && testSection && resultSection) {
 
   if (userGreeting && userAccountMenu) {
     userGreeting.addEventListener("click", (e) => {
+      e.preventDefault();
       e.stopPropagation();
       const willOpen = userAccountMenu.classList.contains("d-none");
       userAccountMenu.classList.toggle("d-none", !willOpen);
       userGreeting.setAttribute("aria-expanded", willOpen ? "true" : "false");
     });
     document.addEventListener("click", (e) => {
-      if (!userAccountMenu.classList.contains("d-none") && !userAccountMenu.contains(e.target) && e.target !== userGreeting) {
+      if (
+        !userAccountMenu.classList.contains("d-none") &&
+        !userAccountMenu.contains(e.target) &&
+        !userGreeting.contains(e.target)
+      ) {
         closeUserAccountMenu();
       }
     });

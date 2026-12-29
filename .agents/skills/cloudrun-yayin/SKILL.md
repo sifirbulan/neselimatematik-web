@@ -14,8 +14,9 @@ description: >-
    ```bash
    python3 -m py_compile backend/main.py && node --check frontend/script.js && node --check frontend/sw.js
    ```
-2. **PWA Önbellek Sürümü:**
+2. **PWA Önbellek Sürümü ve Etkileşimli UI Kontrolü:**
    - `frontend/` dosyalarında değişiklik varsa `frontend/sw.js` içindeki `CACHE_NAME` sürümünü bir artır.
+   - Yeni veya değiştirilen açılır menü/buton varsa üst kapsayıcıların (`header`, `.top-mini-bar`) `z-index` değerinin kardeş `<section>` elemanlarından yüksek olduğunu (`z-index: 1030`, `overflow: visible`) ve dış tıklama kontrollerinde `.contains(e.target)` kullanıldığını doğrula.
 3. **Cloud Run Starter Tier Dağıtımı:**
    ```bash
    CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy neselimatematik \
