@@ -164,8 +164,8 @@ body {
   background-color: var(--nes-surface);
   border: 1px solid var(--nes-border);
   border-radius: 20px;
-  padding: 40px 24px;
-  max-width: 720px;
+  padding: 36px 24px;
+  max-width: 820px;
   box-shadow: var(--nes-shadow);
 }
 
@@ -1034,9 +1034,42 @@ body {
 
 .options-grid {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 12px;
-  max-width: 560px;
+  max-width: 760px;
+}
+
+/* Kısa şıklar: hepsi tek satırda yan yana */
+.options-grid.opts-inline .option-card {
+  flex: 1 1 120px;
+  max-width: 210px;
+  min-width: 112px;
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+/* Uzun şıklar: her satırda 2'li, üsttekiyle simetrik ve ortalanmış */
+.options-grid.opts-two-col {
+  max-width: 740px;
+}
+
+.options-grid.opts-two-col .option-card {
+  flex: 0 0 calc(50% - 6px);
+  max-width: calc(50% - 6px);
+  padding: 13px 16px;
+  gap: 12px;
+}
+
+@media (max-width: 576px) {
+  .options-grid.opts-two-col .option-card {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+  .options-grid.opts-inline .option-card {
+    flex: 1 1 calc(50% - 6px);
+    max-width: calc(50% - 6px);
+  }
 }
 
 .option-card {

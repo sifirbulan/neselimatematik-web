@@ -1048,6 +1048,10 @@ if (classSelection && testSection && resultSection) {
     if (penaltyRuleBadge) penaltyRuleBadge.textContent = penaltyRuleText(penaltyDivisor);
 
     if (optionsGrid) {
+      const maxLen = q.options.reduce((m, s) => Math.max(m, String(s ?? "").length), 0);
+      const isLong = maxLen > 14;
+      optionsGrid.classList.toggle("opts-two-col", isLong);
+      optionsGrid.classList.toggle("opts-inline", !isLong);
       optionsGrid.innerHTML = "";
       q.options.forEach((optText, idx) => {
         const letter = LETTERS[idx] || String(idx + 1);
