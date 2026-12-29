@@ -4,10 +4,38 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Neş'eli Matematik</title>
+  <meta name="theme-color" content="#153A63">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Neş'eli Mat">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-page-title-key="pageTitle">
+
+  <!-- Üstten Gelen Uygulama İndirme Bildirimi (PC / Telefon / Tablet PWA) -->
+  <div id="pwaInstallBanner" class="pwa-install-banner d-none" role="region" aria-label="Uygulama Kurulum Bildirimi">
+    <div class="container-fluid px-3 d-flex align-items-center justify-content-between flex-wrap flex-lg-nowrap gap-2">
+      <div class="d-flex align-items-center gap-2 pwa-banner-left">
+        <img src="icons/icon-192.png" alt="Neş'eli Matematik" class="pwa-banner-app-icon">
+        <div class="pwa-banner-texts">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="pwa-banner-pill" data-translate="pwaBannerBadge">UYGULAMA</span>
+            <strong class="pwa-banner-title" data-translate="pwaBannerTitle">Neş'eli Matematik'i PC, telefon veya tabletine program gibi indir!</strong>
+          </div>
+          <div class="pwa-banner-sub" data-translate="pwaBannerSubtitle">Tek dokunuşla kur, cihazında her zaman elinin altında olsun.</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <button id="pwaInstallBtn" type="button" class="btn btn-sm btn-pwa-install rounded-pill px-3 fw-bold" data-translate="pwaInstallBtn">⬇️ Cihaza İndir</button>
+        <button id="pwaDismissBtn" type="button" class="btn btn-sm btn-pwa-dismiss rounded-pill px-2" aria-label="Kapat" data-translate="pwaLaterBtn">Daha Sonra</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Navbar -->
   <nav class="navbar navbar-expand-lg navbar-light shadow-sm py-1">
@@ -24,8 +52,13 @@
     <div class="d-flex align-items-center gap-2 flex-wrap">
       <button id="replayIntroBtn" type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-translate="replayIntro">Tekrar İzle</button>
       <button id="soundReplayBtn" type="button" class="btn btn-sm btn-light border rounded-pill px-3 d-none" data-translate="soundHint">🔊 Sesi Aç &amp; Tekrar İzle</button>
+      <button id="pwaNavInstallBtn" type="button" class="btn btn-sm btn-pwa-nav rounded-pill px-3 fw-semibold" data-translate="pwaNavInstallBtn">📲 Uygulamayı İndir</button>
     </div>
     <div class="d-flex align-items-center gap-2 flex-wrap">
+      <button id="openWrittenExamModalBtn" type="button" class="btn btn-sm btn-written-notif rounded-pill px-3 fw-semibold position-relative">
+        <span data-translate="writtenExamNotifBtn">🔔 Yazılı Durumu</span>
+        <span id="writtenExamUnreadBadge" class="written-unread-dot d-none" aria-label="Okunmamış bildirim"></span>
+      </button>
       <!-- Giriş / Kullanıcı Menüsü -->
       <button id="openAuthBtn" type="button" class="btn btn-sm btn-auth rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-2">
         <img src="nes-bird.png" alt="" class="btn-bird-icon">
@@ -44,6 +77,20 @@
         <option value="ar">العربية</option>
         <option value="zh">中文</option>
       </select>
+    </div>
+  </div>
+
+  <!-- Yazılı Haftası Canlı Durum Bildirimi Bandı -->
+  <div id="writtenExamBanner" class="written-exam-banner is-locked" role="status" aria-live="polite">
+    <div class="container-fluid px-3 d-flex align-items-center justify-content-between flex-wrap flex-lg-nowrap gap-2">
+      <div class="d-flex align-items-center gap-2 flex-wrap flex-lg-nowrap written-banner-copy">
+        <span id="writtenBannerBadge" class="written-banner-pill">PASİF</span>
+        <span id="writtenBannerMessage" class="written-banner-text"></span>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <button id="writtenBannerEnterBtn" type="button" class="btn btn-sm btn-written-banner-open rounded-pill px-3 fw-bold d-none" data-translate="writtenExamBannerActionOpen">Yazılıya Gir →</button>
+        <button id="writtenBannerScheduleBtn" type="button" class="btn btn-sm btn-written-banner-info rounded-pill px-3 fw-semibold" data-translate="writtenExamBannerActionSchedule">Takvim &amp; Bildirim</button>
+      </div>
     </div>
   </div>
 
@@ -137,6 +184,21 @@
             </span>
           </button>
         </div>
+      </div>
+
+      <!-- Yazılı Haftası Ek Butonu (Yalnızca 15 Ekim, 15 Aralık, 15 Mart, 15 Nisan'dan itibaren 21 gün aktif) -->
+      <div class="written-exam-dock" id="writtenExamDock">
+        <button id="writtenExamBtn" type="button" class="written-exam-btn is-locked" aria-expanded="false" aria-disabled="true">
+          <span class="written-btn-icon" id="writtenBtnIcon" aria-hidden="true">🔒</span>
+          <span class="written-btn-body">
+            <span class="written-btn-top">
+              <span class="written-btn-title" data-translate="writtenExamBtnTitle">Yazılı Haftası</span>
+              <span id="writtenBtnStatePill" class="written-state-pill">PASİF</span>
+            </span>
+            <span id="writtenBtnSubtitle" class="written-btn-subtitle"></span>
+          </span>
+          <span class="written-btn-arrow" id="writtenBtnArrow" aria-hidden="true">📅</span>
+        </button>
       </div>
 
       <!-- Seçilen Kategorinin Hemen Altında Açılan 4 Başlı Papatya -->
@@ -383,6 +445,111 @@
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body p-4" id="historyModalBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Yazılı Haftası Durum, Takvim & Öğrenci Bildirim Modalı -->
+  <div class="modal fade" id="writtenExamModal" tabindex="-1" aria-labelledby="writtenExamModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content auth-modal-content">
+        <div class="modal-header auth-modal-header">
+          <h5 class="modal-title fw-bold" id="writtenExamModalLabel" data-translate="writtenExamModalTitle">📅 Yazılı Haftası &amp; Durum Bildirimi</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div id="writtenModalStatusCard" class="written-modal-status-card mb-3"></div>
+
+          <h6 class="fw-bold mb-2 text-nes" data-translate="writtenExamScheduleTitle">Yıllık Yazılı Takvimi (Her Dönem 21 Gün Aktif)</h6>
+          <div id="writtenScheduleList" class="written-schedule-grid mb-4"></div>
+
+          <div id="writtenInboxSection" class="written-inbox-box mb-4 d-none">
+            <h6 class="fw-bold mb-2 text-nes" data-translate="writtenExamInboxTitle">📬 Öğrenci Bildirim Kutusu</h6>
+            <div id="writtenInboxList"></div>
+          </div>
+
+          <div class="written-subscribe-box">
+            <h6 class="fw-bold mb-1 text-nes" data-translate="writtenExamEmailTitle">📧 E-posta ile Yazılı Durum Bildirimi Al</h6>
+            <p class="small text-muted mb-3" data-translate="writtenExamEmailDesc">E-posta adresini bırak; yazılı haftası açıldığında ve güncel durum hakkında bildirim al.</p>
+            <form id="writtenExamSubscribeForm" class="row g-2 align-items-end">
+              <div class="col-md-5">
+                <label class="form-label small fw-semibold mb-1" for="writtenSubEmail" data-translate="labelEmail">E-posta:</label>
+                <input type="email" id="writtenSubEmail" class="form-control form-control-sm" required data-translate-placeholder="placeholderEmail" placeholder="E-posta adresini gir">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1" for="writtenSubGrade" data-translate="writtenExamEmailGradeLabel">Sınıfın (Opsiyonel):</label>
+                <select id="writtenSubGrade" class="form-select form-select-sm">
+                  <option value="" data-translate="writtenExamEmailGradeAny">Tüm sınıflar</option>
+                  <option value="ilkokul_1">İlkokul 1</option>
+                  <option value="ilkokul_2">İlkokul 2</option>
+                  <option value="ilkokul_3">İlkokul 3</option>
+                  <option value="ilkokul_4">İlkokul 4</option>
+                  <option value="ortaokul_5">Ortaokul 5</option>
+                  <option value="ortaokul_6">Ortaokul 6</option>
+                  <option value="ortaokul_7">Ortaokul 7</option>
+                  <option value="ortaokul_8">Ortaokul 8</option>
+                  <option value="lise_9">Lise 9</option>
+                  <option value="lise_10">Lise 10</option>
+                  <option value="lise_11">Lise 11</option>
+                  <option value="lise_12">Lise 12</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <button type="submit" id="writtenSubSubmitBtn" class="btn btn-nes btn-sm w-100 fw-bold py-2" data-translate="writtenExamEmailSubmit">Bildirim Kaydı Oluştur</button>
+              </div>
+            </form>
+            <div id="writtenSubFeedback" class="alert py-2 px-3 small mt-3 mb-0 d-none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cihaza Uygulama Kurulum Rehberi Modalı (PC / Android / iOS) -->
+  <div class="modal fade" id="pwaGuideModal" tabindex="-1" aria-labelledby="pwaGuideModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content auth-modal-content">
+        <div class="modal-header auth-modal-header">
+          <h5 class="modal-title fw-bold" id="pwaGuideModalLabel" data-translate="pwaGuideTitle">📲 PC, Telefon ve Tablete Program Gibi İndir</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <p class="small text-muted mb-3" data-translate="pwaGuideIntro">Neş'eli Matematik'i cihazına uygulama gibi kurarak tarayıcı açmadan tek dokunuşla her zaman ulaşabilirsin:</p>
+
+          <div id="pwaDirectInstallBox" class="pwa-direct-box mb-3 d-none">
+            <p class="small fw-semibold mb-2" data-translate="pwaGuideDirectReady">Tarayıcın tek tıkla kurulumu destekliyor! Aşağıdaki butona basarak hemen cihazına indirebilirsin.</p>
+            <button id="pwaModalDirectBtn" type="button" class="btn btn-nes btn-sm fw-bold w-100" data-translate="pwaGuideDirectBtn">⬇️ Şimdi Cihaza Kur</button>
+          </div>
+
+          <div class="pwa-device-cards">
+            <div id="pwaCardPc" class="pwa-device-card">
+              <h6 class="fw-bold mb-2" data-translate="pwaGuidePcTitle">💻 Bilgisayar (PC / Mac — Chrome, Edge)</h6>
+              <ul class="pwa-step-list mb-0">
+                <li data-translate="pwaGuidePcStep1">1. Adres çubuğunun sağındaki Yükle (⊕ / 🖥️⬇️) simgesine tıkla (veya tarayıcı menüsünden "Uygulamayı yükle" seç).</li>
+                <li data-translate="pwaGuidePcStep2">2. Açılan pencerede "Yükle" butonuna tıkla.</li>
+                <li data-translate="pwaGuidePcStep3">3. Masaüstüne ve Başlat menüsüne kısayol eklenir; ayrı bir program gibi çalışır!</li>
+              </ul>
+            </div>
+
+            <div id="pwaCardAndroid" class="pwa-device-card">
+              <h6 class="fw-bold mb-2" data-translate="pwaGuideAndroidTitle">🤖 Android Telefon / Tablet (Chrome)</h6>
+              <ul class="pwa-step-list mb-0">
+                <li data-translate="pwaGuideAndroidStep1">1. Sağ üstteki tarayıcı menüsüne (⋮) dokun.</li>
+                <li data-translate="pwaGuideAndroidStep2">2. "Uygulamayı yükle" veya "Ana ekrana ekle" seçeneğini seç.</li>
+                <li data-translate="pwaGuideAndroidStep3">3. "Yükle" diyerek onayla — uygulama cihazına program gibi kurulur!</li>
+              </ul>
+            </div>
+
+            <div id="pwaCardIos" class="pwa-device-card">
+              <h6 class="fw-bold mb-2" data-translate="pwaGuideIosTitle">📱 iPhone / iPad (Safari)</h6>
+              <ul class="pwa-step-list mb-0">
+                <li data-translate="pwaGuideIosStep1">1. Safari alt menüsündeki Paylaş (⬆️) simgesine dokun.</li>
+                <li data-translate="pwaGuideIosStep2">2. Aşağı kaydırıp "Ana Ekrana Ekle" seçeneğine dokun.</li>
+                <li data-translate="pwaGuideIosStep3">3. Sağ üstten "Ekle" de — uygulama ana ekranına kalıcı olarak eklenir!</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>

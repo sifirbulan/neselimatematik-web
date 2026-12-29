@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from email.message import EmailMessage
 import base64
 import hashlib
 import hmac
@@ -8,7 +9,9 @@ import os
 import random
 import re
 import secrets
+import smtplib
 import sqlite3
+import threading
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -173,6 +176,34 @@ def init_db() -> None:
                 target_lang TEXT NOT NULL,
                 translated_text TEXT NOT NULL,
                 PRIMARY KEY (source_text, target_lang)
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS student_notifications (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER,
+                email TEXT,
+                period_key TEXT NOT NULL,
+                title TEXT NOT NULL,
+                message TEXT NOT NULL,
+                channel TEXT NOT NULL DEFAULT 'in_app',
+                status TEXT NOT NULL DEFAULT 'sent',
+                is_read INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users (id)
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS written_exam_subscribers (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT,
+                email TEXT NOT NULL UNIQUE,
+                grade TEXT,
+                subscribed_at TEXT NOT NULL
             )
             """
         )
@@ -1031,6 +1062,625 @@ def register_student(data: RegisterRequest):
     return {"status": "ok", "id": reg_id, "message": "Kayıt başarıyla oluşturuldu."}
 
 
+# === Yazılı Haftası Takvimi ve Öğrenci Bildirim Altyapısı ===
+TR_TZ = timezone(timedelta(hours=3))
+WRITTEN_EXAM_DURATION_DAYS = 21  # Her yazılı dönemi başlangıç tarihinden itibaren 21 gün aktif
+WRITTEN_EXAM_PERIODS = [
+    {"id": "d1y1", "term": 1, "exam_no": 1, "month": 10, "day": 15, "title_tr": "1. Dönem 1. Yazılılar"},
+    {"id": "d1y2", "term": 1, "exam_no": 2, "month": 12, "day": 15, "title_tr": "1. Dönem 2. Yazılılar"},
+    {"id": "d2y1", "term": 2, "exam_no": 1, "month": 3, "day": 15, "title_tr": "2. Dönem 1. Yazılılar"},
+    {"id": "d2y2", "term": 2, "exam_no": 2, "month": 4, "day": 15, "title_tr": "2. Dönem 2. Yazılılar"},
+]
+WRITTEN_EXAM_VALID_LEVELS = (
+    {f"ilkokul_{i}" for i in range(1, 5)}
+    | {f"ortaokul_{i}" for i in range(5, 9)}
+    | {f"lise_{i}" for i in range(9, 13)}
+)
+TR_MONTH_NAMES = {
+    1: "Ocak",
+    2: "Şubat",
+    3: "Mart",
+    4: "Nisan",
+    5: "Mayıs",
+    6: "Haziran",
+    7: "Temmuz",
+    8: "Ağustos",
+    9: "Eylül",
+    10: "Ekim",
+    11: "Kasım",
+    12: "Aralık",
+}
+
+
+class WrittenExamSubscribeRequest(BaseModel):
+    email: str = Field(..., min_length=4, max_length=160)
+    name: Optional[str] = Field(default="", max_length=120)
+    grade: Optional[str] = Field(default="", max_length=40)
+
+
+def _format_tr_date(d: date) -> str:
+    return f"{d.day} {TR_MONTH_NAMES[d.month]} {d.year}"
+
+
+def _format_tr_short_date(d: date) -> str:
+    return f"{d.day} {TR_MONTH_NAMES[d.month]}"
+
+
+def _get_turkey_today(override_iso: Optional[str] = None) -> date:
+    raw = (override_iso or os.getenv("WRITTEN_EXAM_TEST_DATE", "")).strip()
+    if raw:
+        try:
+            return date.fromisoformat(raw[:10])
+        except ValueError:
+            pass
+    return datetime.now(TR_TZ).date()
+
+
+def _build_period_window(period: dict, year: int) -> dict:
+    start_d = date(year, period["month"], period["day"])
+    end_d = start_d + timedelta(days=WRITTEN_EXAM_DURATION_DAYS - 1)
+    return {
+        "id": period["id"],
+        "cycle_key": f"{year}_{period['id']}",
+        "term": period["term"],
+        "exam_no": period["exam_no"],
+        "title_tr": period["title_tr"],
+        "start_date": start_d.isoformat(),
+        "end_date": end_d.isoformat(),
+        "start_label_tr": _format_tr_short_date(start_d),
+        "end_label_tr": _format_tr_short_date(end_d),
+        "range_label_tr": f"{_format_tr_short_date(start_d)} – {_format_tr_short_date(end_d)}",
+        "_start": start_d,
+        "_end": end_d,
+    }
+
+
+def is_smtp_configured() -> bool:
+    return bool(
+        os.getenv("SMTP_HOST", "").strip()
+        and os.getenv("SMTP_USER", "").strip()
+        and os.getenv("SMTP_PASSWORD", "").strip()
+    )
+
+
+def get_written_exam_status(target_date: Optional[date] = None) -> dict:
+    today = target_date or _get_turkey_today()
+
+    # Yıl geçişini (15 Aralık - 4 Ocak) doğru kapsamak için y-1, y ve y+1 pencerelerini tara
+    candidates = []
+    for y in (today.year - 1, today.year, today.year + 1):
+        for p in WRITTEN_EXAM_PERIODS:
+            candidates.append(_build_period_window(p, y))
+    candidates.sort(key=lambda item: item["_start"])
+
+    active_item = None
+    next_item = None
+    for item in candidates:
+        if item["_start"] <= today <= item["_end"]:
+            active_item = item
+            break
+    for item in candidates:
+        if item["_start"] > today:
+            next_item = item
+            break
+
+    # Akademik takvim yılı: 2. Dönem 2. Yazılı 5 Mayıs'ta biter; sonrasında yeni eğitim yılı gösterilir
+    may_end = date(today.year, 4, 15) + timedelta(days=WRITTEN_EXAM_DURATION_DAYS - 1)
+    acad_start_year = today.year if today > may_end else today.year - 1
+
+    schedule = []
+    for p in WRITTEN_EXAM_PERIODS:
+        p_year = acad_start_year if p["term"] == 1 else acad_start_year + 1
+        w = _build_period_window(p, p_year)
+        if w["_start"] <= today <= w["_end"]:
+            st = "active"
+            days_left = (w["_end"] - today).days + 1
+            days_until = 0
+        elif today < w["_start"]:
+            st = "upcoming"
+            days_left = 0
+            days_until = (w["_start"] - today).days
+        else:
+            st = "past"
+            days_left = 0
+            days_until = 0
+        schedule.append(
+            {
+                "id": w["id"],
+                "cycle_key": w["cycle_key"],
+                "term": w["term"],
+                "exam_no": w["exam_no"],
+                "title_tr": w["title_tr"],
+                "start_date": w["start_date"],
+                "end_date": w["end_date"],
+                "start_label_tr": w["start_label_tr"],
+                "end_label_tr": w["end_label_tr"],
+                "range_label_tr": w["range_label_tr"],
+                "status": st,
+                "days_remaining": days_left,
+                "days_until": days_until,
+            }
+        )
+
+    def _public_period(item: Optional[dict], is_active_flag: bool) -> Optional[dict]:
+        if not item:
+            return None
+        return {
+            "id": item["id"],
+            "cycle_key": item["cycle_key"],
+            "term": item["term"],
+            "exam_no": item["exam_no"],
+            "title_tr": item["title_tr"],
+            "start_date": item["start_date"],
+            "end_date": item["end_date"],
+            "start_label_tr": item["start_label_tr"],
+            "end_label_tr": item["end_label_tr"],
+            "range_label_tr": item["range_label_tr"],
+            "days_remaining": (item["_end"] - today).days + 1 if is_active_flag else 0,
+            "days_until": 0 if is_active_flag else (item["_start"] - today).days,
+        }
+
+    active_pub = _public_period(active_item, True)
+    next_pub = _public_period(next_item, False)
+
+    if active_pub:
+        days_rem = active_pub["days_remaining"]
+        rem_txt = "Bugün son gün!" if days_rem == 1 else f"Bitmesine {days_rem} gün kaldı."
+        student_title = f"📝 {active_pub['title_tr']} Aktif!"
+        student_message = (
+            f"{active_pub['title_tr']} dönemi aktif! "
+            f"{active_pub['range_label_tr']} tarihleri arasında yazılıya hazırlık sınavına katılabilirsin. {rem_txt}"
+        )
+    else:
+        student_title = "⏳ Yazılı Haftası Şu An Aktif Değil"
+        if next_pub:
+            days_u = next_pub["days_until"]
+            student_message = (
+                f"Yazılı Haftası şu an pasif durumda. Bir sonraki dönem: {next_pub['title_tr']} — "
+                f"{_format_tr_date(date.fromisoformat(next_pub['start_date']))} tarihinde başlayacak "
+                f"({days_u} gün kaldı) ve {WRITTEN_EXAM_DURATION_DAYS} gün boyunca aktif kalacak."
+            )
+        else:
+            student_message = "Yazılı Haftası şu an aktif değil."
+
+    return {
+        "is_active": active_pub is not None,
+        "duration_days": WRITTEN_EXAM_DURATION_DAYS,
+        "today": today.isoformat(),
+        "today_label_tr": _format_tr_date(today),
+        "academic_year": f"{acad_start_year}-{acad_start_year + 1}",
+        "active_period": active_pub,
+        "next_period": next_pub,
+        "schedule": schedule,
+        "student_title": student_title,
+        "student_message": student_message,
+        "smtp_configured": is_smtp_configured(),
+    }
+
+
+def send_email_notification(to_email: str, subject: str, body_text: str, body_html: Optional[str] = None):
+    """SMTP yapılandırılmışsa e-posta gönderir; yapılandırılmamışsa güvenli şekilde bilgi döner."""
+    host = os.getenv("SMTP_HOST", "").strip()
+    user = os.getenv("SMTP_USER", "").strip()
+    password = os.getenv("SMTP_PASSWORD", "").strip()
+    if not (host and user and password):
+        return False, "SMTP ayarları (.env) henüz yapılandırılmadı."
+
+    port = int(os.getenv("SMTP_PORT", "587") or "587")
+    from_addr = os.getenv("SMTP_FROM", "").strip() or user
+    use_tls = os.getenv("SMTP_USE_TLS", "true").strip().lower() not in {"0", "false", "no"}
+
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = from_addr
+    msg["To"] = to_email
+    msg.set_content(body_text)
+    if body_html:
+        msg.add_alternative(body_html, subtype="html")
+
+    try:
+        if port == 465:
+            with smtplib.SMTP_SSL(host, port, timeout=12) as server:
+                server.login(user, password)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(host, port, timeout=12) as server:
+                server.ehlo()
+                if use_tls:
+                    server.starttls()
+                    server.ehlo()
+                server.login(user, password)
+                server.send_message(msg)
+        return True, "E-posta başarıyla gönderildi."
+    except Exception as exc:
+        return False, f"SMTP gönderim hatası: {exc}"
+
+
+def _build_written_exam_email(status_info: dict, student_name: str = "") -> tuple:
+    greeting = f"Merhaba {student_name}," if student_name else "Merhaba Sevgili Öğrenci,"
+    subject = f"Neş'eli Matematik • {status_info['student_title']}"
+    schedule_lines = "\n".join(
+        f"  • {item['title_tr']}: {item['range_label_tr']} ({WRITTEN_EXAM_DURATION_DAYS} gün)"
+        for item in status_info["schedule"]
+    )
+    frontend_url = get_frontend_url()
+    body_text = (
+        f"{greeting}\n\n"
+        f"{status_info['student_message']}\n\n"
+        f"Yazılı Haftası Takvimi ({status_info['academic_year']}):\n"
+        f"{schedule_lines}\n\n"
+        f"Sınava ulaşmak için: {frontend_url}/index.html\n\n"
+        f"Başarılar dileriz!\nNeş'eli Matematik"
+    )
+    schedule_html = "".join(
+        f"<li style='margin:6px 0;'><strong>{item['title_tr']}</strong>: {item['range_label_tr']}"
+        + (" <span style='color:#15803D;font-weight:700;'>(AKTİF)</span>" if item["status"] == "active" else "")
+        + "</li>"
+        for item in status_info["schedule"]
+    )
+    body_html = (
+        f"<div style='font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;color:#153A63;'>"
+        f"<div style='background:linear-gradient(135deg,#153A63,#2B6296);color:#fff;padding:18px 22px;border-radius:12px 12px 0 0;'>"
+        f"<h2 style='margin:0;font-size:19px;'>Neş'eli Matematik • Yazılı Haftası</h2>"
+        f"</div>"
+        f"<div style='border:1px solid #D9E4F0;border-top:none;padding:20px 22px;border-radius:0 0 12px 12px;background:#fff;'>"
+        f"<p>{greeting}</p>"
+        f"<p style='font-size:15px;line-height:1.6;'><strong>{status_info['student_message']}</strong></p>"
+        f"<h3 style='font-size:14px;margin:18px 0 8px;'>📅 {status_info['academic_year']} Yazılı Takvimi</h3>"
+        f"<ul style='padding-left:18px;font-size:14px;'>{schedule_html}</ul>"
+        f"<p style='margin-top:20px;'><a href='{frontend_url}/index.html' "
+        f"style='display:inline-block;background:#B31217;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;font-weight:700;'>"
+        f"Neş'eli Matematik'e Git →</a></p>"
+        f"</div></div>"
+    )
+    return subject, body_text, body_html
+
+
+def _dispatch_email_async(to_email: str, student_name: str, period_key: str, status_info: dict, user_id: Optional[int] = None):
+    def _worker():
+        subject, body_text, body_html = _build_written_exam_email(status_info, student_name)
+        sent, detail = send_email_notification(to_email, subject, body_text, body_html)
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with get_db_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO student_notifications
+                    (user_id, email, period_key, title, message, channel, status, is_read, created_at)
+                VALUES (?, ?, ?, ?, ?, 'email', ?, 1, ?)
+                """,
+                (
+                    user_id,
+                    to_email,
+                    period_key,
+                    status_info["student_title"],
+                    f"{status_info['student_message']} ({detail})",
+                    "sent" if sent else "failed",
+                    now_iso,
+                ),
+            )
+            conn.commit()
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
+def ensure_student_period_notification(user: dict, status_info: dict) -> None:
+    """Giriş yapmış öğrenci için mevcut yazılı haftası durum bildirimini oluşturur (tekrarsız)."""
+    if status_info["is_active"] and status_info["active_period"]:
+        p_key = f"active:{status_info['active_period']['cycle_key']}"
+    elif status_info["next_period"]:
+        p_key = f"upcoming:{status_info['next_period']['cycle_key']}"
+    else:
+        return
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    should_send_email = False
+    with get_db_connection() as conn:
+        exists_in_app = conn.execute(
+            """
+            SELECT id FROM student_notifications
+            WHERE user_id = ? AND period_key = ? AND channel = 'in_app'
+            """,
+            (user["id"], p_key),
+        ).fetchone()
+        if not exists_in_app:
+            conn.execute(
+                """
+                INSERT INTO student_notifications
+                    (user_id, email, period_key, title, message, channel, status, is_read, created_at)
+                VALUES (?, ?, ?, ?, ?, 'in_app', 'sent', 0, ?)
+                """,
+                (
+                    user["id"],
+                    user["email"],
+                    p_key,
+                    status_info["student_title"],
+                    status_info["student_message"],
+                    now_iso,
+                ),
+            )
+            conn.commit()
+
+        # Yazılı haftası aktifse ve SMTP yapılandırılmışsa öğrenciye bir kez e-posta da gönder
+        if status_info["is_active"] and is_smtp_configured():
+            exists_email = conn.execute(
+                """
+                SELECT id FROM student_notifications
+                WHERE LOWER(email) = ? AND period_key = ? AND channel = 'email'
+                """,
+                (user["email"].strip().lower(), p_key),
+            ).fetchone()
+            if not exists_email:
+                should_send_email = True
+
+    if should_send_email:
+        _dispatch_email_async(user["email"], user["name"], p_key, status_info, user_id=user["id"])
+
+
+def get_user_notifications(user_id: int) -> List[dict]:
+    with get_db_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, period_key, title, message, channel, status, is_read, created_at
+            FROM student_notifications
+            WHERE user_id = ? AND channel = 'in_app'
+            ORDER BY id DESC
+            LIMIT 20
+            """,
+            (user_id,),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+@app.get("/written-exams/status")
+def written_exams_status(user: Optional[dict] = Depends(get_optional_user)):
+    status_info = get_written_exam_status()
+    notifications = []
+    unread_count = 0
+    if user:
+        ensure_student_period_notification(user, status_info)
+        notifications = get_user_notifications(user["id"])
+        unread_count = sum(1 for n in notifications if not n["is_read"])
+    return {
+        **status_info,
+        "notifications": notifications,
+        "unread_count": unread_count,
+    }
+
+
+@app.get("/written-exams/questions/{level}")
+def get_written_exam_questions(
+    level: str,
+    lang: str = Query(default="tr"),
+    user: Optional[dict] = Depends(get_optional_user),
+):
+    status_info = get_written_exam_status()
+    if not status_info["is_active"] or not status_info["active_period"]:
+        raise HTTPException(status_code=403, detail=status_info["student_message"])
+
+    clean_level = (level or "").strip().lower()
+    if clean_level not in WRITTEN_EXAM_VALID_LEVELS:
+        raise HTTPException(status_code=400, detail="Yazılı haftası için geçerli bir okul sınıfı seçiniz (1–12. sınıf).")
+
+    period = status_info["active_period"]
+    exam_key = f"yazili_{period['cycle_key']}_{clean_level}"
+
+    if user:
+        prev = has_attempted_level(user["id"], exam_key)
+        if prev:
+            raise HTTPException(
+                status_code=403,
+                detail=(
+                    f"{period['title_tr']} sınavına bu sınıf için daha önce girdiniz "
+                    f"(Net: {prev['net_score']}, %{prev['score_pct']})."
+                ),
+            )
+
+    data = load_questions()
+    if clean_level not in data:
+        raise HTTPException(status_code=404, detail="Bu sınıf için soru bulunamadı.")
+
+    easy = data[clean_level].get("kolay", [])
+    medium = data[clean_level].get("orta", [])
+    hard = data[clean_level].get("zor", [])
+
+    total_count = 20
+    easy_count = 8
+    medium_count = 7
+    hard_count = total_count - easy_count - medium_count
+
+    selected_questions = []
+    for q in random.sample(easy, min(len(easy), easy_count)):
+        selected_questions.append({**q, "difficulty": "kolay"})
+    for q in random.sample(medium, min(len(medium), medium_count)):
+        selected_questions.append({**q, "difficulty": "orta"})
+    for q in random.sample(hard, min(len(hard), hard_count)):
+        selected_questions.append({**q, "difficulty": "zor"})
+
+    random.shuffle(selected_questions)
+    rules = get_level_rules(clean_level)
+    return {
+        "period": period,
+        "exam_key": exam_key,
+        "level": clean_level,
+        "questions": translate_question_list(selected_questions, lang, rules=rules),
+    }
+
+
+@app.post("/written-exams/subscribe")
+def subscribe_written_exam_notifications(
+    payload: WrittenExamSubscribeRequest,
+    user: Optional[dict] = Depends(get_optional_user),
+):
+    email = payload.email.strip().lower()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        raise HTTPException(status_code=400, detail="Geçerli bir e-posta adresi giriniz.")
+
+    name = (payload.name or (user["name"] if user else "")).strip()
+    grade = (payload.grade or "").strip()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    status_info = get_written_exam_status()
+
+    with get_db_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO written_exam_subscribers (name, email, grade, subscribed_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(email) DO UPDATE SET
+                name = CASE WHEN excluded.name != '' THEN excluded.name ELSE written_exam_subscribers.name END,
+                grade = CASE WHEN excluded.grade != '' THEN excluded.grade ELSE written_exam_subscribers.grade END,
+                subscribed_at = excluded.subscribed_at
+            """,
+            (name, email, grade, now_iso),
+        )
+        conn.commit()
+
+    p_key = (
+        f"active:{status_info['active_period']['cycle_key']}"
+        if status_info["is_active"] and status_info["active_period"]
+        else f"upcoming:{status_info['next_period']['cycle_key']}" if status_info["next_period"] else "general"
+    )
+
+    email_sent = False
+    smtp_ready = is_smtp_configured()
+    if smtp_ready:
+        subject, body_text, body_html = _build_written_exam_email(status_info, name)
+        email_sent, detail = send_email_notification(email, subject, body_text, body_html)
+        rec_status = "sent" if email_sent else "failed"
+    else:
+        detail = "SMTP ayarları (.env) tanımlandığında e-posta gönderimi otomatik başlayacaktır."
+        rec_status = "queued"
+
+    with get_db_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO student_notifications
+                (user_id, email, period_key, title, message, channel, status, is_read, created_at)
+            VALUES (?, ?, ?, ?, ?, 'email', ?, 1, ?)
+            """,
+            (
+                user["id"] if user else None,
+                email,
+                p_key,
+                status_info["student_title"],
+                status_info["student_message"],
+                rec_status,
+                now_iso,
+            ),
+        )
+        conn.commit()
+
+    return {
+        "status": "ok",
+        "email": email,
+        "email_sent": email_sent,
+        "smtp_configured": smtp_ready,
+        "detail": detail,
+        "student_message": status_info["student_message"],
+    }
+
+
+@app.post("/written-exams/notify-all")
+def notify_all_students_written_exam(x_admin_key: Optional[str] = Header(default=None)):
+    """Kayıtlı tüm öğrenci ve abonelere mevcut yazılı haftası durum e-postasını gönderir."""
+    expected_key = os.getenv("ADMIN_NOTIFY_KEY", "").strip()
+    if expected_key and x_admin_key != expected_key:
+        raise HTTPException(status_code=403, detail="Yetkisiz erişim (X-Admin-Key geçersiz).")
+
+    status_info = get_written_exam_status()
+    p_key = (
+        f"active:{status_info['active_period']['cycle_key']}"
+        if status_info["is_active"] and status_info["active_period"]
+        else f"upcoming:{status_info['next_period']['cycle_key']}" if status_info["next_period"] else "general"
+    )
+
+    recipients: Dict[str, dict] = {}
+    with get_db_connection() as conn:
+        for r in conn.execute("SELECT id, name, email FROM users").fetchall():
+            em = r["email"].strip().lower()
+            recipients[em] = {"user_id": r["id"], "name": r["name"], "email": em}
+        for r in conn.execute("SELECT name, email FROM written_exam_subscribers").fetchall():
+            em = r["email"].strip().lower()
+            if em not in recipients:
+                recipients[em] = {"user_id": None, "name": r["name"] or "", "email": em}
+        already = {
+            row["email"].strip().lower()
+            for row in conn.execute(
+                "SELECT email FROM student_notifications WHERE period_key = ? AND channel = 'email' AND status = 'sent'",
+                (p_key,),
+            ).fetchall()
+            if row["email"]
+        }
+
+    smtp_ready = is_smtp_configured()
+    sent_count = 0
+    failed_count = 0
+    skipped_count = 0
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    for em, info in recipients.items():
+        if em in already:
+            skipped_count += 1
+            continue
+        if not smtp_ready:
+            continue
+        subject, body_text, body_html = _build_written_exam_email(status_info, info["name"])
+        ok, _ = send_email_notification(em, subject, body_text, body_html)
+        if ok:
+            sent_count += 1
+        else:
+            failed_count += 1
+        with get_db_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO student_notifications
+                    (user_id, email, period_key, title, message, channel, status, is_read, created_at)
+                VALUES (?, ?, ?, ?, ?, 'email', ?, 1, ?)
+                """,
+                (
+                    info["user_id"],
+                    em,
+                    p_key,
+                    status_info["student_title"],
+                    status_info["student_message"],
+                    "sent" if ok else "failed",
+                    now_iso,
+                ),
+            )
+            conn.commit()
+
+    return {
+        "status": "ok",
+        "period_key": p_key,
+        "smtp_configured": smtp_ready,
+        "total_recipients": len(recipients),
+        "sent": sent_count,
+        "failed": failed_count,
+        "skipped_already_notified": skipped_count,
+    }
+
+
+@app.get("/notifications/my")
+def my_notifications(user: dict = Depends(require_user)):
+    status_info = get_written_exam_status()
+    ensure_student_period_notification(user, status_info)
+    notifications = get_user_notifications(user["id"])
+    return {
+        "notifications": notifications,
+        "unread_count": sum(1 for n in notifications if not n["is_read"]),
+    }
+
+
+@app.post("/notifications/read-all")
+def mark_all_notifications_read(user: dict = Depends(require_user)):
+    with get_db_connection() as conn:
+        conn.execute(
+            "UPDATE student_notifications SET is_read = 1 WHERE user_id = ? AND channel = 'in_app'",
+            (user["id"],),
+        )
+        conn.commit()
+    return {"status": "ok"}
+
+
 @app.get("/")
 def root():
     return {
@@ -1043,6 +1693,12 @@ def root():
             "/auth/me",
             "/exam-attempts/",
             "/exam-attempts/my",
+            "/written-exams/status",
+            "/written-exams/questions/{level}?lang={tr|en|ku|de|ar|zh}",
+            "/written-exams/subscribe",
+            "/written-exams/notify-all",
+            "/notifications/my",
+            "/notifications/read-all",
             "/get-questions/{level}?lang={tr|en|ku|de|ar|zh}",
             "/translate-questions/",
             "/check-answer/",

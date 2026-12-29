@@ -23,6 +23,11 @@
   - E-posta & şifre ile kayıt/giriş (`PBKDF2-SHA256` hash + oturum belirteci), `📊 Sınav Geçmişim` modalı
   - Sosyal medya giriş butonları (`Google`, `Facebook`, `Apple`): `backend/.env.example` dosyasını `backend/.env` olarak kopyalayıp ilgili `CLIENT_ID` / `CLIENT_SECRET` anahtarlarını girerek aktif edebilirsiniz (`/auth/providers`, `/auth/oauth/{provider}`, `/auth/callback/{provider}`)
   - Her sınava **yalnızca bir kez** girilebilir (`exam_attempts` tablosunda `UNIQUE(user_id, level)` ve backend `HTTP 403`/`409` kilidi)
+- **Yazılı Haftası Modülü ve Öğrenci Bildirimleri:**
+  - Yalnızca **15 Ekim** (1. Dönem 1. Yazılılar), **15 Aralık** (1. Dönem 2. Yazılılar), **15 Mart** (2. Dönem 1. Yazılılar) ve **15 Nisan** (2. Dönem 2. Yazılılar) tarihlerinden itibaren **21 gün** boyunca aktif olur; diğer tarihlerde kilitli görünür ve takvim/geri sayım gösterir
+  - Site içi canlı durum bandı, öğrenci bildirim kutusu (`/notifications/my`) ve `backend/.env` üzerinden **SMTP e-posta bildirimi** altyapısı (`/written-exams/status`, `/written-exams/questions/{level}`, `/written-exams/subscribe`, `/written-exams/notify-all`)
+- **Cihaza Program Gibi Kurulum (PWA):**
+  - Sayfaya girişte üstten açılan kurulum bildirimi (`#pwaInstallBanner`), Web App Manifest (`frontend/manifest.webmanifest`), uygulama ikonları (`frontend/icons/`) ve Service Worker (`frontend/sw.js`) ile PC, telefon ve tablete tek dokunuşla kurulum ve iOS/Android/PC rehberi
 
 ## Kurulum ve Çalıştırma
 

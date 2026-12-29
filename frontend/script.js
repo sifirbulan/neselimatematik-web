@@ -275,6 +275,30 @@ const regName = document.getElementById("regName");
 const regEmail = document.getElementById("regEmail");
 const regPassword = document.getElementById("regPassword");
 
+// Yazılı Haftası DOM elemanları
+const openWrittenExamModalBtn = document.getElementById("openWrittenExamModalBtn");
+const writtenExamUnreadBadge = document.getElementById("writtenExamUnreadBadge");
+const writtenExamBanner = document.getElementById("writtenExamBanner");
+const writtenBannerBadge = document.getElementById("writtenBannerBadge");
+const writtenBannerMessage = document.getElementById("writtenBannerMessage");
+const writtenBannerEnterBtn = document.getElementById("writtenBannerEnterBtn");
+const writtenBannerScheduleBtn = document.getElementById("writtenBannerScheduleBtn");
+const writtenExamBtn = document.getElementById("writtenExamBtn");
+const writtenBtnIcon = document.getElementById("writtenBtnIcon");
+const writtenBtnStatePill = document.getElementById("writtenBtnStatePill");
+const writtenBtnSubtitle = document.getElementById("writtenBtnSubtitle");
+const writtenBtnArrow = document.getElementById("writtenBtnArrow");
+const writtenExamModalEl = document.getElementById("writtenExamModal");
+const writtenModalStatusCard = document.getElementById("writtenModalStatusCard");
+const writtenScheduleList = document.getElementById("writtenScheduleList");
+const writtenInboxSection = document.getElementById("writtenInboxSection");
+const writtenInboxList = document.getElementById("writtenInboxList");
+const writtenExamSubscribeForm = document.getElementById("writtenExamSubscribeForm");
+const writtenSubEmail = document.getElementById("writtenSubEmail");
+const writtenSubGrade = document.getElementById("writtenSubGrade");
+const writtenSubSubmitBtn = document.getElementById("writtenSubSubmitBtn");
+const writtenSubFeedback = document.getElementById("writtenSubFeedback");
+
 if (classSelection && testSection && resultSection) {
   let questions = [];
   let currentQuestionIndex = 0;
@@ -513,7 +537,8 @@ if (classSelection && testSection && resultSection) {
       if (userGreeting) userGreeting.textContent = "";
     }
     if (activeCategory && subDaisyContainer && !subDaisyContainer.classList.contains("hidden")) {
-      renderSubDaisy(activeCategory);
+      if (activeCategory === "yazili") renderWrittenExamGrades();
+      else renderSubDaisy(activeCategory);
     }
   }
 
@@ -542,7 +567,8 @@ if (classSelection && testSection && resultSection) {
         }
         if (postExamAuthBanner) postExamAuthBanner.classList.add("d-none");
         if (activeCategory && subDaisyContainer && !subDaisyContainer.classList.contains("hidden")) {
-          renderSubDaisy(activeCategory);
+          if (activeCategory === "yazili") renderWrittenExamGrades();
+          else renderSubDaisy(activeCategory);
         }
       })
       .catch(() => {});
@@ -557,8 +583,10 @@ if (classSelection && testSection && resultSection) {
     userAttempts = Array.isArray(data.attempts) ? data.attempts : [];
     completedLevels = new Set(Array.isArray(data.completed_levels) ? data.completed_levels : userAttempts.map((a) => a.level));
     if (postExamAuthBanner && currentUser) postExamAuthBanner.classList.add("d-none");
+    if (writtenSubEmail && currentUser && !writtenSubEmail.value) writtenSubEmail.value = currentUser.email;
     updateAuthUI();
     flushPendingAttempt();
+    refreshWrittenExamStatus();
   }
 
   function clearAuthSession() {
@@ -568,6 +596,7 @@ if (classSelection && testSection && resultSection) {
     completedLevels = new Set();
     localStorage.removeItem(AUTH_TOKEN_KEY);
     updateAuthUI();
+    refreshWrittenExamStatus();
   }
 
   async function restoreSessionAndProviders() {
@@ -611,6 +640,17 @@ if (classSelection && testSection && resultSection) {
     }
   }
 
+  function formatAttemptLevelLabel(rawLevel) {
+    const str = String(rawLevel || "");
+    const m = str.match(/^yazili_(\d{4})_(d[12]y[12])_([a-z]+_\d+)$/i);
+    if (m) {
+      const periodName = window.t(`writtenExamPeriod_${m[2].toLowerCase()}`);
+      const gradeDisp = m[3].replace("_", " ").toUpperCase();
+      return `📝 ${periodName} • ${gradeDisp}`;
+    }
+    return str.toUpperCase();
+  }
+
   function renderHistoryModal() {
     if (!historyModalBody) return;
     if (!userAttempts.length) {
@@ -622,7 +662,7 @@ if (classSelection && testSection && resultSection) {
         const dt = a.completed_at ? new Date(a.completed_at).toLocaleString("tr-TR") : "-";
         return `
           <tr>
-            <td class="fw-bold">${escapeHtml(a.level.toUpperCase())}</td>
+            <td class="fw-bold">${escapeHtml(formatAttemptLevelLabel(a.level))}</td>
             <td>${a.correct_count} / ${a.wrong_count} / ${a.blank_count}</td>
             <td class="fw-bold">${escapeHtml(formatNet(Number(a.net_score)))}</td>
             <td>%${a.score_pct}</td>
@@ -744,6 +784,629 @@ if (classSelection && testSection && resultSection) {
   });
 
   restoreSessionAndProviders();
+
+  // === YAZILI HAFTASI TAKVİMİ, DURUM BİLDİRİMİ & E-POSTA ABONELİĞİ ===
+  const WRITTEN_DURATION_DAYS = 21;
+  const WRITTEN_PERIODS = [
+    { id: "d1y1", term: 1, exam_no: 1, month: 10, day: 15, title_tr: "1. Dönem 1. Yazılılar" },
+    { id: "d1y2", term: 1, exam_no: 2, month: 12, day: 15, title_tr: "1. Dönem 2. Yazılılar" },
+    { id: "d2y1", term: 2, exam_no: 1, month: 3, day: 15, title_tr: "2. Dönem 1. Yazılılar" },
+    { id: "d2y2", term: 2, exam_no: 2, month: 4, day: 15, title_tr: "2. Dönem 2. Yazılılar" },
+  ];
+  const TR_MONTHS = ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+  let writtenExamStatus = null;
+  let writtenExamModal = null;
+  let writtenBannerSeen = false;
+
+  function toUtcDayNum(y, m, d) {
+    return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  }
+
+  function utcDateFromDayNum(dayNum) {
+    const dt = new Date(dayNum * 86400000);
+    return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate() };
+  }
+
+  function isoFromYmd(y, m, d) {
+    return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  }
+
+  function trShortDate(y, m, d) {
+    return `${d} ${TR_MONTHS[m]}`;
+  }
+
+  function computeClientWrittenExamStatus() {
+    // Türkiye saati (UTC+3) baz alınır
+    const trNow = new Date(Date.now() + 3 * 3600 * 1000);
+    const ty = trNow.getUTCFullYear();
+    const tm = trNow.getUTCMonth() + 1;
+    const td = trNow.getUTCDate();
+    const todayNum = toUtcDayNum(ty, tm, td);
+
+    const buildWin = (p, year) => {
+      const sNum = toUtcDayNum(year, p.month, p.day);
+      const eNum = sNum + WRITTEN_DURATION_DAYS - 1;
+      const eObj = utcDateFromDayNum(eNum);
+      return {
+        id: p.id,
+        cycle_key: `${year}_${p.id}`,
+        term: p.term,
+        exam_no: p.exam_no,
+        title_tr: p.title_tr,
+        start_date: isoFromYmd(year, p.month, p.day),
+        end_date: isoFromYmd(eObj.y, eObj.m, eObj.d),
+        start_label_tr: trShortDate(year, p.month, p.day),
+        end_label_tr: trShortDate(eObj.y, eObj.m, eObj.d),
+        range_label_tr: `${trShortDate(year, p.month, p.day)} – ${trShortDate(eObj.y, eObj.m, eObj.d)}`,
+        _s: sNum,
+        _e: eNum,
+      };
+    };
+
+    const candidates = [];
+    for (const y of [ty - 1, ty, ty + 1]) {
+      for (const p of WRITTEN_PERIODS) candidates.push(buildWin(p, y));
+    }
+    candidates.sort((a, b) => a._s - b._s);
+
+    const activeWin = candidates.find((w) => todayNum >= w._s && todayNum <= w._e) || null;
+    const nextWin = candidates.find((w) => w._s > todayNum) || null;
+
+    const mayEnd = toUtcDayNum(ty, 4, 15) + WRITTEN_DURATION_DAYS - 1;
+    const acadStart = todayNum > mayEnd ? ty : ty - 1;
+
+    const schedule = WRITTEN_PERIODS.map((p) => {
+      const py = p.term === 1 ? acadStart : acadStart + 1;
+      const w = buildWin(p, py);
+      let status = "past";
+      let days_remaining = 0;
+      let days_until = 0;
+      if (todayNum >= w._s && todayNum <= w._e) {
+        status = "active";
+        days_remaining = w._e - todayNum + 1;
+      } else if (todayNum < w._s) {
+        status = "upcoming";
+        days_until = w._s - todayNum;
+      }
+      return { ...w, status, days_remaining, days_until };
+    });
+
+    const active_period = activeWin ? { ...activeWin, days_remaining: activeWin._e - todayNum + 1, days_until: 0 } : null;
+    const next_period = nextWin ? { ...nextWin, days_remaining: 0, days_until: nextWin._s - todayNum } : null;
+
+    let student_title = "⏳ Yazılı Haftası Şu An Aktif Değil";
+    let student_message = "Yazılı Haftası şu an aktif değil.";
+    if (active_period) {
+      const rem = active_period.days_remaining;
+      const remTxt = rem === 1 ? "Bugün son gün!" : `Bitmesine ${rem} gün kaldı.`;
+      student_title = `📝 ${active_period.title_tr} Aktif!`;
+      student_message = `${active_period.title_tr} dönemi aktif! ${active_period.range_label_tr} tarihleri arasında yazılıya hazırlık sınavına katılabilirsin. ${remTxt}`;
+    } else if (next_period) {
+      student_message = `Yazılı Haftası şu an pasif durumda. Bir sonraki dönem: ${next_period.title_tr} — ${next_period.start_label_tr} tarihinde başlayacak (${next_period.days_until} gün kaldı) ve ${WRITTEN_DURATION_DAYS} gün boyunca aktif kalacak.`;
+    }
+
+    return {
+      is_active: Boolean(active_period),
+      duration_days: WRITTEN_DURATION_DAYS,
+      today: isoFromYmd(ty, tm, td),
+      academic_year: `${acadStart}-${acadStart + 1}`,
+      active_period,
+      next_period,
+      schedule,
+      student_title,
+      student_message,
+      smtp_configured: false,
+      notifications: [],
+      unread_count: 0,
+    };
+  }
+
+  function localizedPeriodName(period) {
+    if (!period) return "";
+    const key = `writtenExamPeriod_${period.id}`;
+    const trVal = window.t ? window.t(key) : "";
+    return trVal && trVal !== key ? trVal : period.title_tr;
+  }
+
+  function formatWrittenDateRange(period) {
+    const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
+    if (lang === "tr" && period.range_label_tr) return period.range_label_tr;
+    try {
+      const locale = lang === "ku" ? "tr-TR" : lang === "zh" ? "zh-CN" : lang;
+      const opts = { day: "numeric", month: "short" };
+      const s = new Date(`${period.start_date}T12:00:00Z`).toLocaleDateString(locale, opts);
+      const e = new Date(`${period.end_date}T12:00:00Z`).toLocaleDateString(locale, opts);
+      return `${s} – ${e}`;
+    } catch {
+      return period.range_label_tr || `${period.start_date} – ${period.end_date}`;
+    }
+  }
+
+  function buildLocalizedStatusMessage(st) {
+    const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
+    if (lang === "tr" && st.student_message) return st.student_message;
+    if (st.is_active && st.active_period) {
+      const pName = localizedPeriodName(st.active_period);
+      const range = formatWrittenDateRange(st.active_period);
+      const rem = st.active_period.days_remaining;
+      const remStr = rem <= 1 ? window.t("writtenExamLastDay") : `${rem} ${window.t("writtenExamDaysLeftSuffix")}`;
+      return `📝 ${pName} (${range}) • ${remStr}`;
+    }
+    if (st.next_period) {
+      const pName = localizedPeriodName(st.next_period);
+      const range = formatWrittenDateRange(st.next_period);
+      return `⏳ ${pName} (${range}) • ${st.next_period.days_until} ${window.t("writtenExamDaysLeftSuffix")}`;
+    }
+    return window.t("writtenExamLockedToast");
+  }
+
+  function renderWrittenExamUI() {
+    const st = writtenExamStatus || computeClientWrittenExamStatus();
+    writtenExamStatus = st;
+    const isActive = Boolean(st.is_active && st.active_period);
+
+    // 1. Üst Durum Bildirimi Bandı
+    if (writtenExamBanner) {
+      writtenExamBanner.classList.toggle("is-active", isActive);
+      writtenExamBanner.classList.toggle("is-locked", !isActive);
+    }
+    if (writtenBannerBadge) {
+      writtenBannerBadge.textContent = isActive
+        ? `● ${window.t("writtenExamActiveBadge")}`
+        : `🔒 ${window.t("writtenExamLockedBadge")}`;
+    }
+    if (writtenBannerMessage) {
+      writtenBannerMessage.textContent = buildLocalizedStatusMessage(st);
+    }
+    if (writtenBannerEnterBtn) {
+      writtenBannerEnterBtn.classList.toggle("d-none", !isActive);
+    }
+
+    // 2. Ana Sayfadaki Yazılı Haftası Ek Butonu
+    if (writtenExamBtn) {
+      writtenExamBtn.classList.toggle("is-active", isActive);
+      writtenExamBtn.classList.toggle("is-locked", !isActive);
+      writtenExamBtn.setAttribute("aria-disabled", String(!isActive));
+    }
+    if (writtenBtnIcon) {
+      writtenBtnIcon.textContent = isActive ? "📝" : "🔒";
+    }
+    if (writtenBtnStatePill) {
+      writtenBtnStatePill.textContent = isActive
+        ? window.t("writtenExamActiveBadge")
+        : window.t("writtenExamLockedBadge");
+    }
+    if (writtenBtnArrow) {
+      writtenBtnArrow.textContent = isActive ? "→" : "📅";
+    }
+    if (writtenBtnSubtitle) {
+      if (isActive && st.active_period) {
+        const pName = localizedPeriodName(st.active_period);
+        const range = formatWrittenDateRange(st.active_period);
+        const rem = st.active_period.days_remaining;
+        const remTxt = rem <= 1 ? window.t("writtenExamLastDay") : `${rem} ${window.t("writtenExamDaysLeftSuffix")}`;
+        writtenBtnSubtitle.textContent = `${pName} • ${range} (${remTxt})`;
+      } else if (st.next_period) {
+        const pName = localizedPeriodName(st.next_period);
+        const range = formatWrittenDateRange(st.next_period);
+        writtenBtnSubtitle.textContent = `${pName} • ${range} (${st.next_period.days_until} ${window.t("writtenExamDaysLeftSuffix")})`;
+      } else {
+        writtenBtnSubtitle.textContent = window.t("writtenExamLockedToast");
+      }
+    }
+
+    // 3. Okunmamış Bildirim Noktası
+    if (writtenExamUnreadBadge) {
+      const hasUnread = (st.unread_count && st.unread_count > 0) || (isActive && !writtenBannerSeen);
+      writtenExamUnreadBadge.classList.toggle("d-none", !hasUnread);
+      if (st.unread_count > 0) {
+        writtenExamUnreadBadge.textContent = String(st.unread_count);
+      } else {
+        writtenExamUnreadBadge.textContent = "";
+      }
+    }
+  }
+
+  function renderWrittenExamModal() {
+    const st = writtenExamStatus || computeClientWrittenExamStatus();
+    const isActive = Boolean(st.is_active && st.active_period);
+
+    if (writtenModalStatusCard) {
+      writtenModalStatusCard.className = `written-modal-status-card mb-3 ${isActive ? "is-active" : "is-locked"}`;
+      const heading = isActive
+        ? `📝 ${localizedPeriodName(st.active_period)} — ${window.t("writtenExamActiveBadge")}`
+        : `🔒 ${window.t("writtenExamBtnTitle")} — ${window.t("writtenExamLockedBadge")}`;
+      writtenModalStatusCard.innerHTML = `
+        <div class="fw-bold fs-6 mb-1">${escapeHtml(heading)}</div>
+        <div class="small">${escapeHtml(buildLocalizedStatusMessage(st))}</div>
+        ${
+          isActive
+            ? `<div class="mt-2"><button type="button" id="writtenModalGoBtn" class="btn btn-sm btn-light fw-bold rounded-pill px-3">${escapeHtml(window.t("writtenExamBannerActionOpen"))}</button></div>`
+            : ""
+        }
+      `;
+      const goBtn = document.getElementById("writtenModalGoBtn");
+      if (goBtn) {
+        goBtn.addEventListener("click", () => {
+          if (writtenExamModal) writtenExamModal.hide();
+          openWrittenExamGradesPanel();
+        });
+      }
+    }
+
+    if (writtenScheduleList && Array.isArray(st.schedule)) {
+      writtenScheduleList.innerHTML = st.schedule
+        .map((item) => {
+          const pillLabel =
+            item.status === "active"
+              ? window.t("writtenExamStatusActive")
+              : item.status === "upcoming"
+              ? window.t("writtenExamStatusUpcoming")
+              : window.t("writtenExamStatusPast");
+          let metaTxt = "";
+          if (item.status === "active") {
+            metaTxt = item.days_remaining <= 1 ? window.t("writtenExamLastDay") : `${item.days_remaining} ${window.t("writtenExamDaysLeftSuffix")}`;
+          } else if (item.status === "upcoming") {
+            metaTxt = `${item.days_until} ${window.t("writtenExamDaysLeftSuffix")}`;
+          }
+          return `
+            <div class="written-schedule-item status-${escapeHtml(item.status)}">
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                <strong class="written-sched-title">${escapeHtml(localizedPeriodName(item))}</strong>
+                <span class="written-sched-pill pill-${escapeHtml(item.status)}">${escapeHtml(pillLabel)}</span>
+              </div>
+              <div class="written-sched-dates">📅 ${escapeHtml(formatWrittenDateRange(item))}</div>
+              ${metaTxt ? `<div class="written-sched-meta">${escapeHtml(metaTxt)}</div>` : ""}
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    if (writtenInboxSection && writtenInboxList) {
+      if (currentUser) {
+        writtenInboxSection.classList.remove("d-none");
+        const list = Array.isArray(st.notifications) ? st.notifications : [];
+        if (!list.length) {
+          writtenInboxList.innerHTML = `<p class="small text-muted mb-0">${escapeHtml(window.t("writtenExamInboxEmpty"))}</p>`;
+        } else {
+          writtenInboxList.innerHTML = list
+            .map((n) => {
+              const dt = n.created_at ? new Date(n.created_at).toLocaleString("tr-TR") : "";
+              return `
+                <div class="written-inbox-item${n.is_read ? "" : " is-unread"}">
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <strong class="small">${escapeHtml(n.title)}</strong>
+                    <span class="text-muted" style="font-size:0.72rem;white-space:nowrap;">${escapeHtml(dt)}</span>
+                  </div>
+                  <div class="small text-secondary mt-1">${escapeHtml(n.message)}</div>
+                </div>
+              `;
+            })
+            .join("");
+        }
+      } else {
+        writtenInboxSection.classList.add("d-none");
+      }
+    }
+
+    if (writtenSubEmail && currentUser && !writtenSubEmail.value) {
+      writtenSubEmail.value = currentUser.email;
+    }
+  }
+
+  function openWrittenExamStatusModal() {
+    writtenBannerSeen = true;
+    renderWrittenExamModal();
+    if (writtenExamModalEl && typeof bootstrap !== "undefined") {
+      if (!writtenExamModal) writtenExamModal = new bootstrap.Modal(writtenExamModalEl);
+      writtenExamModal.show();
+    }
+    if (currentUser && authToken && writtenExamStatus && writtenExamStatus.unread_count > 0) {
+      writtenExamStatus.unread_count = 0;
+      if (Array.isArray(writtenExamStatus.notifications)) {
+        writtenExamStatus.notifications = writtenExamStatus.notifications.map((n) => ({ ...n, is_read: 1 }));
+      }
+      renderWrittenExamUI();
+      fetch(`${API_BASE_URL}/notifications/read-all`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+      }).catch(() => {});
+    } else {
+      renderWrittenExamUI();
+    }
+  }
+
+  async function refreshWrittenExamStatus() {
+    if (!writtenExamStatus) {
+      writtenExamStatus = computeClientWrittenExamStatus();
+      renderWrittenExamUI();
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/written-exams/status`, { headers: getAuthHeaders() });
+      if (res.ok) {
+        writtenExamStatus = await res.json();
+        renderWrittenExamUI();
+        if (activeCategory === "yazili" && subDaisyContainer && !subDaisyContainer.classList.contains("hidden")) {
+          if (writtenExamStatus.is_active) renderWrittenExamGrades();
+          else subDaisyContainer.classList.add("hidden");
+        }
+      }
+    } catch {
+      // Backend kapalıysa istemci tarafı takvimi ile devam et
+      writtenExamStatus = computeClientWrittenExamStatus();
+      renderWrittenExamUI();
+    }
+  }
+
+  function renderWrittenExamGrades() {
+    const st = writtenExamStatus || computeClientWrittenExamStatus();
+    if (!st.is_active || !st.active_period || !subDaisyContainer || !subDaisyGrid || !subDaisyTitle) {
+      openWrittenExamStatusModal();
+      return;
+    }
+
+    activeCategory = "yazili";
+    document.querySelectorAll(".daisy-cat").forEach((btn) => {
+      btn.classList.remove("active");
+      btn.setAttribute("aria-expanded", "false");
+    });
+    if (writtenExamBtn) {
+      writtenExamBtn.classList.add("active");
+      writtenExamBtn.setAttribute("aria-expanded", "true");
+    }
+
+    const period = st.active_period;
+    const pName = localizedPeriodName(period);
+    const range = formatWrittenDateRange(period);
+    subDaisyTitle.textContent = `📝 ${pName} (${range})`;
+
+    const hintEl = subDaisyContainer.querySelector(".sub-daisy-hint");
+    if (hintEl) hintEl.textContent = window.t("writtenExamSubHint");
+
+    const groups = [
+      {
+        title: `🌱 ${window.t("catPrimary")}`,
+        themeClass: "daisy-primary",
+        items: [
+          { value: "ilkokul_1", label: `${window.t("gradePrimaryPrefix")} 1`, emoji: "1️⃣" },
+          { value: "ilkokul_2", label: `${window.t("gradePrimaryPrefix")} 2`, emoji: "2️⃣" },
+          { value: "ilkokul_3", label: `${window.t("gradePrimaryPrefix")} 3`, emoji: "3️⃣" },
+          { value: "ilkokul_4", label: `${window.t("gradePrimaryPrefix")} 4`, emoji: "4️⃣" },
+        ],
+      },
+      {
+        title: `📘 ${window.t("catMiddle")}`,
+        themeClass: "daisy-middle",
+        items: [
+          { value: "ortaokul_5", label: `${window.t("gradeMiddlePrefix")} 5`, emoji: "5️⃣" },
+          { value: "ortaokul_6", label: `${window.t("gradeMiddlePrefix")} 6`, emoji: "6️⃣" },
+          { value: "ortaokul_7", label: `${window.t("gradeMiddlePrefix")} 7`, emoji: "7️⃣" },
+          { value: "ortaokul_8", label: `${window.t("gradeMiddlePrefix")} 8`, emoji: "8️⃣" },
+        ],
+      },
+      {
+        title: `⚡ ${window.t("catHigh")}`,
+        themeClass: "daisy-high",
+        items: [
+          { value: "lise_9", label: `${window.t("gradeHighPrefix")} 9`, emoji: "9️⃣" },
+          { value: "lise_10", label: `${window.t("gradeHighPrefix")} 10`, emoji: "🔟" },
+          { value: "lise_11", label: `${window.t("gradeHighPrefix")} 11`, emoji: "📐" },
+          { value: "lise_12", label: `${window.t("gradeHighPrefix")} 12`, emoji: "🎓" },
+        ],
+      },
+    ];
+
+    subDaisyGrid.innerHTML = "";
+    const wrap = document.createElement("div");
+    wrap.className = "written-grade-groups w-100";
+
+    groups.forEach((grp) => {
+      const section = document.createElement("div");
+      section.className = "written-grade-group";
+      const heading = document.createElement("div");
+      heading.className = "written-grade-group-title";
+      heading.textContent = grp.title;
+      section.appendChild(heading);
+
+      const row = document.createElement("div");
+      row.className = "sub-daisy-grid";
+
+      grp.items.forEach((item, idx) => {
+        const examKey = `yazili_${period.cycle_key}_${item.value}`;
+        const isDone = currentUser && completedLevels.has(examKey);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `daisy-btn daisy-sub ${grp.themeClass}${isDone ? " is-completed" : ""}`;
+        btn.style.animationDelay = `${idx * 0.06}s`;
+        btn.innerHTML = `
+          <span class="daisy-flower" aria-hidden="true"></span>
+          <span class="daisy-core">
+            <span class="daisy-emoji">${isDone ? "🔒" : item.emoji}</span>
+            <span class="daisy-label">${escapeHtml(item.label)}</span>
+          </span>
+          ${isDone ? `<span class="hex-lock-badge">${escapeHtml(window.t("authCompletedBadge"))}</span>` : ""}
+        `;
+        btn.addEventListener("click", async () => {
+          if (currentUser && completedLevels.has(examKey)) {
+            const prev = userAttempts.find((a) => a.level === examKey);
+            const extra = prev ? ` (Net: ${formatNet(Number(prev.net_score))}, %${prev.score_pct})` : "";
+            alert(`${window.t("authAlreadyTaken")}${extra}`);
+            return;
+          }
+          playDaisyChime(idx);
+          await startWrittenExamTest(item.value, item.label, btn);
+        });
+        row.appendChild(btn);
+      });
+
+      section.appendChild(row);
+      wrap.appendChild(section);
+    });
+
+    subDaisyGrid.appendChild(wrap);
+    subDaisyContainer.classList.remove("hidden");
+    subDaisyContainer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function openWrittenExamGradesPanel() {
+    finishIntroImmediately();
+    testSection.classList.add("hidden");
+    resultSection.classList.add("hidden");
+    classSelection.classList.remove("hidden");
+    renderWrittenExamGrades();
+  }
+
+  async function startWrittenExamTest(gradeLevel, gradeLabel, triggerBtn = null) {
+    const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
+    const labelSpan = triggerBtn ? triggerBtn.querySelector(".daisy-label") : null;
+    const origBtnText = labelSpan ? labelSpan.textContent : "";
+
+    if (triggerBtn) triggerBtn.disabled = true;
+    if (labelSpan && lang !== "tr") labelSpan.textContent = "⏳";
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/written-exams/questions/${encodeURIComponent(gradeLevel)}?lang=${encodeURIComponent(lang)}`,
+        { headers: getAuthHeaders() }
+      );
+      if (response.status === 403) {
+        const errData = await response.json().catch(() => ({}));
+        alert(errData.detail || window.t("writtenExamLockedToast"));
+        await refreshWrittenExamStatus();
+        return;
+      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json();
+      const data = Array.isArray(payload.questions) ? payload.questions : [];
+      if (!data.length) {
+        alert(window.t("alertNoQuestions"));
+        return;
+      }
+
+      const periodName = localizedPeriodName(payload.period || (writtenExamStatus && writtenExamStatus.active_period));
+      selectedLevel = payload.exam_key || gradeLevel;
+      selectedLevelLabel = `📝 ${periodName} • ${gradeLabel}`;
+
+      questions = data.map((q) => {
+        const opts = Array.isArray(q.options) ? q.options.map(String) : [];
+        const optsTr = Array.isArray(q.options_tr) ? q.options_tr.map(String) : opts;
+        const aKey = q.answer_key || (optsTr.indexOf(String(q.answer_tr || q.answer)) >= 0 ? LETTERS[optsTr.indexOf(String(q.answer_tr || q.answer))] : "A");
+        return {
+          question: q.question,
+          answer: String(q.answer),
+          options: opts,
+          answer_key: aKey,
+          question_tr: q.question_tr || q.question,
+          answer_tr: String(q.answer_tr || q.answer),
+          options_tr: optsTr,
+          option_count: q.option_count || opts.length,
+          penalty_divisor: typeof q.penalty_divisor === "number" ? q.penalty_divisor : (gradeLevel.startsWith("ilkokul_") ? 0 : gradeLevel.startsWith("ortaokul_") ? 3 : 4),
+          difficulty: q.difficulty || "orta",
+        };
+      });
+
+      penaltyDivisor = questions[0].penalty_divisor;
+      currentQuestionIndex = 0;
+      correctAnswers = 0;
+      wrongAnswers = 0;
+      blankAnswers = 0;
+      userAnswers = [];
+      testStartTime = Date.now();
+      elapsedSeconds = 0;
+      isTransitioning = false;
+
+      if (activeLevelBadge) activeLevelBadge.textContent = selectedLevelLabel;
+      if (penaltyRuleBadge) penaltyRuleBadge.textContent = penaltyRuleText(penaltyDivisor);
+
+      classSelection.classList.add("hidden");
+      resultSection.classList.add("hidden");
+      testSection.classList.remove("hidden");
+      showQuestion();
+    } catch (error) {
+      console.error("Yazılı soruları yüklenemedi:", error);
+      alert(window.t("alertServerError"));
+    } finally {
+      if (triggerBtn) triggerBtn.disabled = false;
+      if (labelSpan && origBtnText) labelSpan.textContent = origBtnText;
+    }
+  }
+
+  if (writtenExamBtn) {
+    writtenExamBtn.addEventListener("click", () => {
+      unlockAudio();
+      const st = writtenExamStatus || computeClientWrittenExamStatus();
+      if (st.is_active && st.active_period) {
+        playDaisyChime(2);
+        renderWrittenExamGrades();
+      } else {
+        openWrittenExamStatusModal();
+      }
+    });
+  }
+
+  if (writtenBannerEnterBtn) {
+    writtenBannerEnterBtn.addEventListener("click", () => {
+      unlockAudio();
+      openWrittenExamGradesPanel();
+    });
+  }
+
+  if (writtenBannerScheduleBtn) {
+    writtenBannerScheduleBtn.addEventListener("click", openWrittenExamStatusModal);
+  }
+
+  if (openWrittenExamModalBtn) {
+    openWrittenExamModalBtn.addEventListener("click", openWrittenExamStatusModal);
+  }
+
+  if (writtenExamSubscribeForm) {
+    writtenExamSubscribeForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!writtenSubEmail) return;
+      const email = writtenSubEmail.value.trim();
+      const grade = writtenSubGrade ? writtenSubGrade.value : "";
+      if (!email) return;
+
+      if (writtenSubSubmitBtn) writtenSubSubmitBtn.disabled = true;
+      if (writtenSubFeedback) writtenSubFeedback.classList.add("d-none");
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/written-exams/subscribe`, {
+          method: "POST",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({
+            email,
+            name: currentUser ? currentUser.name : "",
+            grade,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (writtenSubFeedback) {
+            writtenSubFeedback.className = "alert alert-danger py-2 px-3 small mt-3 mb-0";
+            writtenSubFeedback.textContent = data.detail || "Kayıt oluşturulamadı.";
+          }
+          return;
+        }
+        if (writtenSubFeedback) {
+          writtenSubFeedback.className = "alert alert-success py-2 px-3 small mt-3 mb-0";
+          writtenSubFeedback.textContent = data.email_sent
+            ? window.t("writtenExamSubscribedSent")
+            : window.t("writtenExamSubscribedQueued");
+        }
+      } catch {
+        if (writtenSubFeedback) {
+          writtenSubFeedback.className = "alert alert-danger py-2 px-3 small mt-3 mb-0";
+          writtenSubFeedback.textContent = window.t("alertServerError");
+        }
+      } finally {
+        if (writtenSubSubmitBtn) writtenSubSubmitBtn.disabled = false;
+      }
+    });
+  }
+
+  refreshWrittenExamStatus();
 
   function getCategoryData(category) {
     const map = {
@@ -881,6 +1544,12 @@ if (classSelection && testSection && resultSection) {
       btn.classList.toggle("active", isMatch);
       btn.setAttribute("aria-expanded", String(isMatch));
     });
+    if (writtenExamBtn) {
+      writtenExamBtn.classList.remove("active");
+      writtenExamBtn.setAttribute("aria-expanded", "false");
+    }
+    const hintEl = subDaisyContainer.querySelector(".sub-daisy-hint");
+    if (hintEl) hintEl.textContent = window.t("subDaisyHint");
 
     subDaisyTitle.textContent = `${info.emoji} ${window.t(info.titleKey)}`;
     subDaisyGrid.innerHTML = "";
@@ -946,7 +1615,8 @@ if (classSelection && testSection && resultSection) {
       resultSection.classList.add("hidden");
       classSelection.classList.remove("hidden");
       classSelection.classList.add("intro-done");
-      if (activeCategory) renderSubDaisy(activeCategory);
+      if (activeCategory === "yazili") renderWrittenExamGrades();
+      else if (activeCategory) renderSubDaisy(activeCategory);
     });
   }
 
@@ -1735,8 +2405,14 @@ if (classSelection && testSection && resultSection) {
   window.addEventListener("languagechange-app", async (e) => {
     const newLang = (e.detail && e.detail.lang) || "tr";
 
+    renderWrittenExamUI();
+    if (writtenExamModalEl && writtenExamModalEl.classList.contains("show")) {
+      renderWrittenExamModal();
+    }
+
     if (activeCategory && subDaisyContainer && !subDaisyContainer.classList.contains("hidden")) {
-      renderSubDaisy(activeCategory);
+      if (activeCategory === "yazili") renderWrittenExamGrades();
+      else renderSubDaisy(activeCategory);
     }
 
     const inTest = !testSection.classList.contains("hidden") && questions.length > 0;
@@ -1858,3 +2534,174 @@ if (classSelection && testSection && resultSection) {
     });
   }
 }
+
+// === PWA: CİHAZA PROGRAM GİBİ İNDİRME (PC / TELEFON / TABLET) ===
+(function initPwaInstall() {
+  const DISMISS_KEY = "nes_pwa_dismissed_until";
+  const DISMISS_MS = 3 * 24 * 60 * 60 * 1000; // 3 gün
+
+  const banner = document.getElementById("pwaInstallBanner");
+  const installBtn = document.getElementById("pwaInstallBtn");
+  const dismissBtn = document.getElementById("pwaDismissBtn");
+  const navInstallBtn = document.getElementById("pwaNavInstallBtn");
+  const guideModalEl = document.getElementById("pwaGuideModal");
+  const directInstallBox = document.getElementById("pwaDirectInstallBox");
+  const modalDirectBtn = document.getElementById("pwaModalDirectBtn");
+
+  if (!banner && !navInstallBtn) return;
+
+  // Service Worker kaydı (HTTPS veya localhost / 127.0.0.1 üzerinde)
+  if (
+    "serviceWorker" in navigator &&
+    (window.location.protocol === "https:" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1")
+  ) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  let deferredPrompt = null;
+  let guideModal = null;
+
+  function isStandaloneApp() {
+    return (
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true ||
+      (document.referrer && document.referrer.startsWith("android-app://"))
+    );
+  }
+
+  function detectDeviceType() {
+    const ua = navigator.userAgent || "";
+    const isIpadDesktopMode = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+    if (/iPhone|iPad|iPod/i.test(ua) || isIpadDesktopMode) return "ios";
+    if (/Android/i.test(ua)) return "android";
+    return "pc";
+  }
+
+  function highlightCurrentDeviceCard() {
+    const device = detectDeviceType();
+    const map = {
+      pc: document.getElementById("pwaCardPc"),
+      android: document.getElementById("pwaCardAndroid"),
+      ios: document.getElementById("pwaCardIos"),
+    };
+    const container = guideModalEl ? guideModalEl.querySelector(".pwa-device-cards") : null;
+    Object.entries(map).forEach(([key, card]) => {
+      if (!card) return;
+      const isMatch = key === device;
+      card.classList.toggle("is-current-device", isMatch);
+      if (isMatch && container && container.firstChild !== card) {
+        container.prepend(card);
+      }
+    });
+  }
+
+  function isDismissedRecently() {
+    try {
+      const until = Number(localStorage.getItem(DISMISS_KEY) || "0");
+      return until > Date.now();
+    } catch {
+      return false;
+    }
+  }
+
+  function showInstalledToast() {
+    const toast = document.createElement("div");
+    toast.className = "pwa-installed-toast";
+    toast.textContent = window.t ? window.t("pwaInstalledMsg") : "🎉 Neş'eli Matematik cihazına uygulama olarak kuruldu!";
+    document.body.appendChild(toast);
+    setTimeout(() => toast.classList.add("is-visible"), 30);
+    setTimeout(() => {
+      toast.classList.remove("is-visible");
+      setTimeout(() => toast.remove(), 350);
+    }, 4000);
+  }
+
+  function hideInstallUI() {
+    if (banner) banner.classList.add("d-none");
+    if (navInstallBtn) navInstallBtn.classList.add("d-none");
+    if (directInstallBox) directInstallBox.classList.add("d-none");
+    if (guideModal) guideModal.hide();
+  }
+
+  function showTopBannerIfAllowed() {
+    if (isStandaloneApp()) {
+      hideInstallUI();
+      return;
+    }
+    if (banner && !isDismissedRecently()) {
+      banner.classList.remove("d-none");
+      banner.classList.add("pwa-slide-in");
+    }
+  }
+
+  function openGuideModal() {
+    highlightCurrentDeviceCard();
+    if (directInstallBox) {
+      directInstallBox.classList.toggle("d-none", !deferredPrompt);
+    }
+    if (guideModalEl && typeof bootstrap !== "undefined") {
+      if (!guideModal) guideModal = new bootstrap.Modal(guideModalEl);
+      guideModal.show();
+    }
+  }
+
+  async function triggerInstall() {
+    if (deferredPrompt) {
+      try {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        if (directInstallBox) directInstallBox.classList.add("d-none");
+        if (choice && choice.outcome === "accepted") {
+          hideInstallUI();
+          showInstalledToast();
+        }
+        return;
+      } catch {
+        deferredPrompt = null;
+      }
+    }
+    openGuideModal();
+  }
+
+  if (isStandaloneApp()) {
+    hideInstallUI();
+    return;
+  }
+
+  // Sayfaya girildiğinde üstten yumuşak inişle kurulum bildirimini göster
+  setTimeout(showTopBannerIfAllowed, 400);
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (directInstallBox) directInstallBox.classList.remove("d-none");
+    showTopBannerIfAllowed();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    hideInstallUI();
+    showInstalledToast();
+  });
+
+  if (installBtn) installBtn.addEventListener("click", triggerInstall);
+  if (navInstallBtn) navInstallBtn.addEventListener("click", triggerInstall);
+  if (modalDirectBtn) modalDirectBtn.addEventListener("click", triggerInstall);
+
+  if (dismissBtn) {
+    dismissBtn.addEventListener("click", () => {
+      if (banner) banner.classList.add("d-none");
+      try {
+        localStorage.setItem(DISMISS_KEY, String(Date.now() + DISMISS_MS));
+      } catch {
+        // sessiz devam et
+      }
+    });
+  }
+})();
+

@@ -1919,3 +1919,586 @@ footer {
   opacity: 0;
   transition: opacity 1.2s ease-out;
 }
+
+/* === YAZILI HAFTASI DURUM BANDI, EK BUTON & BİLDİRİM MODALI === */
+.btn-written-notif {
+  background: #ffffff;
+  color: var(--nes-navy);
+  border: 1px solid #bfd2e8;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.btn-written-notif:hover {
+  background: #e6f0fb;
+  color: var(--nes-navy);
+  border-color: var(--nes-blue);
+  transform: translateY(-1px);
+}
+
+.written-unread-dot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #eef3f9;
+  box-shadow: 0 0 8px rgba(220, 38, 38, 0.55);
+}
+
+.written-exam-banner {
+  position: relative;
+  z-index: 12;
+  padding: 8px 12px;
+  font-size: 0.87rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  transition: background 0.3s ease;
+}
+
+.written-exam-banner.is-active {
+  background: linear-gradient(90deg, #065f46 0%, #047857 52%, #0f766e 100%);
+  color: #ecfdf5;
+}
+
+.written-exam-banner.is-locked {
+  background: linear-gradient(90deg, #102a49 0%, #1c3f6e 55%, #163358 100%);
+  color: #e2efff;
+}
+
+.written-banner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.written-exam-banner.is-active .written-banner-pill {
+  background: #fde047;
+  color: #064e3b;
+  box-shadow: 0 0 12px rgba(253, 224, 71, 0.45);
+}
+
+.written-exam-banner.is-locked .written-banner-pill {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fde68a;
+  border: 1px solid rgba(253, 230, 138, 0.35);
+}
+
+.written-banner-text {
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.btn-written-banner-open {
+  background: #fde047;
+  color: #064e3b;
+  border: none;
+  font-size: 0.8rem;
+}
+
+.btn-written-banner-open:hover {
+  background: #fef08a;
+  color: #064e3b;
+}
+
+.btn-written-banner-info {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  font-size: 0.8rem;
+}
+
+.btn-written-banner-info:hover {
+  background: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+/* Ana Sayfa Yazılı Haftası Ek Butonu */
+.written-exam-dock {
+  max-width: 580px;
+  margin: 18px auto 0;
+  padding: 0 10px;
+  position: relative;
+  z-index: 4;
+}
+
+.written-exam-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: start;
+  padding: 15px 20px;
+  border-radius: 20px;
+  border: 1.8px solid transparent;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
+
+.written-exam-btn.is-active {
+  background:
+    linear-gradient(135deg, rgba(16, 185, 129, 0.28) 0%, rgba(5, 150, 105, 0.36) 50%, rgba(245, 158, 11, 0.24) 100%),
+    rgba(6, 46, 44, 0.85);
+  border-color: rgba(110, 231, 183, 0.78);
+  color: #ffffff;
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.35),
+    0 0 22px rgba(16, 185, 129, 0.35);
+}
+
+.written-exam-btn.is-active:hover,
+.written-exam-btn.is-active:focus-visible {
+  transform: translateY(-3px) scale(1.015);
+  border-color: #fde047;
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, 0.42),
+    0 0 28px rgba(253, 224, 71, 0.45);
+  outline: none;
+}
+
+.written-exam-btn.is-active.active {
+  border-color: #fde047;
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.42),
+    0 0 30px rgba(253, 224, 71, 0.65);
+}
+
+.written-exam-btn.is-locked {
+  background: rgba(15, 33, 58, 0.62);
+  border-color: rgba(148, 163, 184, 0.36);
+  border-style: dashed;
+  color: rgba(226, 232, 240, 0.84);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.written-exam-btn.is-locked:hover,
+.written-exam-btn.is-locked:focus-visible {
+  background: rgba(22, 46, 78, 0.76);
+  border-color: rgba(253, 230, 138, 0.55);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.written-btn-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+  flex-shrink: 0;
+}
+
+.written-exam-btn.is-active .written-btn-icon {
+  background: rgba(253, 224, 71, 0.18);
+  border: 1px solid rgba(253, 224, 71, 0.5);
+}
+
+.written-exam-btn.is-locked .written-btn-icon {
+  background: rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.written-btn-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.written-btn-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.written-btn-title {
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.written-state-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.written-exam-btn.is-active .written-state-pill {
+  background: #fde047;
+  color: #064e3b;
+}
+
+.written-exam-btn.is-locked .written-state-pill {
+  background: rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+}
+
+.written-btn-subtitle {
+  font-size: 0.86rem;
+  opacity: 0.92;
+  line-height: 1.35;
+}
+
+.written-btn-arrow {
+  font-size: 1.25rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+/* Yazılı Haftası Sınıf Grupları */
+.written-grade-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.written-grade-group-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #bae6fd;
+  margin-bottom: 10px;
+  letter-spacing: 0.02em;
+}
+
+/* Yazılı Haftası Durum & Takvim Modalı */
+.written-modal-status-card {
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+.written-modal-status-card.is-active {
+  background: linear-gradient(135deg, #065f46, #047857);
+  color: #ecfdf5;
+}
+
+.written-modal-status-card.is-locked {
+  background: linear-gradient(135deg, #153a63, #2b6296);
+  color: #eff6ff;
+}
+
+.written-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.written-schedule-item {
+  border: 1.5px solid var(--nes-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #f8fafc;
+}
+
+.written-schedule-item.status-active {
+  background: #ecfdf5;
+  border-color: #34d399;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.14);
+}
+
+.written-schedule-item.status-past {
+  opacity: 0.72;
+}
+
+.written-sched-title {
+  font-size: 0.9rem;
+  color: var(--nes-navy);
+}
+
+.written-sched-dates {
+  font-size: 0.82rem;
+  color: #334155;
+  font-weight: 600;
+}
+
+.written-sched-meta {
+  font-size: 0.76rem;
+  color: #047857;
+  font-weight: 700;
+  margin-top: 3px;
+}
+
+.written-schedule-item.status-upcoming .written-sched-meta {
+  color: var(--nes-blue);
+}
+
+.written-sched-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.written-sched-pill.pill-active {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.written-sched-pill.pill-upcoming {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.written-sched-pill.pill-past {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.written-inbox-box {
+  border: 1px solid var(--nes-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #f8fbff;
+}
+
+.written-inbox-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.written-inbox-item:last-child {
+  margin-bottom: 0;
+}
+
+.written-inbox-item.is-unread {
+  border-inline-start: 4px solid #16a34a;
+  background: #f0fdf4;
+}
+
+.written-subscribe-box {
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+  background: #f8fafc;
+}
+
+@media (max-width: 576px) {
+  .written-schedule-grid {
+    grid-template-columns: 1fr;
+  }
+  .written-exam-btn {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .written-btn-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 1.3rem;
+  }
+  .written-btn-title {
+    font-size: 0.98rem;
+  }
+  .written-btn-subtitle {
+    font-size: 0.8rem;
+  }
+}
+
+/* === ÜSTTEN GELEN UYGULAMA İNDİRME BİLDİRİMİ (PWA) === */
+.pwa-install-banner {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  background: linear-gradient(95deg, #0b2447 0%, #153a63 45%, #2b6296 100%);
+  color: #ffffff;
+  padding: 9px 10px;
+  border-bottom: 2px solid rgba(253, 224, 71, 0.45);
+  box-shadow: 0 8px 24px rgba(7, 26, 48, 0.34);
+}
+
+.pwa-install-banner.pwa-slide-in {
+  animation: pwaSlideDown 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pwaSlideDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pwa-banner-left {
+  min-width: 0;
+}
+
+.pwa-banner-app-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 2px;
+  object-fit: contain;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+.pwa-banner-texts {
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.pwa-banner-pill {
+  display: inline-block;
+  background: #fde047;
+  color: #0b2447;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.pwa-banner-title {
+  font-size: 0.9rem;
+  color: #ffffff;
+}
+
+.pwa-banner-sub {
+  font-size: 0.78rem;
+  color: rgba(226, 239, 255, 0.88);
+  margin-top: 2px;
+}
+
+.btn-pwa-install {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #0b2447;
+  border: none;
+  font-size: 0.82rem;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-pwa-install:hover {
+  background: linear-gradient(135deg, #fef08a, #fbbf24);
+  color: #0b2447;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(251, 191, 36, 0.45);
+}
+
+.btn-pwa-dismiss {
+  background: rgba(255, 255, 255, 0.14);
+  color: #e2efff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 0.78rem;
+}
+
+.btn-pwa-dismiss:hover {
+  background: rgba(255, 255, 255, 0.26);
+  color: #ffffff;
+}
+
+.btn-pwa-nav {
+  background: linear-gradient(135deg, #153a63, #2b6296);
+  color: #ffffff;
+  border: none;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.btn-pwa-nav:hover {
+  background: linear-gradient(135deg, #1d4ed8, #2b6296);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Kurulum Rehberi Modalı */
+.pwa-direct-box {
+  background: #ecfdf5;
+  border: 1.5px solid #34d399;
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: #065f46;
+}
+
+.pwa-device-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pwa-device-card {
+  border: 1.5px solid var(--nes-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  color: var(--nes-navy);
+}
+
+.pwa-device-card.is-current-device {
+  border-color: #2b6296;
+  background: #eff6ff;
+  box-shadow: 0 4px 14px rgba(43, 98, 150, 0.14);
+}
+
+.pwa-step-list {
+  list-style: none;
+  padding: 0;
+  font-size: 0.85rem;
+  color: #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pwa-installed-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translate(-50%, -24px);
+  opacity: 0;
+  z-index: 2000;
+  background: linear-gradient(135deg, #065f46, #047857);
+  color: #ecfdf5;
+  font-weight: 700;
+  font-size: 0.94rem;
+  padding: 12px 22px;
+  border-radius: 999px;
+  box-shadow: 0 12px 28px rgba(6, 95, 70, 0.42);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.pwa-installed-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (max-width: 576px) {
+  .pwa-banner-app-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .pwa-banner-title {
+    font-size: 0.82rem;
+  }
+  .pwa-banner-sub {
+    font-size: 0.72rem;
+  }
+}
+
+
