@@ -80,3 +80,42 @@ MEBİ ve OGM Materyal kapsamlı devlet eğitim platformlarıdır. **Neş'eli Mat
 2. **Anında Seviye Grubu + indirilebilir A4 PDF Analiz** (veli ve öğretmenle kolayca paylaşılabilir rapor)
 3. **6 dilde kesintisiz erişim** (yurt dışındaki ve farklı ana dilli öğrenciler için kapsayıcılık)
 4. **Güncel MEB/OGM/MEBİ çizgisindeki sorularla uzman rehberliğine doğrudan köprü** (eksik tespiti → grup/takviye yönlendirmesi)
+
+---
+
+## 5. Otomasyon Mimarisi (5 Agent · 7 Skill · 5 Hook · 5 Bot)
+
+### 5.1. Agent'lar (5 Adet — `AGENTS.md`)
+1. `mufredat-arastirmaci`: MEBİ, MEB (TYMM & ÖDSGM), OGM Materyal ve ÖSYM kaynaklarını tarayarak güncel kazanım, konu-soru dağılımı ve yazılı senaryolarını çıkarır.
+2. `soru-yazari`: Telif güvenli, %100 özgün, TYMM uyumlu, kolay/orta/zor dengeli ve 6 dile çeviriye uygun sade Türkçe sorular üretir.
+3. `matematik-denetci`: Matematiksel doğruluğu, tek doğru cevap garantisini, çeldirici kalitesini ve 6 dil çeviri tutarlılığını denetler.
+4. `yayin-ve-arayuz-uzmani`: Önyüz/arkayüz geliştirmelerini yapar, `frontend/sw.js` sürümünü günceller, Cloud Run'a yayınlar ve canlı uç noktaları doğrular.
+5. `ogrenci-iletisim-uzmani`: Kayıtlı öğrencileri sınıf, puan, seviye grubu ve takviye talebine göre segmentler; onaylı mesaj şablonları ve veli/öğrenci arama akışları hazırlar.
+
+### 5.2. Skill'ler (7 Adet — `.agents/skills/*/SKILL.md`)
+1. `meb-soru-uretimi`
+2. `soru-dogrulama`
+3. `yazili-haftasi-hazirlik`
+4. `cok-dilli-ceviri-kontrol`
+5. `cloudrun-yayin`
+6. `ogrenci-mesaj-kampanyasi`
+7. `ogrenci-arama-akisi`
+
+### 5.3. Hook'lar (5 Adet — `.agents/hooks.json`)
+1. `soru-bankasi-koruma`
+2. `yayin-oncesi-kontrol`
+3. `ceviri-duman-testi`
+4. `iletisim-izin-ve-saat-kapisi`
+5. `kvkk-veri-koruma`
+
+### 5.4. Bot'lar (5 Adet — `.agents/bots.json`)
+1. `meb-takip-botu` (Haftalık MEBİ/TYMM/ÖDSGM/OGM taraması)
+2. `yazili-bildirim-botu` (4 yazılı haftası başlangıcı bildirim akışı)
+3. `canli-saglik-botu` (Günlük Cloud Run + 5 dil çeviri sağlık kontrolü)
+4. `ogrenci-mesaj-botu` (Sınav sonu / yazılı haftası / takip WhatsApp-SMS-E-posta akışı)
+5. `ogrenci-arama-botu` (Mesai saatlerinde `support = Evet` kayıtları için günlük arama sırası ve geri arama akışı)
+
+### 5.5. Öğrenci Mesajlaşma ve Arama İçin 2 Ön Koşul
+- **Kalıcı Veritabanı:** Cloud Run üzerinde geçici `/tmp/neseli_users.db` yerine kayıtlı öğrenci, iletişim izni ve arama geçmişi için kalıcı veritabanı (Firestore vb.) kullanılmalıdır.
+- **KVKK / İYS ve Sağlayıcı Entegrasyonu:** Kayıt formunda açık iletişim/veli rızası alınmalı; WhatsApp Business Cloud API ve/veya yerel SMS + Sesli Arama sağlayıcısı (Netgsm, Bulutfon, İleti Merkezi veya Twilio) bağlanmalıdır.
+

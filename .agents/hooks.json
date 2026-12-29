@@ -1,0 +1,72 @@
+{
+  "soru-bankasi-koruma": {
+    "PostToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/soru_bankasi_koruma.py",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "yayin-oncesi-kontrol": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/yayin_oncesi_kontrol.py",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  },
+  "ceviri-duman-testi": {
+    "PostToolUse": [
+      {
+        "matcher": "replace_file_content|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/ceviri_duman_testi.py",
+            "timeout": 25
+          }
+        ]
+      }
+    ]
+  },
+  "iletisim-izin-ve-saat-kapisi": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/iletisim_izin_ve_saat_kapisi.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "kvkk-veri-koruma": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_to_file|replace_file_content",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/kvkk_veri_koruma.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

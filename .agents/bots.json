@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "timeZone": "Europe/Istanbul",
+  "bots": [
+    {
+      "name": "meb-takip-botu",
+      "schedule": "0 10 * * 1",
+      "description": "Haftalık olarak MEBİ, TYMM, ÖDSGM ve OGM Materyal sayfalarında yeni yazılı senaryosu, müfredat değişikliği veya örnek soru yayımlanıp yayımlanmadığını kontrol eder ve özet rapor üretir.",
+      "agent": "mufredat-arastirmaci",
+      "skill": "meb-soru-uretimi",
+      "sources": [
+        "https://mebi.eba.gov.tr/",
+        "https://tymm.meb.gov.tr/",
+        "https://odsgm.meb.gov.tr/",
+        "https://ogmmateryal.eba.gov.tr/",
+        "https://www.osym.gov.tr/"
+      ]
+    },
+    {
+      "name": "yazili-bildirim-botu",
+      "schedule": "0 9 15 3,4,10,12 *",
+      "description": "15 Ekim, 15 Aralık, 15 Mart ve 15 Nisan yazılı haftası başlangıçlarında aktif dönemi doğrular ve kayıtlı öğrencilere bildirim gönderimini (/written-exams/notify-all) tetikler.",
+      "agent": "yayin-ve-arayuz-uzmani",
+      "skill": "yazili-haftasi-hazirlik",
+      "endpoint": "/written-exams/notify-all"
+    },
+    {
+      "name": "canli-saglik-botu",
+      "schedule": "0 8 * * *",
+      "description": "Günlük olarak Cloud Run canlı uygulamasını, soru uç noktalarını ve 5 yabancı dilde (en, de, ar, zh, ku) soru/şık çevirisini test eder.",
+      "agent": "yayin-ve-arayuz-uzmani",
+      "skill": "cok-dilli-ceviri-kontrol",
+      "targetUrl": "https://neselimatematik-510643818590.europe-west2.run.app"
+    },
+    {
+      "name": "ogrenci-mesaj-botu",
+      "schedule": "0 11,17 * * 1-6",
+      "description": "Açık iletişim izni bulunan kayıtlı öğrencilere/velilere sınav özeti, yazılı haftası hatırlatması ve takviye takip mesajlarını (WhatsApp/SMS/E-posta) TR 09:00-20:00 aralığında gönderir.",
+      "agent": "ogrenci-iletisim-uzmani",
+      "skill": "ogrenci-mesaj-kampanyasi",
+      "allowedWindowTr": "09:00-20:00",
+      "requiresOptIn": true,
+      "prerequisites": [
+        "Kalıcı veritabanı (Firestore vb.)",
+        "WhatsApp Business Cloud API veya SMS sağlayıcı anahtarları"
+      ]
+    },
+    {
+      "name": "ogrenci-arama-botu",
+      "schedule": "30 9 * * 1-6",
+      "description": "Takviye isteyen (support=Evet) ve arama izni olan öğrenci/veli kayıtlarını önceliklendirerek günlük arama sırasını oluşturur; ulaşılamayanları en fazla 1 kez ertesi güne planlar.",
+      "agent": "ogrenci-iletisim-uzmani",
+      "skill": "ogrenci-arama-akisi",
+      "allowedWindowTr": "09:00-20:00",
+      "maxRetries": 1,
+      "requiresOptIn": true,
+      "prerequisites": [
+        "Kalıcı veritabanı (Firestore vb.)",
+        "VoIP / Sesli arama sağlayıcı (Netgsm, Bulutfon, Twilio vb.) veya uzman arama paneli"
+      ]
+    }
+  ]
+}

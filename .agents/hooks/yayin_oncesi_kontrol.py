@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Hook: yayin-oncesi-kontrol — Cloud Run yayını öncesi sözdizimi ve sw.js kontrolü."""
+import json
+import os
+import subprocess
+import sys
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+
+
+def run_checks():
+    checks = [
+        ["python3", "-m", "py_compile", os.path.join(REPO_ROOT, "backend", "main.py")],
+        ["node", "--check", os.path.join(REPO_ROOT, "frontend", "script.js")],
+        ["node", "--check", os.path.join(REPO_ROOT, "frontend", "sw.js")],
+    ]
+    for cmd in checks:
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        if proc.returncode != 0:
+            return f"Sözdizimi hatası ({' '.join(cmd)}): {(proc.stderr or proc.stdout).strip()}"
+
+    diff = subprocess.run(
+        ["git", "-C", REPO_ROOT, "diff", "--name-only"],
+        capture_output=True,
+        text=True,
+    )
+    changed = [line.strip() for line in diff.stdout.splitlines() if line.strip()]
+    frontend_changed = any(
+        f.startswith("frontend/") and f != "frontend/sw.js" for f in changed
+    )
+    if frontend_changed and "frontend/sw.js" not in changed:
+        return "frontend/ dosyaları değişmiş ancak frontend/sw.js CACHE_NAME sürümü artırılmamış."
+    return None
+
+
+def main():
+    raw = sys.stdin.read().strip()
+    if not raw:
+        print(json.dumps({"decision": "allow"}))
+        return
+    try:
+        payload = json.loads(raw)
+    except Exception:
+        print(json.dumps({"decision": "allow"}))
+        return
+
+    cmd = str((payload.get("toolCall") or {}).get("args", {}).get("CommandLine", ""))
+    if "run deploy" not in cmd:
+        print(json.dumps({"decision": "allow"}))
+        return
+
+    err = run_checks()
+    if err:
+        print(json.dumps({"decision": "deny", "reason": f"[yayin-oncesi-kontrol] {err}"}))
+        return
+    print(json.dumps({"decision": "allow"}))
+
+
+if __name__ == "__main__":
+    main()
