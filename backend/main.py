@@ -1,16 +1,20 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
 import random
+import re
 import sqlite3
+import urllib.parse
+import urllib.request
 from pathlib import Path
-from typing import Optional
+from typing import Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 # Neş'eli Matematik FastAPI Uygulaması
-app = FastAPI(title="Neş'eli Matematik API", version="2.2")
+app = FastAPI(title="Neş'eli Matematik API", version="2.3")
 
 # CORS Ayarları (allow_origins=["*"] kullanıldığında allow_credentials=False olmalı)
 app.add_middleware(
@@ -24,6 +28,23 @@ app.add_middleware(
 BASE_DIR = Path(__file__).parent
 QUESTIONS_PATH = BASE_DIR / "questions.json"
 DB_PATH = BASE_DIR / "users.db"
+
+GOOGLE_LANG_MAP = {
+    "en": "en",
+    "de": "de",
+    "ar": "ar",
+    "zh": "zh-CN",
+    "ku": "ku",
+}
+MYMEMORY_LANG_MAP = {
+    "en": "en",
+    "de": "de",
+    "ar": "ar",
+    "zh": "zh",
+    "ku": "kmr",
+}
+SUPPORTED_LANGS = {"tr", *GOOGLE_LANG_MAP.keys()}
+WORD_RE = re.compile(r"[a-zA-ZçğıöşüÇĞİÖŞÜ]{2,}")
 
 
 def get_db_connection() -> sqlite3.Connection:
@@ -49,6 +70,16 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS translation_cache (
+                source_text TEXT NOT NULL,
+                target_lang TEXT NOT NULL,
+                translated_text TEXT NOT NULL,
+                PRIMARY KEY (source_text, target_lang)
+            )
+            """
+        )
         conn.commit()
 
 
@@ -70,6 +101,16 @@ class RegisterRequest(BaseModel):
     group_name: Optional[str] = Field(default=None, max_length=80)
 
 
+class QuestionItem(BaseModel):
+    question_tr: str
+    answer_tr: str
+
+
+class TranslateQuestionsRequest(BaseModel):
+    target_lang: str
+    questions: List[QuestionItem]
+
+
 def normalize_text(value: str) -> str:
     return (
         value.strip()
@@ -81,6 +122,154 @@ def normalize_text(value: str) -> str:
     )
 
 
+def needs_translation(text: str) -> bool:
+    """Sadece gerçek kelimeler içeren metinleri çevir; sayı/formül cevaplarını koru."""
+    stripped = text.strip()
+    if not stripped:
+        return False
+    # Kısa matematik ifadeleri (ör. "2x", "x² + C", "cm", "TL") korunur
+    if len(stripped) <= 3 and stripped.lower() not in {"var", "yok"}:
+        return False
+    return bool(WORD_RE.search(stripped))
+
+
+def _fetch_translation_remote(text: str, target_lang: str) -> Optional[str]:
+    gl = GOOGLE_LANG_MAP.get(target_lang)
+    if gl:
+        try:
+            url = (
+                "https://translate.googleapis.com/translate_a/single"
+                f"?client=gtx&sl=tr&tl={gl}&dt=t&q={urllib.parse.quote(text)}"
+            )
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                res = json.loads(r.read().decode("utf-8"))
+                translated = "".join(part[0] for part in res[0] if part and part[0]).strip()
+                if translated:
+                    return translated
+        except Exception:
+            pass
+
+    ml = MYMEMORY_LANG_MAP.get(target_lang)
+    if ml:
+        try:
+            url = (
+                "https://api.mymemory.translated.net/get"
+                f"?q={urllib.parse.quote(text)}&langpair=tr|{ml}"
+            )
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=8) as r:
+                res = json.loads(r.read().decode("utf-8"))
+                translated = (res.get("responseData", {}) or {}).get("translatedText", "").strip()
+                if translated:
+                    return translated
+        except Exception:
+            pass
+
+    return None
+
+
+def translate_batch(texts: List[str], target_lang: str) -> Dict[str, str]:
+    lang = (target_lang or "tr").strip().lower()
+    unique_texts = list(dict.fromkeys(t for t in texts if t is not None))
+    result = {t: t for t in unique_texts}
+
+    if lang == "tr" or lang not in GOOGLE_LANG_MAP:
+        return result
+
+    candidates = [t for t in unique_texts if needs_translation(t)]
+    if not candidates:
+        return result
+
+    # 1. SQLite önbelleğini oku
+    missing: List[str] = []
+    with get_db_connection() as conn:
+        placeholders = ",".join("?" for _ in candidates)
+        rows = conn.execute(
+            f"""
+            SELECT source_text, translated_text
+            FROM translation_cache
+            WHERE target_lang = ? AND source_text IN ({placeholders})
+            """,
+            [lang, *candidates],
+        ).fetchall()
+        cached_map = {row["source_text"]: row["translated_text"] for row in rows}
+
+    for text in candidates:
+        if text in cached_map:
+            result[text] = cached_map[text]
+        else:
+            missing.append(text)
+
+    if not missing:
+        return result
+
+    # 2. Önbellekte olmayanları paralel çevir
+    new_entries = []
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = {text: pool.submit(_fetch_translation_remote, text, lang) for text in missing}
+        for text, fut in futures.items():
+            translated = fut.result()
+            if translated:
+                result[text] = translated
+                new_entries.append((text, lang, translated))
+
+    # 3. Başarılı çevirileri önbelleğe kaydet
+    if new_entries:
+        with get_db_connection() as conn:
+            conn.executemany(
+                """
+                INSERT OR REPLACE INTO translation_cache (source_text, target_lang, translated_text)
+                VALUES (?, ?, ?)
+                """,
+                new_entries,
+            )
+            conn.commit()
+
+    return result
+
+
+def translate_question_list(raw_questions: List[dict], lang: str) -> List[dict]:
+    safe_lang = (lang or "tr").strip().lower()
+    if safe_lang not in SUPPORTED_LANGS:
+        safe_lang = "tr"
+
+    normalized_items = [
+        {
+            "question_tr": str(q.get("question_tr", q.get("question", ""))),
+            "answer_tr": str(q.get("answer_tr", q.get("answer", ""))),
+        }
+        for q in raw_questions
+    ]
+
+    if safe_lang == "tr":
+        return [
+            {
+                "question": item["question_tr"],
+                "answer": item["answer_tr"],
+                "question_tr": item["question_tr"],
+                "answer_tr": item["answer_tr"],
+            }
+            for item in normalized_items
+        ]
+
+    all_texts: List[str] = []
+    for item in normalized_items:
+        all_texts.append(item["question_tr"])
+        all_texts.append(item["answer_tr"])
+
+    tmap = translate_batch(all_texts, safe_lang)
+    return [
+        {
+            "question": tmap.get(item["question_tr"], item["question_tr"]),
+            "answer": tmap.get(item["answer_tr"], item["answer_tr"]),
+            "question_tr": item["question_tr"],
+            "answer_tr": item["answer_tr"],
+        }
+        for item in normalized_items
+    ]
+
+
 def load_questions():
     try:
         with open(QUESTIONS_PATH, "r", encoding="utf-8") as f:
@@ -90,7 +279,7 @@ def load_questions():
 
 
 @app.get("/get-questions/{level}")
-def get_questions(level: str):
+def get_questions(level: str, lang: str = Query(default="tr")):
     data = load_questions()
 
     if level not in data:
@@ -116,7 +305,13 @@ def get_questions(level: str):
     selected_questions.extend(random.sample(hard, min(len(hard), hard_count)))
 
     random.shuffle(selected_questions)
-    return selected_questions
+    return translate_question_list(selected_questions, lang)
+
+
+@app.post("/translate-questions/")
+def translate_questions(payload: TranslateQuestionsRequest):
+    raw_items = [q.model_dump() for q in payload.questions]
+    return translate_question_list(raw_items, payload.target_lang)
 
 
 @app.post("/check-answer/")
@@ -173,6 +368,11 @@ def register_student(data: RegisterRequest):
 def root():
     return {
         "message": "Neş'eli Matematik API çalışıyor 🚀",
-        "endpoints": ["/get-questions/{level}", "/check-answer/", "/register/"],
+        "endpoints": [
+            "/get-questions/{level}?lang={tr|en|ku|de|ar|zh}",
+            "/translate-questions/",
+            "/check-answer/",
+            "/register/",
+        ],
         "status": "OK",
     }

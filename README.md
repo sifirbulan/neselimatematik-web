@@ -4,11 +4,13 @@
 
 ## Özellikler
 
+- **Fantastik Giriş Animasyonu:** NEŞ logosundaki mavi kuşun ve kırmızı **NEŞ** ikonunun ekrana inip `tak tak` sesiyle dokunuş animasyonu
+- **Düzgün Altıgen Seviye Seçici:** `İlkokul`, `Ortaokul`, `Lise` ve `Sınavlar` ana altıgenleri ile altlarında açılan sınıf/sınav altıgenleri
 - **17 Seviye:** İlkokul 1–4, Ortaokul 5–8, Lise 9–12 (her biri `20` soru), TYT, AYT, KPSS, DGS, ALES (her biri `40` soru)
-- **Toplam `1323` Soru:** Kolay, orta ve zor dağılımlı soru bankası (`backend/questions.json`)
-- **Çok Dilli Arayüz:** Türkçe, Kürtçe, İngilizce, Almanca, Arapça (RTL) ve Çince
-- **Grup Sayfaları:** Şirin, Neşeli, Tatlı ve Zirve grupları için ayrı motivasyon ve öneri sayfaları
-- **Kayıt API'si:** `POST /register/` ile sonuçları yerel SQLite veritabanına (`backend/users.db`) kaydetme
+- **Toplam `3108` Soru:** Kolay, orta ve zor dağılımlı, matematiksel olarak doğrulanmış soru bankası (`backend/questions.json`)
+- **Otomatik Çok Dilli Çeviri:** Türkçe, Kürtçe, İngilizce, Almanca, Arapça (RTL) ve Çince; önbellekli soru ve cevap çevirisi
+- **Grup Sayfaları:** Şirin, Neşeli, Tatlı ve Zirve grupları için yüksek kontrastlı öneri sayfaları
+- **Kayıt ve Çeviri Önbelleği API'si:** `POST /register/` ve `POST /translate-questions/` (`backend/users.db`)
 
 ## Kurulum ve Çalıştırma
 

@@ -37,10 +37,8 @@ const isGroupPage = document.body && document.body.classList.contains("group-pag
 startRain();
 
 if (!isGroupPage) {
-  // Ana sayfada 3 saniye sonra sembol akışını yumuşakça durdur
-  setTimeout(() => stopRain(true), 3000);
+  setTimeout(() => stopRain(true), 3200);
 } else {
-  // Grup sayfalarında etkileşimli kontrol (buton/link/select tıklamalarında bozma)
   document.addEventListener("click", (e) => {
     if (e.target.closest("a, button, select, option")) return;
     if (rainActive) stopRain(false);
@@ -48,7 +46,124 @@ if (!isGroupPage) {
   });
 }
 
-// === Yardımcılar ===
+// === Ses Yardımcıları (Web Audio - Harici dosya gerektirmez) ===
+let sharedAudioCtx = null;
+
+function getAudioCtx() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!sharedAudioCtx) {
+    sharedAudioCtx = new AudioCtx();
+  }
+  return sharedAudioCtx;
+}
+
+function unlockAudio() {
+  const ctx = getAudioCtx();
+  if (ctx && ctx.state === "suspended") {
+    ctx.resume().catch(() => {});
+  }
+  return ctx;
+}
+
+// Crisp "tak tak" knock sound
+function playKnockSound(pitch = 1) {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return false;
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+      if (ctx.state === "suspended") return false;
+    }
+
+    const now = ctx.currentTime;
+
+    // Gövde darbe sesi (düşük tok frekans)
+    const osc = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(240 * pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(75 * pitch, now + 0.09);
+    oscGain.gain.setValueAtTime(0.45, now);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.connect(oscGain);
+    oscGain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+
+    // Üst tıkırtı (kısa filtrelenmiş gürültü)
+    const bufLen = Math.floor(ctx.sampleRate * 0.04);
+    const buffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.2));
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1400 * pitch, now);
+    filter.Q.setValueAtTime(1.8, now);
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.32, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.05);
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function playFeedbackTone(isCorrect) {
+  try {
+    const ctx = unlockAudio();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = isCorrect ? "sine" : "triangle";
+    osc.frequency.setValueAtTime(isCorrect ? 523.25 : 220, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(isCorrect ? 783.99 : 146.83, ctx.currentTime + 0.18);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.3);
+  } catch {
+    // Sessiz devam et
+  }
+}
+
+function playDaisyChime(index = 0) {
+  try {
+    const ctx = unlockAudio();
+    if (!ctx || ctx.state !== "running") return;
+    const freqs = [523.25, 659.25, 783.99, 1046.5];
+    const f = freqs[index % freqs.length];
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(f, ctx.currentTime);
+    gain.gain.setValueAtTime(0.05, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.22);
+  } catch {
+    // Sessiz devam et
+  }
+}
+
+// === Genel Yardımcılar ===
 function normalizeAnswer(value) {
   return String(value ?? "")
     .trim()
@@ -63,27 +178,6 @@ function escapeHtml(text) {
   const div = document.createElement("div");
   div.textContent = String(text ?? "");
   return div.innerHTML;
-}
-
-function playFeedbackTone(isCorrect) {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.type = isCorrect ? "sine" : "triangle";
-    osc.frequency.setValueAtTime(isCorrect ? 523.25 : 220, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(isCorrect ? 783.99 : 146.83, ctx.currentTime + 0.18);
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.3);
-  } catch {
-    // Ses oynatılamazsa sessizce devam et
-  }
 }
 
 function showFeedback(isCorrect) {
@@ -107,7 +201,7 @@ function showFeedback(isCorrect) {
   setTimeout(() => feedback.remove(), 950);
 }
 
-// === TEST SAYFASI MANTIĞI (Sadece index.html'de çalışır) ===
+// === ANA SAYFA: KUŞ + NEŞ İNİŞ ANİMASYONU & 4 PAPATYA ===
 const classSelection = document.getElementById("class-selection");
 const gradeSelect = document.getElementById("gradeSelect");
 const startTestBtn = document.getElementById("startTest");
@@ -127,35 +221,282 @@ const groupLinkContainer = document.getElementById("groupLinkContainer");
 const restartTestBtn = document.getElementById("restartTest");
 const registerSection = document.getElementById("register-section");
 const saveUserBtn = document.getElementById("saveUser");
+const backToCategoriesBtn = document.getElementById("backToCategoriesBtn");
+const activeLevelBadge = document.getElementById("activeLevelBadge");
 
 const nameInput = document.getElementById("nameInput");
 const emailInput = document.getElementById("emailInput");
 const phoneInput = document.getElementById("phoneInput");
 const supportChoice = document.getElementById("supportChoice");
 
-if (startTestBtn && gradeSelect && testSection && resultSection) {
+const introStage = document.getElementById("nes-intro-stage");
+const tapSurface = document.getElementById("tapSurface");
+const tapEcho = document.getElementById("tapEcho");
+const skipIntroBtn = document.getElementById("skipIntroBtn");
+const replayIntroBtn = document.getElementById("replayIntroBtn");
+const soundReplayBtn = document.getElementById("soundReplayBtn");
+const subDaisyContainer = document.getElementById("sub-daisy-container");
+const subDaisyTitle = document.getElementById("subDaisyTitle");
+const subDaisyGrid = document.getElementById("subDaisyGrid");
+
+if (classSelection && testSection && resultSection) {
   let questions = [];
   let currentQuestionIndex = 0;
   let correctAnswers = 0;
   let userAnswers = [];
   let selectedLevel = "";
+  let selectedLevelLabel = "";
+  let activeCategory = null;
   let lastScore = 0;
-  let lastGroupName = "";
+  let lastGroupKey = "groupSirin";
+  let lastGroupLink = "sirin.html";
   let isTransitioning = false;
+  let translateReqSeq = 0;
+  let introTimers = [];
 
-  startTestBtn.addEventListener("click", async () => {
-    selectedLevel = gradeSelect.value;
-    if (!selectedLevel) {
-      alert(window.t("alertSelectLevel"));
-      return;
+  // Kategori -> Alt Papatya Tanımları
+  function getCategoryData(category) {
+    const map = {
+      ilkokul: {
+        titleKey: "catPrimary",
+        themeClass: "daisy-primary",
+        emoji: "🌱",
+        items: [
+          { value: "ilkokul_1", label: `${window.t("gradePrimaryPrefix")} 1`, emoji: "1️⃣" },
+          { value: "ilkokul_2", label: `${window.t("gradePrimaryPrefix")} 2`, emoji: "2️⃣" },
+          { value: "ilkokul_3", label: `${window.t("gradePrimaryPrefix")} 3`, emoji: "3️⃣" },
+          { value: "ilkokul_4", label: `${window.t("gradePrimaryPrefix")} 4`, emoji: "4️⃣" },
+        ],
+      },
+      ortaokul: {
+        titleKey: "catMiddle",
+        themeClass: "daisy-middle",
+        emoji: "📘",
+        items: [
+          { value: "ortaokul_5", label: `${window.t("gradeMiddlePrefix")} 5`, emoji: "5️⃣" },
+          { value: "ortaokul_6", label: `${window.t("gradeMiddlePrefix")} 6`, emoji: "6️⃣" },
+          { value: "ortaokul_7", label: `${window.t("gradeMiddlePrefix")} 7`, emoji: "7️⃣" },
+          { value: "ortaokul_8", label: `${window.t("gradeMiddlePrefix")} 8`, emoji: "8️⃣" },
+        ],
+      },
+      lise: {
+        titleKey: "catHigh",
+        themeClass: "daisy-high",
+        emoji: "⚡",
+        items: [
+          { value: "lise_9", label: `${window.t("gradeHighPrefix")} 9`, emoji: "9️⃣" },
+          { value: "lise_10", label: `${window.t("gradeHighPrefix")} 10`, emoji: "🔟" },
+          { value: "lise_11", label: `${window.t("gradeHighPrefix")} 11`, emoji: "📐" },
+          { value: "lise_12", label: `${window.t("gradeHighPrefix")} 12`, emoji: "🎓" },
+        ],
+      },
+      sinavlar: {
+        titleKey: "catExams",
+        themeClass: "daisy-exams",
+        emoji: "🏆",
+        items: [
+          { value: "tyt", label: "TYT", emoji: "🎯" },
+          { value: "ayt", label: "AYT", emoji: "🚀" },
+          { value: "kpss", label: "KPSS", emoji: "📋" },
+          { value: "dgs", label: "DGS", emoji: "📈" },
+          { value: "ales", label: "ALES", emoji: "🧠" },
+        ],
+      },
+    };
+    return map[category] || null;
+  }
+
+  function clearIntroTimers() {
+    introTimers.forEach((id) => clearTimeout(id));
+    introTimers = [];
+  }
+
+  function triggerTapVisual(labelText, pitch) {
+    if (tapSurface) {
+      tapSurface.classList.remove("knock");
+      void tapSurface.offsetWidth; // Reflow to restart ripple animation
+      if (tapEcho) tapEcho.textContent = labelText;
+      tapSurface.classList.add("knock");
     }
-    await startLevelTest(selectedLevel);
+    const played = playKnockSound(pitch);
+    if (!played && soundReplayBtn) {
+      soundReplayBtn.classList.remove("d-none");
+    }
+  }
+
+  function finishIntroImmediately() {
+    clearIntroTimers();
+    classSelection.classList.remove("phase-bird", "phase-wordmark", "phase-tap1", "phase-tap2");
+    classSelection.classList.add("intro-done");
+  }
+
+  function runIntroSequence(fromUserClick = false) {
+    clearIntroTimers();
+    if (fromUserClick) {
+      unlockAudio();
+      if (soundReplayBtn) soundReplayBtn.classList.add("d-none");
+    }
+
+    classSelection.classList.remove("hidden", "intro-done", "phase-bird", "phase-wordmark", "phase-tap1", "phase-tap2");
+    testSection.classList.add("hidden");
+    resultSection.classList.add("hidden");
+    if (subDaisyContainer) subDaisyContainer.classList.add("hidden");
+    document.querySelectorAll(".daisy-cat").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-expanded", "false");
+    });
+    activeCategory = null;
+
+    if (tapSurface) tapSurface.classList.remove("knock");
+    void classSelection.offsetWidth; // Reflow
+
+    // 1. Kuş fantastik biçimde süzülerek gelir
+    classSelection.classList.add("phase-bird");
+
+    // 2. Kuşun üzerinden NEŞ ikonu çıkar ve merkeze iner
+    introTimers.push(
+      setTimeout(() => {
+        classSelection.classList.add("phase-wordmark");
+      }, 1250)
+    );
+
+    // 3. İlk "TAK" dokunuşu
+    introTimers.push(
+      setTimeout(() => {
+        classSelection.classList.remove("phase-wordmark");
+        classSelection.classList.add("phase-tap1");
+        triggerTapVisual("TAK!", 1.0);
+      }, 2550)
+    );
+
+    // 4. İkinci "TAK" dokunuşu
+    introTimers.push(
+      setTimeout(() => {
+        classSelection.classList.remove("phase-tap1");
+        classSelection.classList.add("phase-tap2");
+        triggerTapVisual("TAK TAK!", 1.18);
+      }, 2950)
+    );
+
+    // 5. Teknolojik 4 papatya sırayla açılır
+    introTimers.push(
+      setTimeout(() => {
+        classSelection.classList.remove("phase-bird", "phase-tap2");
+        classSelection.classList.add("intro-done");
+        [0, 1, 2, 3].forEach((i) => {
+          introTimers.push(setTimeout(() => playDaisyChime(i), 250 + i * 330));
+        });
+      }, 3450)
+    );
+  }
+
+  function renderSubDaisy(category) {
+    const info = getCategoryData(category);
+    if (!info || !subDaisyContainer || !subDaisyGrid || !subDaisyTitle) return;
+
+    activeCategory = category;
+    document.querySelectorAll(".daisy-cat").forEach((btn) => {
+      const isMatch = btn.dataset.category === category;
+      btn.classList.toggle("active", isMatch);
+      btn.setAttribute("aria-expanded", String(isMatch));
+    });
+
+    subDaisyTitle.textContent = `${info.emoji} ${window.t(info.titleKey)}`;
+    subDaisyGrid.innerHTML = "";
+
+    info.items.forEach((item, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `daisy-btn daisy-sub ${info.themeClass}`;
+      btn.style.animationDelay = `${idx * 0.11}s`;
+      btn.innerHTML = `
+        <span class="daisy-flower" aria-hidden="true"></span>
+        <span class="daisy-core">
+          <span class="daisy-emoji">${item.emoji}</span>
+          <span class="daisy-label">${escapeHtml(item.label)}</span>
+        </span>
+      `;
+      btn.addEventListener("click", async () => {
+        playDaisyChime(idx);
+        selectedLevel = item.value;
+        selectedLevelLabel = item.label;
+        if (gradeSelect) gradeSelect.value = item.value;
+        await startLevelTest(item.value, btn);
+      });
+      subDaisyGrid.appendChild(btn);
+    });
+
+    subDaisyContainer.classList.remove("hidden");
+    subDaisyContainer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  // Ana 4 papatya tıklama olayları
+  document.querySelectorAll(".daisy-cat").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      unlockAudio();
+      playDaisyChime(Number(btn.dataset.order || 1) - 1);
+      renderSubDaisy(btn.dataset.category);
+    });
   });
 
-  async function startLevelTest(level) {
-    startTestBtn.disabled = true;
+  if (introStage) {
+    introStage.addEventListener("click", (e) => {
+      if (e.target.closest("#skipIntroBtn")) return;
+      unlockAudio();
+      if (soundReplayBtn) soundReplayBtn.classList.add("d-none");
+    });
+  }
+
+  if (skipIntroBtn) {
+    skipIntroBtn.addEventListener("click", () => finishIntroImmediately());
+  }
+
+  if (replayIntroBtn) {
+    replayIntroBtn.addEventListener("click", () => runIntroSequence(true));
+  }
+
+  if (soundReplayBtn) {
+    soundReplayBtn.addEventListener("click", () => runIntroSequence(true));
+  }
+
+  if (backToCategoriesBtn) {
+    backToCategoriesBtn.addEventListener("click", () => {
+      testSection.classList.add("hidden");
+      resultSection.classList.add("hidden");
+      classSelection.classList.remove("hidden");
+      classSelection.classList.add("intro-done");
+    });
+  }
+
+  if (startTestBtn && gradeSelect) {
+    startTestBtn.addEventListener("click", async () => {
+      selectedLevel = gradeSelect.value;
+      if (!selectedLevel) {
+        alert(window.t("alertSelectLevel"));
+        return;
+      }
+      await startLevelTest(selectedLevel);
+    });
+  }
+
+  // İlk açılışta fantastik giriş animasyonunu başlat
+  runIntroSequence(false);
+
+  async function startLevelTest(level, triggerBtn = null) {
+    const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
+    const labelSpan = triggerBtn ? triggerBtn.querySelector(".daisy-label") : null;
+    const origBtnText = labelSpan ? labelSpan.textContent : "";
+
+    if (triggerBtn) triggerBtn.disabled = true;
+    if (startTestBtn) startTestBtn.disabled = true;
+    if (labelSpan && lang !== "tr") {
+      labelSpan.textContent = "⏳";
+    }
+
     try {
-      const response = await fetch(`${API_BASE_URL}/get-questions/${encodeURIComponent(level)}`);
+      const response = await fetch(
+        `${API_BASE_URL}/get-questions/${encodeURIComponent(level)}?lang=${encodeURIComponent(lang)}`
+      );
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
@@ -166,13 +507,22 @@ if (startTestBtn && gradeSelect && testSection && resultSection) {
         return;
       }
 
-      questions = data;
+      questions = data.map((q) => ({
+        question: q.question,
+        answer: String(q.answer),
+        question_tr: q.question_tr || q.question,
+        answer_tr: String(q.answer_tr || q.answer),
+      }));
       currentQuestionIndex = 0;
       correctAnswers = 0;
       userAnswers = [];
       isTransitioning = false;
 
-      if (classSelection) classSelection.classList.add("hidden");
+      if (activeLevelBadge) {
+        activeLevelBadge.textContent = selectedLevelLabel || level.toUpperCase();
+      }
+
+      classSelection.classList.add("hidden");
       resultSection.classList.add("hidden");
       testSection.classList.remove("hidden");
       showQuestion();
@@ -180,23 +530,27 @@ if (startTestBtn && gradeSelect && testSection && resultSection) {
       console.error("Soru yüklenemedi:", error);
       alert(window.t("alertServerError"));
     } finally {
-      startTestBtn.disabled = false;
+      if (triggerBtn) triggerBtn.disabled = false;
+      if (startTestBtn) startTestBtn.disabled = false;
+      if (labelSpan && origBtnText) labelSpan.textContent = origBtnText;
     }
   }
 
-  function showQuestion() {
+  function showQuestion(preserveInput = false) {
     if (currentQuestionIndex >= questions.length) {
-      showResult();
+      showResult(false);
       return;
     }
     const q = questions[currentQuestionIndex];
     questionNumber.textContent = `${currentQuestionIndex + 1}${window.t("questionSuffix")} (${currentQuestionIndex + 1}/${questions.length})`;
     questionText.textContent = q.question;
-    answerInput.value = "";
+    if (!preserveInput) {
+      answerInput.value = "";
+      resultBox.textContent = "";
+      answerInput.focus();
+    }
     answerInput.disabled = false;
     submitAnswerBtn.disabled = false;
-    resultBox.textContent = "";
-    answerInput.focus();
   }
 
   function checkAnswer() {
@@ -209,8 +563,10 @@ if (startTestBtn && gradeSelect && testSection && resultSection) {
     submitAnswerBtn.disabled = true;
 
     const currentQ = questions[currentQuestionIndex];
-    const correctAnswer = String(currentQ.answer);
-    const isCorrect = normalizeAnswer(userAnswer) === normalizeAnswer(correctAnswer);
+    const normalizedUser = normalizeAnswer(userAnswer);
+    const isCorrect =
+      normalizedUser === normalizeAnswer(currentQ.answer) ||
+      normalizedUser === normalizeAnswer(currentQ.answer_tr);
 
     if (isCorrect) {
       correctAnswers++;
@@ -218,23 +574,25 @@ if (startTestBtn && gradeSelect && testSection && resultSection) {
       resultBox.className = "mt-3 fw-bold text-success";
       showFeedback(true);
     } else {
-      resultBox.textContent = `${window.t("feedbackWrong")} (${window.t("tableColCorrectAnswer")}: ${correctAnswer})`;
+      resultBox.textContent = `${window.t("feedbackWrong")} (${window.t("tableColCorrectAnswer")}: ${currentQ.answer})`;
       resultBox.className = "mt-3 fw-bold text-danger";
       showFeedback(false);
     }
 
     userAnswers.push({
       question: currentQ.question,
+      question_tr: currentQ.question_tr,
       userAnswer,
-      correctAnswer,
-      isCorrect
+      correctAnswer: currentQ.answer,
+      correctAnswer_tr: currentQ.answer_tr,
+      isCorrect,
     });
 
     setTimeout(() => {
       currentQuestionIndex++;
       isTransitioning = false;
       if (currentQuestionIndex < questions.length) showQuestion();
-      else showResult();
+      else showResult(true);
     }, 900);
   }
 
@@ -243,40 +601,7 @@ if (startTestBtn && gradeSelect && testSection && resultSection) {
     if (e.key === "Enter") checkAnswer();
   });
 
-  function showResult() {
-    const score = Math.round((correctAnswers / questions.length) * 100);
-    let groupKey = "groupSirin";
-    let groupLink = "sirin.html";
-
-    if (score < 25) {
-      groupKey = "groupSirin";
-      groupLink = "sirin.html";
-    } else if (score < 50) {
-      groupKey = "groupNeseli";
-      groupLink = "neseli.html";
-    } else if (score < 75) {
-      groupKey = "groupTatli";
-      groupLink = "tatli.html";
-    } else {
-      groupKey = "groupZirve";
-      groupLink = "zirve.html";
-    }
-
-    const groupLabel = window.t(groupKey);
-    lastScore = score;
-    lastGroupName = groupLabel;
-
-    testSection.classList.add("hidden");
-    resultSection.classList.remove("hidden");
-
-    scoreSummary.textContent = `${window.t("scoreLabel")}: ${correctAnswers} / ${questions.length} (${score}%)`;
-    levelResult.textContent = `${window.t("yourLevel")}: ${groupLabel}`;
-    adviceBox.textContent = `${window.t("congratsPrefix")} ${groupLabel} ${window.t("congratsSuffix")}`;
-
-    progressBar.style.width = `${score}%`;
-    progressBar.setAttribute("aria-valuenow", String(score));
-
-    // Güvenli (escaped) analiz tablosu
+  function renderAnalysisTable() {
     let tableHTML = `
       <table class="table table-bordered table-striped mb-0">
         <thead>
@@ -303,8 +628,14 @@ if (startTestBtn && gradeSelect && testSection && resultSection) {
     });
     tableHTML += "</tbody></table>";
     questionAnalysis.innerHTML = tableHTML;
+  }
 
-    if (registerSection) registerSection.classList.remove("hidden");
+  function renderResultTexts() {
+    const groupLabel = window.t(lastGroupKey);
+    scoreSummary.textContent = `${window.t("scoreLabel")}: ${correctAnswers} / ${questions.length} (${lastScore}%)`;
+    levelResult.textContent = `${window.t("yourLevel")}: ${groupLabel}`;
+    adviceBox.textContent = `${window.t("congratsPrefix")} ${groupLabel} ${window.t("congratsSuffix")}`;
+    renderAnalysisTable();
 
     if (groupLinkContainer) {
       groupLinkContainer.innerHTML = "";
@@ -313,15 +644,106 @@ if (startTestBtn && gradeSelect && testSection && resultSection) {
       goToGroup.textContent = `${groupLabel} ${window.t("goToGroupSuffix")}`;
       goToGroup.classList.add("group-button");
       goToGroup.addEventListener("click", () => {
-        window.location.href = groupLink;
+        window.location.href = lastGroupLink;
       });
       groupLinkContainer.appendChild(goToGroup);
     }
+  }
 
-    if (typeof confetti === "function") {
+  function showResult(withConfetti = true) {
+    lastScore = Math.round((correctAnswers / questions.length) * 100);
+
+    if (lastScore < 25) {
+      lastGroupKey = "groupSirin";
+      lastGroupLink = "sirin.html";
+    } else if (lastScore < 50) {
+      lastGroupKey = "groupNeseli";
+      lastGroupLink = "neseli.html";
+    } else if (lastScore < 75) {
+      lastGroupKey = "groupTatli";
+      lastGroupLink = "tatli.html";
+    } else {
+      lastGroupKey = "groupZirve";
+      lastGroupLink = "zirve.html";
+    }
+
+    testSection.classList.add("hidden");
+    resultSection.classList.remove("hidden");
+
+    progressBar.style.width = `${lastScore}%`;
+    progressBar.setAttribute("aria-valuenow", String(lastScore));
+    renderResultTexts();
+
+    if (registerSection) registerSection.classList.remove("hidden");
+
+    if (withConfetti && typeof confetti === "function") {
       confetti({ particleCount: 200, spread: 95, origin: { y: 0.6 } });
     }
   }
+
+  // === Dil değiştiğinde alt papatyaları, aktif soruları ve sonuç tablosunu güncelle ===
+  window.addEventListener("languagechange-app", async (e) => {
+    const newLang = (e.detail && e.detail.lang) || "tr";
+
+    if (activeCategory && subDaisyContainer && !subDaisyContainer.classList.contains("hidden")) {
+      renderSubDaisy(activeCategory);
+    }
+
+    const inTest = !testSection.classList.contains("hidden") && questions.length > 0;
+    const inResult = !resultSection.classList.contains("hidden") && userAnswers.length > 0;
+    if (!inTest && !inResult) return;
+
+    const mySeq = ++translateReqSeq;
+    const sourceItems = questions.map((q) => ({
+      question_tr: q.question_tr,
+      answer_tr: q.answer_tr,
+    }));
+
+    if (inTest) {
+      questionText.textContent = window.t("translatingQuestions");
+    }
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/translate-questions/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          target_lang: newLang,
+          questions: sourceItems,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const translated = await res.json();
+      if (mySeq !== translateReqSeq) return;
+
+      questions = translated.map((q) => ({
+        question: q.question,
+        answer: String(q.answer),
+        question_tr: q.question_tr,
+        answer_tr: String(q.answer_tr),
+      }));
+
+      userAnswers = userAnswers.map((a, idx) => {
+        const match = questions[idx];
+        return match
+          ? {
+              ...a,
+              question: match.question,
+              correctAnswer: match.answer,
+            }
+          : a;
+      });
+    } catch (err) {
+      console.error("Soru çevirisi başarısız:", err);
+    }
+
+    if (inTest && mySeq === translateReqSeq) {
+      showQuestion(true);
+    }
+    if (inResult && mySeq === translateReqSeq) {
+      renderResultTexts();
+    }
+  });
 
   if (saveUserBtn) {
     saveUserBtn.addEventListener("click", async () => {
@@ -329,6 +751,7 @@ if (startTestBtn && gradeSelect && testSection && resultSection) {
       const email = emailInput.value.trim();
       const phone = phoneInput.value.trim();
       const support = supportChoice.value;
+      const lastGroupName = window.t(lastGroupKey);
 
       if (!name || !email || !phone) {
         alert(window.t("alertFillForm"));
@@ -349,8 +772,8 @@ if (startTestBtn && gradeSelect && testSection && resultSection) {
             support,
             level: selectedLevel,
             score: lastScore,
-            group_name: lastGroupName
-          })
+            group_name: lastGroupName,
+          }),
         });
         savedToDb = res.ok;
       } catch (err) {

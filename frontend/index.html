@@ -10,18 +10,22 @@
 <body data-page-title-key="pageTitle">
 
   <!-- Navbar -->
-  <nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
+  <nav class="navbar navbar-expand-lg navbar-light shadow-sm">
     <div class="container">
       <a class="navbar-brand d-flex align-items-center mx-auto" href="index.html">
-        <img src="logo.png" alt="Neş’eli Matematik" width="60" height="60" class="me-2">
+        <img src="logo-nav.png" alt="Neş’eli Matematik" width="46" height="56" class="me-2">
         <span class="fw-bold text-nes fs-4" data-translate="brandName">Neş’eli Matematik</span>
       </a>
     </div>
   </nav>
 
-  <!-- Dil Seçici -->
-  <div class="language-switcher text-end px-3 py-2">
-    <select id="languageSelect" class="form-select form-select-sm d-inline-block w-auto" aria-label="Language">
+  <!-- Dil Seçici & Kontrol Çubuğu -->
+  <div class="language-switcher d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-2">
+    <div class="d-flex align-items-center gap-2">
+      <button id="replayIntroBtn" type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-translate="replayIntro">Tekrar İzle</button>
+      <button id="soundReplayBtn" type="button" class="btn btn-sm btn-light border rounded-pill px-3 d-none" data-translate="soundHint">🔊 Sesi Aç &amp; Tekrar İzle</button>
+    </div>
+    <select id="languageSelect" class="form-select form-select-sm w-auto" aria-label="Language">
       <option value="tr">Türkçe</option>
       <option value="ku">Kurdî</option>
       <option value="en">English</option>
@@ -31,43 +35,138 @@
     </select>
   </div>
 
-  <!-- Hero Section -->
-  <header class="hero text-center text-white">
-    <h1 class="display-5 fw-bold" data-translate="heroTitle">💗 Neş’eli Matematik</h1>
-    <p class="lead" data-translate="subtitle">Sınıfını seç, testi başlat ve seviyeni öğren!</p>
-  </header>
+  <!-- === FANTASTİK KUŞ + NEŞ İKON GİRİŞ & TEKNOLOJİK 4 PAPATYA ALANI === -->
+  <section id="class-selection" class="nes-showcase">
+    <div class="showcase-grid-bg" aria-hidden="true"></div>
+    <div class="showcase-glow" aria-hidden="true"></div>
 
-  <!-- Class Selection -->
-  <section id="class-selection" class="py-5 text-center">
-    <div class="container">
-      <h2 class="fw-bold mb-4" data-translate="chooseLevelTitle">Sınıfını / Seviyeni Seç</h2>
-      <select id="gradeSelect" class="form-select w-75 w-md-50 mx-auto mb-3" style="max-width: 480px;">
-        <option value="" data-translate="chooseLevelOption">Bir seviye seç...</option>
-        <option value="ilkokul_1">İlkokul 1</option>
-        <option value="ilkokul_2">İlkokul 2</option>
-        <option value="ilkokul_3">İlkokul 3</option>
-        <option value="ilkokul_4">İlkokul 4</option>
-        <option value="ortaokul_5">Ortaokul 5</option>
-        <option value="ortaokul_6">Ortaokul 6</option>
-        <option value="ortaokul_7">Ortaokul 7</option>
-        <option value="ortaokul_8">Ortaokul 8</option>
-        <option value="lise_9">Lise 9</option>
-        <option value="lise_10">Lise 10</option>
-        <option value="lise_11">Lise 11</option>
-        <option value="lise_12">Lise 12</option>
-        <option value="tyt">TYT</option>
-        <option value="ayt">AYT</option>
-        <option value="kpss">KPSS</option>
-        <option value="dgs">DGS</option>
-        <option value="ales">ALES</option>
-      </select>
-      <button id="startTest" class="btn btn-nes btn-lg text-white fw-bold mt-3" data-translate="startTest">Teste Başla 🚀</button>
+    <!-- Üst Sahne: Kuş, NEŞ İkonu ve Tak-Tak Dokunma Halkaları -->
+    <div id="nes-intro-stage" class="nes-intro-stage">
+      <div class="bird-flight-wrap" id="birdWrap" aria-hidden="true">
+        <div class="bird-trail"></div>
+        <img src="nes-bird.png" alt="NEŞ Kuş" class="nes-bird-img">
+      </div>
+
+      <div class="wordmark-drop-wrap" id="wordmarkWrap">
+        <div class="wordmark-aura" aria-hidden="true"></div>
+        <img src="nes-wordmark.png" alt="NEŞ İkon" class="nes-wordmark-img">
+      </div>
+
+      <!-- Ekrana "tak tak" dokunma halkaları -->
+      <div class="tap-surface" id="tapSurface" aria-hidden="true">
+        <span class="tap-ring tap-ring-1"></span>
+        <span class="tap-ring tap-ring-2"></span>
+        <span class="tap-core"></span>
+        <span class="tap-spark s1"></span>
+        <span class="tap-spark s2"></span>
+        <span class="tap-spark s3"></span>
+        <span class="tap-spark s4"></span>
+        <span class="tap-spark s5"></span>
+        <span class="tap-spark s6"></span>
+        <span class="tap-echo" id="tapEcho"></span>
+      </div>
+
+      <button id="skipIntroBtn" type="button" class="skip-intro-btn" data-translate="skipIntro">Animasyonu Geç</button>
     </div>
+
+    <!-- Alt Sahne: Teknolojik 4 Papatyalı Seviye Seçici -->
+    <div id="daisy-hub" class="daisy-hub">
+      <h1 class="daisy-heading" data-translate="daisyHeading">Seviye belirlemek için sınıfını belirle</h1>
+      <p class="daisy-subtitle" data-translate="subtitle">Sınıfını seç, testi başlat ve seviyeni öğren!</p>
+
+      <!-- 4 Ana Papatya (Sol Üst: İlkokul, Sağ Üst: Ortaokul, Sol Alt: Lise, Sağ Alt: Sınavlar) -->
+      <div class="main-daisy-board" id="mainDaisyBoard">
+        <svg class="circuit-overlay" viewBox="0 0 600 380" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="beamGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38BDF8" />
+              <stop offset="50%" stop-color="#818CF8" />
+              <stop offset="100%" stop-color="#FBBF24" />
+            </linearGradient>
+          </defs>
+          <path class="circuit-line cl-1" d="M300,190 L300,95 L150,95" />
+          <path class="circuit-line cl-2" d="M300,190 L300,95 L450,95" />
+          <path class="circuit-line cl-3" d="M300,190 L300,285 L150,285" />
+          <path class="circuit-line cl-4" d="M300,190 L300,285 L450,285" />
+          <circle class="circuit-node" cx="300" cy="190" r="9" />
+          <circle class="circuit-node-ring" cx="300" cy="190" r="20" />
+        </svg>
+
+        <div class="main-daisy-grid">
+          <button type="button" class="daisy-btn daisy-cat daisy-primary" data-category="ilkokul" data-order="1" aria-expanded="false">
+            <span class="daisy-flower" aria-hidden="true"></span>
+            <span class="daisy-core">
+              <span class="daisy-emoji">🌱</span>
+              <span class="daisy-label" data-translate="catPrimary">İlkokul</span>
+            </span>
+          </button>
+
+          <button type="button" class="daisy-btn daisy-cat daisy-middle" data-category="ortaokul" data-order="2" aria-expanded="false">
+            <span class="daisy-flower" aria-hidden="true"></span>
+            <span class="daisy-core">
+              <span class="daisy-emoji">📘</span>
+              <span class="daisy-label" data-translate="catMiddle">Ortaokul</span>
+            </span>
+          </button>
+
+          <button type="button" class="daisy-btn daisy-cat daisy-high" data-category="lise" data-order="3" aria-expanded="false">
+            <span class="daisy-flower" aria-hidden="true"></span>
+            <span class="daisy-core">
+              <span class="daisy-emoji">⚡</span>
+              <span class="daisy-label" data-translate="catHigh">Lise</span>
+            </span>
+          </button>
+
+          <button type="button" class="daisy-btn daisy-cat daisy-exams" data-category="sinavlar" data-order="4" aria-expanded="false">
+            <span class="daisy-flower" aria-hidden="true"></span>
+            <span class="daisy-core">
+              <span class="daisy-emoji">🏆</span>
+              <span class="daisy-label" data-translate="catExams">Sınavlar</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Seçilen Kategorinin Hemen Altında Açılan 4 Başlı Papatya -->
+      <div id="sub-daisy-container" class="sub-daisy-container hidden" aria-live="polite">
+        <div class="sub-stem-line" aria-hidden="true"></div>
+        <h2 id="subDaisyTitle" class="sub-daisy-title"></h2>
+        <p class="sub-daisy-hint" data-translate="subDaisyHint">Bir sınıf seçerek teste hemen başla!</p>
+        <div id="subDaisyGrid" class="sub-daisy-grid"></div>
+      </div>
+    </div>
+
+    <!-- Mevcut test mantığıyla uyumlu gizli select -->
+    <select id="gradeSelect" class="d-none" aria-hidden="true" tabindex="-1">
+      <option value=""></option>
+      <option value="ilkokul_1">İlkokul 1</option>
+      <option value="ilkokul_2">İlkokul 2</option>
+      <option value="ilkokul_3">İlkokul 3</option>
+      <option value="ilkokul_4">İlkokul 4</option>
+      <option value="ortaokul_5">Ortaokul 5</option>
+      <option value="ortaokul_6">Ortaokul 6</option>
+      <option value="ortaokul_7">Ortaokul 7</option>
+      <option value="ortaokul_8">Ortaokul 8</option>
+      <option value="lise_9">Lise 9</option>
+      <option value="lise_10">Lise 10</option>
+      <option value="lise_11">Lise 11</option>
+      <option value="lise_12">Lise 12</option>
+      <option value="tyt">TYT</option>
+      <option value="ayt">AYT</option>
+      <option value="kpss">KPSS</option>
+      <option value="dgs">DGS</option>
+      <option value="ales">ALES</option>
+    </select>
+    <button id="startTest" type="button" class="d-none" aria-hidden="true" tabindex="-1"></button>
   </section>
 
   <!-- Test Section -->
   <section id="test-section" class="py-5 text-center hidden">
     <div class="container">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <button id="backToCategoriesBtn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-translate="backToCategories">← Test Kategorilerine Dön</button>
+        <span id="activeLevelBadge" class="badge rounded-pill bg-primary px-3 py-2"></span>
+      </div>
       <h3 id="question-number" class="fw-bold mb-3"></h3>
       <p id="question-text" class="lead mb-4"></p>
       <input
