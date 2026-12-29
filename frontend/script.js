@@ -348,7 +348,7 @@ if (classSelection && testSection && resultSection) {
       }
       if (userGreeting) {
         const firstName = currentUser.name.split(/\s+/)[0];
-        userGreeting.textContent = `👤 ${firstName}`;
+        userGreeting.innerHTML = `<img src="nes-bird.png" alt="" class="pill-bird-icon"><span>${escapeHtml(firstName)}</span>`;
       }
       if (nameInput && !nameInput.value) nameInput.value = currentUser.name;
       if (emailInput && !emailInput.value) emailInput.value = currentUser.email;
