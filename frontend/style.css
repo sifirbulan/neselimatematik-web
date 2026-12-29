@@ -1024,6 +1024,120 @@ body {
 .ak-wrong   { background-color: #FEE2E2; color: #7F1D1D; border-color: #FCA5A5; }
 .ak-blank   { background-color: #F1F5F9; color: #334155; border-color: #CBD5E1; }
 
+/* === PDF BUTONU, GRAFİKLER & TAVSİYE PANELİ === */
+.btn-pdf {
+  background: linear-gradient(135deg, var(--nes-navy), var(--nes-blue));
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 13px 26px;
+  font-size: 1.02rem;
+  box-shadow: 0 8px 20px rgba(21, 58, 99, 0.28);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-pdf:hover,
+.btn-pdf:focus {
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(21, 58, 99, 0.36);
+}
+
+.charts-panel {
+  max-width: 960px;
+}
+
+.charts-section-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--nes-navy);
+  margin-bottom: 14px;
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.chart-card {
+  background: var(--nes-surface);
+  border: 1px solid var(--nes-border);
+  border-radius: 16px;
+  padding: 18px 14px;
+  box-shadow: 0 6px 20px rgba(21, 58, 99, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.chart-card h4 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--nes-navy);
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.donut-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--nes-muted);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-inline-end: 4px;
+}
+
+.advice-panel {
+  max-width: 900px;
+  background: linear-gradient(135deg, #F8FBFF, #EFF6FF);
+  border: 1.5px solid #BFDBFE;
+  border-inline-start: 5px solid var(--nes-blue);
+  border-radius: 16px;
+  padding: 20px 24px;
+  box-shadow: 0 6px 20px rgba(21, 58, 99, 0.06);
+}
+
+.advice-panel h3 {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--nes-navy);
+  margin-bottom: 10px;
+}
+
+.advice-list {
+  margin: 0;
+  padding-inline-start: 20px;
+  color: #1E3A5F;
+}
+
+.advice-list li {
+  margin-bottom: 8px;
+  line-height: 1.55;
+  font-size: 0.98rem;
+}
+
+.advice-list li:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 576px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

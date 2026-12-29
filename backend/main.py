@@ -119,6 +119,7 @@ class QuestionItem(BaseModel):
     answer_key: Optional[str] = None
     option_count: Optional[int] = None
     penalty_divisor: Optional[int] = None
+    difficulty: Optional[str] = None
 
 
 class TranslateQuestionsRequest(BaseModel):
@@ -257,6 +258,7 @@ def translate_question_list(raw_questions: List[dict], lang: str, rules: Optiona
         pen_div = q.get("penalty_divisor")
         if pen_div is None:
             pen_div = rules["penalty_divisor"] if rules else 4
+        diff_tag = q.get("difficulty") or ""
         normalized_items.append(
             {
                 "question_tr": q_tr,
@@ -265,6 +267,7 @@ def translate_question_list(raw_questions: List[dict], lang: str, rules: Optiona
                 "answer_key": a_key,
                 "option_count": opt_cnt,
                 "penalty_divisor": pen_div,
+                "difficulty": diff_tag,
             }
         )
 
@@ -280,6 +283,7 @@ def translate_question_list(raw_questions: List[dict], lang: str, rules: Optiona
                 "options_tr": item["options_tr"],
                 "option_count": item["option_count"],
                 "penalty_divisor": item["penalty_divisor"],
+                "difficulty": item["difficulty"],
             }
             for item in normalized_items
         ]
@@ -302,6 +306,7 @@ def translate_question_list(raw_questions: List[dict], lang: str, rules: Optiona
             "options_tr": item["options_tr"],
             "option_count": item["option_count"],
             "penalty_divisor": item["penalty_divisor"],
+            "difficulty": item["difficulty"],
         }
         for item in normalized_items
     ]
@@ -337,9 +342,12 @@ def get_questions(level: str, lang: str = Query(default="tr")):
     hard_count = total_count - easy_count - medium_count
 
     selected_questions = []
-    selected_questions.extend(random.sample(easy, min(len(easy), easy_count)))
-    selected_questions.extend(random.sample(medium, min(len(medium), medium_count)))
-    selected_questions.extend(random.sample(hard, min(len(hard), hard_count)))
+    for q in random.sample(easy, min(len(easy), easy_count)):
+        selected_questions.append({**q, "difficulty": "kolay"})
+    for q in random.sample(medium, min(len(medium), medium_count)):
+        selected_questions.append({**q, "difficulty": "orta"})
+    for q in random.sample(hard, min(len(hard), hard_count)):
+        selected_questions.append({**q, "difficulty": "zor"})
 
     random.shuffle(selected_questions)
     rules = get_level_rules(level)

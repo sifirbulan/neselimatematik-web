@@ -217,6 +217,9 @@ const statsCards = document.getElementById("statsCards");
 const scoreSummary = document.getElementById("score-summary");
 const resultPenaltyNote = document.getElementById("resultPenaltyNote");
 const progressBar = document.getElementById("progressBar");
+const downloadPdfBtn = document.getElementById("downloadPdfBtn");
+const resultChartsBox = document.getElementById("resultChartsBox");
+const recommendationsBox = document.getElementById("recommendationsBox");
 const answerKeyBox = document.getElementById("answerKeyBox");
 const questionAnalysis = document.getElementById("question-analysis");
 const levelResult = document.getElementById("levelResult");
@@ -256,6 +259,8 @@ if (classSelection && testSection && resultSection) {
   let activeCategory = null;
   let lastScore = 0;
   let lastNet = 0;
+  let testStartTime = 0;
+  let elapsedSeconds = 0;
   let lastGroupKey = "groupSirin";
   let lastGroupLink = "sirin.html";
   let isTransitioning = false;
@@ -505,6 +510,7 @@ if (classSelection && testSection && resultSection) {
           options_tr: optsTr,
           option_count: q.option_count || opts.length,
           penalty_divisor: typeof q.penalty_divisor === "number" ? q.penalty_divisor : (level.startsWith("ilkokul_") ? 0 : level.startsWith("ortaokul_") ? 3 : 4),
+          difficulty: q.difficulty || "orta",
         };
       });
 
@@ -514,6 +520,8 @@ if (classSelection && testSection && resultSection) {
       wrongAnswers = 0;
       blankAnswers = 0;
       userAnswers = [];
+      testStartTime = Date.now();
+      elapsedSeconds = 0;
       isTransitioning = false;
 
       if (activeLevelBadge) activeLevelBadge.textContent = selectedLevelLabel || level.toUpperCase();
@@ -588,13 +596,14 @@ if (classSelection && testSection && resultSection) {
     const chosenIdx = LETTERS.indexOf(chosenLetter);
     const chosenText = currentQ.options[chosenIdx] ?? chosenLetter;
 
+    // Yanlış seçildiğinde DOĞRU cevap şıkkını gösterme; sadece seçilen yanlışı kırmızı yap
     if (optionsGrid) {
       optionsGrid.querySelectorAll(".option-card").forEach((btn) => {
         btn.disabled = true;
         const l = btn.dataset.letter;
-        if (l === correctLetter) {
+        if (isCorrect && l === chosenLetter) {
           btn.classList.add("is-correct");
-        } else if (l === chosenLetter && !isCorrect) {
+        } else if (!isCorrect && l === chosenLetter) {
           btn.classList.add("is-wrong");
         } else {
           btn.classList.add("is-dim");
@@ -604,12 +613,12 @@ if (classSelection && testSection && resultSection) {
 
     if (isCorrect) {
       correctAnswers++;
-      resultBox.textContent = `${window.t("feedbackCorrect")} (${correctLetter})`;
+      resultBox.textContent = window.t("feedbackCorrect");
       resultBox.className = "mt-3 fw-bold text-success";
       showFeedback(true);
     } else {
       wrongAnswers++;
-      resultBox.textContent = `${window.t("feedbackWrong")} (${window.t("tableColCorrectAnswer")}: ${correctLetter}) ${currentQ.answer}`;
+      resultBox.textContent = window.t("feedbackWrong");
       resultBox.className = "mt-3 fw-bold text-danger";
       showFeedback(false);
     }
@@ -622,6 +631,7 @@ if (classSelection && testSection && resultSection) {
       correctLetter,
       correctAnswer: currentQ.answer,
       correctAnswer_tr: currentQ.answer_tr,
+      difficulty: currentQ.difficulty || "orta",
       status: isCorrect ? "correct" : "wrong",
     });
 
@@ -635,18 +645,15 @@ if (classSelection && testSection && resultSection) {
     if (skipQuestionBtn) skipQuestionBtn.disabled = true;
     blankAnswers++;
 
+    // Boş geçildiğinde de doğru cevap şıkkını gösterme
     if (optionsGrid) {
       optionsGrid.querySelectorAll(".option-card").forEach((btn) => {
         btn.disabled = true;
-        if (btn.dataset.letter === currentQ.answer_key) {
-          btn.classList.add("is-correct");
-        } else {
-          btn.classList.add("is-dim");
-        }
+        btn.classList.add("is-dim");
       });
     }
 
-    resultBox.textContent = `${window.t("feedbackBlank")} (${currentQ.answer_key}) ${currentQ.answer}`;
+    resultBox.textContent = window.t("feedbackBlank");
     resultBox.className = "mt-3 fw-bold text-secondary";
 
     userAnswers.push({
@@ -657,6 +664,7 @@ if (classSelection && testSection && resultSection) {
       correctLetter: currentQ.answer_key,
       correctAnswer: currentQ.answer,
       correctAnswer_tr: currentQ.answer_tr,
+      difficulty: currentQ.difficulty || "orta",
       status: "blank",
     });
 
@@ -733,6 +741,352 @@ if (classSelection && testSection && resultSection) {
     answerKeyBox.innerHTML = html;
   }
 
+  function formatDuration(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function computeDifficultyStats() {
+    const stats = {
+      kolay: { total: 0, correct: 0 },
+      orta: { total: 0, correct: 0 },
+      zor: { total: 0, correct: 0 },
+    };
+    userAnswers.forEach((a) => {
+      const k = stats[a.difficulty] ? a.difficulty : "orta";
+      stats[k].total++;
+      if (a.status === "correct") stats[k].correct++;
+    });
+    return stats;
+  }
+
+  function buildChartsHtml() {
+    const total = Math.max(1, userAnswers.length);
+    const r = 52;
+    const C = 2 * Math.PI * r;
+    const lenCorrect = (correctAnswers / total) * C;
+    const lenWrong = (wrongAnswers / total) * C;
+    const lenBlank = (blankAnswers / total) * C;
+
+    const donutSvg = `
+      <svg viewBox="0 0 150 150" width="150" height="150" aria-label="Distribution">
+        <circle cx="75" cy="75" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="20"/>
+        <circle cx="75" cy="75" r="${r}" fill="none" stroke="#16A34A" stroke-width="20"
+          stroke-dasharray="${lenCorrect} ${C}" stroke-dashoffset="0" transform="rotate(-90 75 75)"/>
+        <circle cx="75" cy="75" r="${r}" fill="none" stroke="#DC2626" stroke-width="20"
+          stroke-dasharray="${lenWrong} ${C}" stroke-dashoffset="${-lenCorrect}" transform="rotate(-90 75 75)"/>
+        <circle cx="75" cy="75" r="${r}" fill="none" stroke="#94A3B8" stroke-width="20"
+          stroke-dasharray="${lenBlank} ${C}" stroke-dashoffset="${-(lenCorrect + lenWrong)}" transform="rotate(-90 75 75)"/>
+        <text x="75" y="71" text-anchor="middle" font-size="22" font-weight="800" fill="#153A63">%${lastScore}</text>
+        <text x="75" y="90" text-anchor="middle" font-size="11" font-weight="600" fill="#4A6583">${escapeHtml(window.t("netLabel"))}: ${escapeHtml(formatNet(lastNet))}</text>
+      </svg>
+    `;
+
+    const dStats = computeDifficultyStats();
+    const bars = [
+      { key: "kolay", label: window.t("diffEasy"), color: "#22C55E" },
+      { key: "orta", label: window.t("diffMedium"), color: "#3B82F6" },
+      { key: "zor", label: window.t("diffHard"), color: "#B31217" },
+    ];
+    let barsSvgInner = "";
+    bars.forEach((b, i) => {
+      const s = dStats[b.key];
+      const pct = s.total > 0 ? Math.round((s.correct / s.total) * 100) : 0;
+      const x = 28 + i * 68;
+      const maxH = 92;
+      const h = Math.max(4, Math.round((pct / 100) * maxH));
+      const y = 112 - h;
+      barsSvgInner += `
+        <rect x="${x}" y="20" width="44" height="${maxH}" rx="8" fill="#EEF2F6"/>
+        <rect x="${x}" y="${y}" width="44" height="${h}" rx="8" fill="${b.color}"/>
+        <text x="${x + 22}" y="${y - 5}" text-anchor="middle" font-size="11" font-weight="700" fill="#153A63">%${pct}</text>
+        <text x="${x + 22}" y="129" text-anchor="middle" font-size="11" font-weight="700" fill="#153A63">${escapeHtml(b.label)}</text>
+        <text x="${x + 22}" y="143" text-anchor="middle" font-size="10" fill="#64748B">${s.correct}/${s.total}</text>
+      `;
+    });
+    const barSvg = `<svg viewBox="0 0 236 150" width="236" height="150" aria-label="Difficulty">${barsSvgInner}</svg>`;
+
+    // Kümülatif doğruluk çizgi grafiği
+    let runCorrect = 0;
+    const pts = [];
+    userAnswers.forEach((a, idx) => {
+      if (a.status === "correct") runCorrect++;
+      const pct = (runCorrect / (idx + 1)) * 100;
+      const x = userAnswers.length === 1 ? 115 : 24 + (idx / (userAnswers.length - 1)) * 188;
+      const y = 118 - (pct / 100) * 92;
+      pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    });
+    const areaPts = pts.length ? `24,118 ${pts.join(" ")} ${pts[pts.length - 1].split(",")[0]},118` : "";
+    const trendSvg = `
+      <svg viewBox="0 0 236 150" width="236" height="150" aria-label="Trend">
+        <line x1="24" y1="26" x2="212" y2="26" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+        <line x1="24" y1="72" x2="212" y2="72" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+        <line x1="24" y1="118" x2="212" y2="118" stroke="#CBD5E1"/>
+        <text x="19" y="30" text-anchor="end" font-size="9" fill="#64748B">100</text>
+        <text x="19" y="76" text-anchor="end" font-size="9" fill="#64748B">50</text>
+        <text x="19" y="121" text-anchor="end" font-size="9" fill="#64748B">0</text>
+        ${areaPts ? `<polygon points="${areaPts}" fill="rgba(79,141,247,0.16)"/>` : ""}
+        ${pts.length ? `<polyline points="${pts.join(" ")}" fill="none" stroke="#2B6296" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>` : ""}
+        <text x="118" y="140" text-anchor="middle" font-size="10" fill="#64748B">1 → ${userAnswers.length}. ${escapeHtml(window.t("tableColQuestion"))}</text>
+      </svg>
+    `;
+
+    return `
+      <div class="charts-section-title">${escapeHtml(window.t("chartsTitle"))}</div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h4>${escapeHtml(window.t("chartDistTitle"))}</h4>
+          ${donutSvg}
+          <div class="donut-legend">
+            <span><i class="legend-dot" style="background:#16A34A"></i>${escapeHtml(window.t("correctCountLabel"))}: ${correctAnswers}</span>
+            <span><i class="legend-dot" style="background:#DC2626"></i>${escapeHtml(window.t("wrongCountLabel"))}: ${wrongAnswers}</span>
+            <span><i class="legend-dot" style="background:#94A3B8"></i>${escapeHtml(window.t("blankCountLabel"))}: ${blankAnswers}</span>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h4>${escapeHtml(window.t("chartDiffTitle"))}</h4>
+          ${barSvg}
+        </div>
+        <div class="chart-card">
+          <h4>${escapeHtml(window.t("chartTrendTitle"))}</h4>
+          ${trendSvg}
+        </div>
+      </div>
+    `;
+  }
+
+  function buildAdviceList() {
+    const tips = [];
+    const dStats = computeDifficultyStats();
+    const easyPct = dStats.kolay.total ? Math.round((dStats.kolay.correct / dStats.kolay.total) * 100) : 0;
+    const medPct = dStats.orta.total ? Math.round((dStats.orta.correct / dStats.orta.total) * 100) : 0;
+    const hardPct = dStats.zor.total ? Math.round((dStats.zor.correct / dStats.zor.total) * 100) : 0;
+    const avgSec = userAnswers.length ? Math.round(elapsedSeconds / userAnswers.length) : 0;
+
+    if (lastScore < 25) {
+      tips.push("Şirin Grubu seviyesindesin: Temel kavramlardan başlayarak günde 15-20 dakikalık düzenli tekrar ve çözümlü örneklerle sağlam bir temel oluşturabilirsin.");
+    } else if (lastScore < 50) {
+      tips.push("Neşeli Grubu seviyesindesin: Konu eksiğini kapatıp her gün kısa (10-15 soruluk) karma pratik testlerle netlerini hızla yükseltebilirsin.");
+    } else if (lastScore < 75) {
+      tips.push("Tatlı Grubu seviyesindesin: Genel düzeyin iyi! Yanlış yaptığın soruları inceleyip eksik alt başlıklara odaklanarak Zirve Grubu'na geçebilirsin.");
+    } else {
+      tips.push("Zirve Grubu seviyesindesin: Harika bir performans! Süreli karma denemelerle hızını ve dikkati koruyarak zirvedeki yerini pekiştirebilirsin.");
+    }
+
+    if (easyPct < 70 && dStats.kolay.total > 0) {
+      tips.push(`Kolay sorularda başarın %${easyPct} (${dStats.kolay.correct}/${dStats.kolay.total}). İşlem hatası yapmamak için dört işlem ve temel kavramları kısa tekrarlarla güçlendir.`);
+    } else if (medPct < 60 && dStats.orta.total > 0) {
+      tips.push(`Orta düzey sorularda başarın %${medPct} (${dStats.orta.correct}/${dStats.orta.total}). Problem kurma ve günlük hayat sorularında adım adım çözüm pratiği yap.`);
+    } else if (hardPct < 55 && dStats.zor.total > 0) {
+      tips.push(`Zor sorularda başarın %${hardPct} (${dStats.zor.correct}/${dStats.zor.total}). İleri düzey yeni nesil ve mantık sorularına ekstra zaman ayırarak fark yaratabilirsin.`);
+    }
+
+    if (penaltyDivisor > 0 && wrongAnswers >= penaltyDivisor) {
+      const lost = formatNet(wrongAnswers / penaltyDivisor);
+      tips.push(`Bu sınavda ${penaltyDivisor} yanlış 1 doğruyu götürdüğü için ${wrongAnswers} yanlış cevabın toplam ${lost} net kaybına yol açtı. Emin olmadığın soruları boş bırakmak netini korur.`);
+    } else if (penaltyDivisor === 0 && blankAnswers > 0) {
+      tips.push(`İlkokul testinde yanlışlar doğruyu götürmüyor! Boş bıraktığın ${blankAnswers} soruda da en mantıklı tahminini işaretleyebilirsin.`);
+    }
+
+    if (avgSec > 0) {
+      if (avgSec < 10) {
+        tips.push(`Soru başına ortalama ${avgSec} saniye harcadın. Çok hızlı çözüyorsun; aceleden kaynaklı dikkat hatalarını azaltmak için şıkları işaretlerken bir kez daha kontrol et.`);
+      } else if (avgSec > 90) {
+        tips.push(`Soru başına ortalama ${avgSec} saniye harcadın. Zaman yönetimi için takıldığın soruları geçip önce kolay sorulara odaklanmayı deneyebilirsin.`);
+      } else {
+        tips.push(`Soru başına ortalama ${avgSec} saniye harcayarak dengeli bir sınav temposu yakaladın.`);
+      }
+    }
+
+    tips.push("Haftada en az 2 kez bu seviye testini tekrar ederek gelişimini grafiklerden takip edebilir ve uzman öğretmenlerimizden bireysel çalışma planı alabilirsin.");
+    return tips;
+  }
+
+  function renderRecommendations() {
+    if (!recommendationsBox) return;
+    const tips = buildAdviceList();
+    recommendationsBox.innerHTML = `
+      <h3>${escapeHtml(window.t("adviceTitle"))}</h3>
+      <ul class="advice-list">${tips.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+    `;
+  }
+
+  function openPdfReport() {
+    const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
+    const dir = lang === "ar" ? "rtl" : "ltr";
+    const studentName = (nameInput && nameInput.value.trim()) || window.t("reportAnonymous");
+    const groupLabel = window.t(lastGroupKey);
+    const netText = formatNet(lastNet);
+    const dateStr = new Date().toLocaleString(lang === "tr" ? "tr-TR" : lang);
+    const logoUrl = new URL("logo-nav.png", window.location.href).href;
+    const tips = buildAdviceList();
+
+    const akHtml = userAnswers
+      .map((a, i) => {
+        const cls = a.status === "correct" ? "ak-c" : a.status === "wrong" ? "ak-w" : "ak-b";
+        return `<span class="ak ${cls}">${i + 1}:${escapeHtml(a.correctLetter)}</span>`;
+      })
+      .join("");
+
+    const rowsHtml = userAnswers
+      .map((a, i) => {
+        const userDisp = a.status === "blank" ? window.t("blankTag") : `${a.chosenLetter}) ${a.chosenText}`;
+        const rightDisp = `${a.correctLetter}) ${a.correctAnswer}`;
+        const diffLabel = a.difficulty === "kolay" ? window.t("diffEasy") : a.difficulty === "zor" ? window.t("diffHard") : window.t("diffMedium");
+        const icon = a.status === "correct" ? "✅" : a.status === "wrong" ? "❌" : "⚪";
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${escapeHtml(diffLabel)}</td>
+            <td style="text-align:start">${escapeHtml(a.question)}</td>
+            <td>${escapeHtml(userDisp)}</td>
+            <td><strong>${escapeHtml(rightDisp)}</strong></td>
+            <td>${icon}</td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    const reportHtml = `<!DOCTYPE html>
+<html lang="${escapeHtml(lang)}" dir="${dir}">
+<head>
+  <meta charset="UTF-8">
+  <title>Neş'eli Matematik - ${escapeHtml(window.t("reportTitle"))}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, Arial, sans-serif; color: #153A63; margin: 0; padding: 24px; background: #F4F7FB; }
+    .sheet { max-width: 960px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 28px 32px; box-shadow: 0 10px 30px rgba(21,58,99,0.1); }
+    .toolbar { text-align: center; margin-bottom: 16px; }
+    .print-btn { background: #B31217; color: #fff; border: none; border-radius: 10px; padding: 12px 24px; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .header { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #B31217; padding-bottom: 14px; margin-bottom: 20px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { height: 58px; width: auto; }
+    .brand h1 { margin: 0; font-size: 22px; color: #153A63; }
+    .brand p { margin: 2px 0 0; font-size: 13px; color: #4A6583; }
+    .meta { text-align: end; font-size: 12.5px; color: #334155; line-height: 1.6; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+    .stat { border: 1.5px solid #D9E4F0; border-radius: 12px; padding: 12px; text-align: center; }
+    .stat .val { font-size: 24px; font-weight: 800; }
+    .stat .lbl { font-size: 12px; color: #475569; margin-top: 2px; }
+    .s-c { background: #F0FDF4; border-color: #86EFAC; color: #15803D; }
+    .s-w { background: #FEF2F2; border-color: #FCA5A5; color: #B91C1C; }
+    .s-b { background: #F8FAFC; border-color: #CBD5E1; color: #475569; }
+    .s-n { background: #EFF6FF; border-color: #93C5FD; color: #153A63; }
+    .summary-bar { background: #153A63; color: #fff; border-radius: 10px; padding: 10px 16px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13.5px; font-weight: 600; margin-bottom: 18px; }
+    .charts-section-title { font-size: 16px; font-weight: 800; margin: 16px 0 10px; color: #153A63; }
+    .charts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    .chart-card { border: 1px solid #D9E4F0; border-radius: 12px; padding: 12px 8px; text-align: center; break-inside: avoid; }
+    .chart-card h4 { margin: 0 0 8px; font-size: 12.5px; color: #153A63; }
+    .donut-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 10.5px; color: #475569; margin-top: 4px; }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 3px; }
+    .advice { background: #EFF6FF; border: 1px solid #BFDBFE; border-inline-start: 4px solid #2B6296; border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; break-inside: avoid; }
+    .advice h3 { margin: 0 0 8px; font-size: 15px; }
+    .advice ul { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.55; color: #1E3A5F; }
+    .ak-box { border: 1px solid #D9E4F0; border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; break-inside: avoid; }
+    .ak-box h3 { margin: 0 0 8px; font-size: 14px; }
+    .ak-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ak { padding: 4px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; border: 1px solid #CBD5E1; }
+    .ak-c { background: #DCFCE7; color: #14532D; border-color: #86EFAC; }
+    .ak-w { background: #FEE2E2; color: #7F1D1D; border-color: #FCA5A5; }
+    .ak-b { background: #F1F5F9; color: #334155; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th, td { border: 1px solid #D9E4F0; padding: 6px 8px; text-align: center; vertical-align: middle; }
+    th { background: #153A63; color: #fff; font-weight: 700; }
+    tr { break-inside: avoid; }
+    .footer-note { margin-top: 18px; text-align: center; font-size: 11px; color: #64748B; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .sheet { box-shadow: none; padding: 12px; }
+      .toolbar { display: none !important; }
+      @page { size: A4; margin: 12mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="print-btn" onclick="window.print()">🖨️ ${escapeHtml(window.t("reportPrintBtn"))}</button>
+  </div>
+  <div class="sheet">
+    <div class="header">
+      <div class="brand">
+        <img src="${logoUrl}" alt="NEŞ Logo">
+        <div>
+          <h1>Neş'eli Matematik</h1>
+          <p>${escapeHtml(window.t("reportTitle"))}</p>
+        </div>
+      </div>
+      <div class="meta">
+        <div><strong>${escapeHtml(window.t("reportStudent"))}:</strong> ${escapeHtml(studentName)}</div>
+        <div><strong>${escapeHtml(window.t("reportLevel"))}:</strong> ${escapeHtml(selectedLevelLabel || selectedLevel.toUpperCase())}</div>
+        <div><strong>${escapeHtml(window.t("reportDate"))}:</strong> ${escapeHtml(dateStr)}</div>
+        <div><strong>${escapeHtml(window.t("reportDuration"))}:</strong> ${escapeHtml(formatDuration(elapsedSeconds))}</div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat s-c"><div class="val">${correctAnswers}</div><div class="lbl">${escapeHtml(window.t("correctCountLabel"))}</div></div>
+      <div class="stat s-w"><div class="val">${wrongAnswers}</div><div class="lbl">${escapeHtml(window.t("wrongCountLabel"))}</div></div>
+      <div class="stat s-b"><div class="val">${blankAnswers}</div><div class="lbl">${escapeHtml(window.t("blankCountLabel"))}</div></div>
+      <div class="stat s-n"><div class="val">${escapeHtml(netText)}</div><div class="lbl">${escapeHtml(window.t("netLabel"))}</div></div>
+    </div>
+
+    <div class="summary-bar">
+      <span>${escapeHtml(window.t("yourLevel"))}: ${escapeHtml(groupLabel)}</span>
+      <span>${escapeHtml(window.t("netLabel"))}: ${escapeHtml(netText)} / ${questions.length} (%${lastScore})</span>
+      <span>${escapeHtml(penaltyRuleText(penaltyDivisor))}</span>
+    </div>
+
+    ${buildChartsHtml()}
+
+    <div class="advice">
+      <h3>${escapeHtml(window.t("adviceTitle"))}</h3>
+      <ul>${tips.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+    </div>
+
+    <div class="ak-box">
+      <h3>${escapeHtml(window.t("answerKeyTitle"))}</h3>
+      <div class="ak-grid">${akHtml}</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>${escapeHtml(window.t("reportLevel"))}</th>
+          <th style="text-align:start">${escapeHtml(window.t("tableColQuestion"))}</th>
+          <th>${escapeHtml(window.t("tableColYourAnswer"))}</th>
+          <th>${escapeHtml(window.t("tableColCorrectAnswer"))}</th>
+          <th>${escapeHtml(window.t("tableColStatus"))}</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+
+    <div class="footer-note">Neş'eli Matematik • Neden Eğitim Şart? • WhatsApp: +90 505 707 41 71</div>
+  </div>
+  <script>
+    window.addEventListener("load", () => {
+      setTimeout(() => { try { window.print(); } catch (e) {} }, 400);
+    });
+  </script>
+</body>
+</html>`;
+
+    const win = window.open("", "_blank");
+    if (!win) {
+      alert("Lütfen tarayıcıda açılır pencerelere (pop-up) izin verin ve tekrar deneyin.");
+      return;
+    }
+    win.document.open();
+    win.document.write(reportHtml);
+    win.document.close();
+  }
+
+  if (downloadPdfBtn) {
+    downloadPdfBtn.addEventListener("click", openPdfReport);
+  }
+
   function renderResultTexts() {
     const groupLabel = window.t(lastGroupKey);
     const netText = formatNet(lastNet);
@@ -758,11 +1112,13 @@ if (classSelection && testSection && resultSection) {
       `;
     }
 
-    scoreSummary.textContent = `${window.t("netLabel")}: ${netText} / ${questions.length} (${lastScore}%)`;
+    scoreSummary.textContent = `${window.t("netLabel")}: ${netText} / ${questions.length} (${lastScore}%) • ${window.t("reportDuration")}: ${formatDuration(elapsedSeconds)}`;
     if (resultPenaltyNote) resultPenaltyNote.textContent = penaltyRuleText(penaltyDivisor);
     levelResult.textContent = `${window.t("yourLevel")}: ${groupLabel}`;
     adviceBox.textContent = `${window.t("congratsPrefix")} ${groupLabel} ${window.t("congratsSuffix")}`;
 
+    if (resultChartsBox) resultChartsBox.innerHTML = buildChartsHtml();
+    renderRecommendations();
     renderAnswerKeyGrid();
     renderAnalysisTable();
 
@@ -780,6 +1136,9 @@ if (classSelection && testSection && resultSection) {
   }
 
   function showResult(withConfetti = true) {
+    if (testStartTime > 0 && elapsedSeconds === 0) {
+      elapsedSeconds = Math.max(1, Math.round((Date.now() - testStartTime) / 1000));
+    }
     const rawPenalty = penaltyDivisor > 0 ? wrongAnswers / penaltyDivisor : 0;
     lastNet = Math.max(0, correctAnswers - rawPenalty);
     lastScore = Math.round((lastNet / questions.length) * 100);
@@ -832,6 +1191,7 @@ if (classSelection && testSection && resultSection) {
       answer_key: q.answer_key,
       option_count: q.option_count,
       penalty_divisor: q.penalty_divisor,
+      difficulty: q.difficulty,
     }));
 
     if (inTest) {
@@ -861,6 +1221,7 @@ if (classSelection && testSection && resultSection) {
         options_tr: Array.isArray(q.options_tr) ? q.options_tr.map(String) : [],
         option_count: q.option_count,
         penalty_divisor: q.penalty_divisor,
+        difficulty: q.difficulty || "orta",
       }));
 
       userAnswers = userAnswers.map((a, idx) => {
