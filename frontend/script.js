@@ -253,6 +253,8 @@ const subDaisyGrid = document.getElementById("subDaisyGrid");
 
 // Kimlik doğrulama DOM elemanları
 const openAuthBtn = document.getElementById("openAuthBtn");
+const postExamAuthBanner = document.getElementById("postExamAuthBanner");
+const postExamAuthBtn = document.getElementById("postExamAuthBtn");
 const userMenuWrap = document.getElementById("userMenuWrap");
 const userGreeting = document.getElementById("userGreeting");
 const openHistoryBtn = document.getElementById("openHistoryBtn");
@@ -440,6 +442,7 @@ if (classSelection && testSection && resultSection) {
 
   // === Kullanıcı Oturum & Tek Sınav Kilidi Durumu ===
   const AUTH_TOKEN_KEY = "nes_auth_token";
+  const PENDING_ATTEMPT_KEY = "nes_pending_attempt";
   let authToken = localStorage.getItem(AUTH_TOKEN_KEY) || "";
   let currentUser = null;
   let userAttempts = [];
@@ -514,6 +517,37 @@ if (classSelection && testSection && resultSection) {
     }
   }
 
+  function flushPendingAttempt() {
+    const raw = localStorage.getItem(PENDING_ATTEMPT_KEY);
+    if (!raw || !currentUser || !authToken) return;
+    let payload = null;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      localStorage.removeItem(PENDING_ATTEMPT_KEY);
+      return;
+    }
+    if (!payload || !payload.level) return;
+    fetch(`${API_BASE_URL}/exam-attempts/`, {
+      method: "POST",
+      headers: getAuthHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(payload),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        localStorage.removeItem(PENDING_ATTEMPT_KEY);
+        if (data && Array.isArray(data.attempts)) {
+          userAttempts = data.attempts;
+          completedLevels = new Set(data.completed_levels || userAttempts.map((a) => a.level));
+        }
+        if (postExamAuthBanner) postExamAuthBanner.classList.add("d-none");
+        if (activeCategory && subDaisyContainer && !subDaisyContainer.classList.contains("hidden")) {
+          renderSubDaisy(activeCategory);
+        }
+      })
+      .catch(() => {});
+  }
+
   function applyAuthSession(data) {
     if (data.token) {
       authToken = data.token;
@@ -522,7 +556,9 @@ if (classSelection && testSection && resultSection) {
     currentUser = data.user || null;
     userAttempts = Array.isArray(data.attempts) ? data.attempts : [];
     completedLevels = new Set(Array.isArray(data.completed_levels) ? data.completed_levels : userAttempts.map((a) => a.level));
+    if (postExamAuthBanner && currentUser) postExamAuthBanner.classList.add("d-none");
     updateAuthUI();
+    flushPendingAttempt();
   }
 
   function clearAuthSession() {
@@ -616,6 +652,7 @@ if (classSelection && testSection && resultSection) {
   }
 
   if (openAuthBtn) openAuthBtn.addEventListener("click", () => openAuthDialog("", "login"));
+  if (postExamAuthBtn) postExamAuthBtn.addEventListener("click", () => openAuthDialog(window.t("postExamAuthDesc"), "login"));
   if (tabLoginBtn) tabLoginBtn.addEventListener("click", () => switchAuthTab("login"));
   if (tabRegisterBtn) tabRegisterBtn.addEventListener("click", () => switchAuthTab("register"));
 
@@ -863,11 +900,8 @@ if (classSelection && testSection && resultSection) {
         ${isDone ? `<span class="hex-lock-badge">${escapeHtml(window.t("authCompletedBadge"))}</span>` : ""}
       `;
       btn.addEventListener("click", async () => {
-        if (!currentUser) {
-          openAuthDialog(window.t("authLoginRequired"), "login");
-          return;
-        }
-        if (completedLevels.has(item.value)) {
+        // Sınavlara giriş engeli yok; yalnızca giriş yapmış kullanıcı aynı sınava ikinci kez giremez
+        if (currentUser && completedLevels.has(item.value)) {
           const prev = userAttempts.find((a) => a.level === item.value);
           const extra = prev ? ` (Net: ${formatNet(Number(prev.net_score))}, %${prev.score_pct})` : "";
           alert(`${window.t("authAlreadyTaken")}${extra}`);
@@ -1653,31 +1687,39 @@ if (classSelection && testSection && resultSection) {
 
     if (registerSection) registerSection.classList.remove("hidden");
 
-    // Giriş yapmış öğrencinin sınav sonucunu veritabanına kaydet ve bu sınavı kilitle
-    if (currentUser && authToken && !completedLevels.has(selectedLevel)) {
-      completedLevels.add(selectedLevel);
-      fetch(`${API_BASE_URL}/exam-attempts/`, {
-        method: "POST",
-        headers: getAuthHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({
-          level: selectedLevel,
-          correct_count: correctAnswers,
-          wrong_count: wrongAnswers,
-          blank_count: blankAnswers,
-          net_score: Number(lastNet.toFixed(2)),
-          score_pct: lastScore,
-          group_name: window.t(lastGroupKey),
-          duration_sec: elapsedSeconds,
-        }),
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data && Array.isArray(data.attempts)) {
-            userAttempts = data.attempts;
-            completedLevels = new Set(data.completed_levels || userAttempts.map((a) => a.level));
-          }
+    // Giriş yapmışsa sonucu hemen kaydet ve kilitle; giriş yapmamışsa sınav sonunda isteğe bağlı giriş öner
+    const attemptPayload = {
+      level: selectedLevel,
+      correct_count: correctAnswers,
+      wrong_count: wrongAnswers,
+      blank_count: blankAnswers,
+      net_score: Number(lastNet.toFixed(2)),
+      score_pct: lastScore,
+      group_name: window.t(lastGroupKey),
+      duration_sec: elapsedSeconds,
+    };
+
+    if (currentUser && authToken) {
+      if (postExamAuthBanner) postExamAuthBanner.classList.add("d-none");
+      if (!completedLevels.has(selectedLevel)) {
+        completedLevels.add(selectedLevel);
+        fetch(`${API_BASE_URL}/exam-attempts/`, {
+          method: "POST",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify(attemptPayload),
         })
-        .catch(() => {});
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && Array.isArray(data.attempts)) {
+              userAttempts = data.attempts;
+              completedLevels = new Set(data.completed_levels || userAttempts.map((a) => a.level));
+            }
+          })
+          .catch(() => {});
+      }
+    } else {
+      localStorage.setItem(PENDING_ATTEMPT_KEY, JSON.stringify(attemptPayload));
+      if (postExamAuthBanner) postExamAuthBanner.classList.remove("d-none");
     }
 
     if (withConfetti && typeof confetti === "function") {
