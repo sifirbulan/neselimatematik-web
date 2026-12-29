@@ -286,10 +286,47 @@
           <option value="Hayır" data-translate="supportNo">Hayır, şimdilik istemiyorum</option>
         </select>
 
-        <p class="small text-muted mb-2" data-translate="savePdfHint">📄 Gönderdiğinde sınav sonuçların otomatik olarak PDF raporuna dönüştürülüp uzman bağlantısıyla iletilir.</p>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" id="kvkkConsentCheck" checked>
+          <label class="form-check-label small text-muted" for="kvkkConsentCheck" data-translate="kvkkConsentLabel">Sınav sonuçlarımın değerlendirilmesi ve yapay zeka / uzman eğitim danışmanı bilgilendirmesi için açık rıza veriyorum (18 yaş altı için veli onayı ile).</label>
+        </div>
 
-        <button id="saveUser" class="btn btn-nes text-white fw-bold w-100" data-translate="saveButton">Kaydet ve Uzmanla İletişime Geç 💬</button>
+        <p class="small text-muted mb-2" data-translate="savePdfHint">📄 Gönderdiğinde PDF sınav raporun oluşturulur ve Neş'eli AI Eğitim Danışmanı ön görüşmeyi başlatır; ders aşamasında gerçek uzmanımız devreye girer.</p>
+
+        <button id="saveUser" class="btn btn-nes text-white fw-bold w-100" data-translate="saveButton">Kaydet ve AI Danışmanla Görüş 🤖</button>
         <div id="registerResultBox" class="register-result-box d-none mt-3" role="status" aria-live="polite"></div>
+
+        <!-- Neş'eli AI Eğitim Danışmanı Sohbet & Nitelikli İnsan Devri Paneli -->
+        <div id="aiAdvisorPanel" class="ai-advisor-panel d-none mt-3" aria-live="polite">
+          <div class="ai-advisor-header">
+            <div class="d-flex align-items-center gap-2">
+              <span class="ai-advisor-avatar" aria-hidden="true">🤖</span>
+              <div>
+                <div class="ai-advisor-title" data-translate="aiAdvisorTitle">Neş'eli AI Eğitim Danışmanı</div>
+                <span id="aiStageBadge" class="ai-stage-badge" data-translate="aiStageQualifying">Ön Değerlendirme</span>
+              </div>
+            </div>
+            <a id="aiPdfQuickLink" href="#" download class="btn btn-sm btn-light fw-bold d-none" data-translate="aiPdfShortBtn">📄 PDF</a>
+          </div>
+
+          <div id="aiAdvisorMessages" class="ai-advisor-messages"></div>
+          <div id="aiAdvisorQuickReplies" class="ai-quick-replies"></div>
+
+          <div class="ai-advisor-input-row">
+            <input type="text" id="aiAdvisorInput" class="form-control form-control-sm" placeholder="Sorunu veya tercihini yaz..." data-translate-placeholder="aiAdvisorPlaceholder">
+            <button type="button" id="aiAdvisorSendBtn" class="btn btn-sm btn-nes text-white fw-bold px-3" data-translate="aiAdvisorSendBtn">Gönder</button>
+          </div>
+
+          <div id="aiHandoffBox" class="ai-handoff-card d-none">
+            <div class="ai-handoff-title" data-translate="aiHandoffReadyTitle">👩‍🏫 Gerçek Eğitim Uzmanına Devre Hazır!</div>
+            <pre id="aiHandoffSummary" class="ai-handoff-summary"></pre>
+            <div class="register-result-actions">
+              <a id="aiHandoffWaLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success" data-translate="aiHandoffWaBtn">💬 Gerçek Uzmana Devret (PDF + Özet)</a>
+              <a id="aiHandoffPdfLink" href="#" download class="btn btn-sm btn-outline-primary" data-translate="downloadResultPdfBtn">📄 PDF Sonuç Raporunu İndir</a>
+              <button type="button" id="aiHandoffShareBtn" class="btn btn-sm btn-primary d-none" data-translate="shareResultPdfNativeBtn">📎 PDF Dosyasını Paylaş</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <button id="restartTest" class="btn btn-nes text-white fw-bold mt-4" data-translate="restartTest">Tekrar Dene 🔁</button>

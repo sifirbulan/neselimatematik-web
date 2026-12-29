@@ -30,8 +30,10 @@ from pydantic import BaseModel, Field
 
 try:
     from backend.pdf_report import build_safe_pdf_filename, generate_exam_result_pdf
+    from backend.ai_advisor import build_initial_greeting, is_gemini_configured, run_advisor_turn
 except ImportError:
     from pdf_report import build_safe_pdf_filename, generate_exam_result_pdf
+    from ai_advisor import build_initial_greeting, is_gemini_configured, run_advisor_turn
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
@@ -243,6 +245,32 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS advisor_sessions (
+                session_id TEXT PRIMARY KEY,
+                registration_id INTEGER,
+                student_name TEXT NOT NULL,
+                email TEXT,
+                phone TEXT,
+                level TEXT,
+                level_label TEXT,
+                group_name TEXT,
+                score_pct INTEGER,
+                pdf_url TEXT,
+                pdf_token TEXT,
+                stage TEXT NOT NULL DEFAULT 'QUALIFYING',
+                slots_json TEXT,
+                messages_json TEXT,
+                exam_context_json TEXT,
+                handoff_summary TEXT,
+                consent_given INTEGER NOT NULL DEFAULT 1,
+                handoff_notified INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+            """
+        )
         conn.commit()
 
 
@@ -412,7 +440,26 @@ class RegisterRequest(BaseModel):
     level: str = Field(..., min_length=1, max_length=60)
     score: Optional[int] = Field(default=None, ge=0, le=100)
     group_name: Optional[str] = Field(default=None, max_length=80)
+    consent_given: bool = Field(default=True)
+    use_ai_advisor: bool = Field(default=True)
     exam_report: Optional[ExamReportPayload] = None
+
+
+class AdvisorChatMessage(BaseModel):
+    role: str = Field(..., pattern="^(user|assistant)$")
+    content: str = Field(..., min_length=1, max_length=1500)
+
+
+class AdvisorChatRequest(BaseModel):
+    session_id: str = Field(..., min_length=4, max_length=80)
+    message: str = Field(..., min_length=1, max_length=1200)
+    exam_context: Optional[Dict[str, Any]] = None
+    history: Optional[List[AdvisorChatMessage]] = None
+    slots: Optional[Dict[str, Any]] = None
+    pdf_url: Optional[str] = Field(default="", max_length=1600)
+    pdf_token: Optional[str] = Field(default="", max_length=1500)
+    student_email: Optional[str] = Field(default="", max_length=160)
+    student_phone: Optional[str] = Field(default="", max_length=40)
 
 
 class QuestionItem(BaseModel):
@@ -1547,6 +1594,102 @@ def get_exam_report_pdf_raw(token: str, download: bool = Query(default=False)):
     return _serve_pdf_report(token, download=download)
 
 
+def _build_advisor_exam_context(report_dict: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "student_name": report_dict.get("student_name", "Öğrenci"),
+        "level": report_dict.get("level", ""),
+        "level_label": report_dict.get("level_label", ""),
+        "group_name": report_dict.get("group_name", ""),
+        "correct_count": report_dict.get("correct_count", 0),
+        "wrong_count": report_dict.get("wrong_count", 0),
+        "blank_count": report_dict.get("blank_count", 0),
+        "total_questions": report_dict.get("total_questions", 0),
+        "net_score": report_dict.get("net_score", 0),
+        "score_pct": report_dict.get("score_pct", 0),
+        "duration_sec": report_dict.get("duration_sec", 0),
+        "support": report_dict.get("support", ""),
+        "difficulty_stats": report_dict.get("difficulty_stats"),
+    }
+
+
+def _build_qualified_whatsapp_url(
+    handoff_summary: str,
+    email: str,
+    phone: str,
+    pdf_url: str,
+) -> str:
+    wa_number = os.getenv("EXPERT_WHATSAPP_NUMBER", "905057074171").strip() or "905057074171"
+    parts = [
+        "🎓 NİTELİKLİ DERS TALEBİ (AI Ön Görüşme Tamamlandı)",
+        handoff_summary,
+    ]
+    contact_bits = []
+    if email:
+        contact_bits.append(f"E-posta: {email}")
+    if phone:
+        contact_bits.append(f"WhatsApp: {phone}")
+    if contact_bits:
+        parts.append(" | ".join(contact_bits))
+    if pdf_url:
+        parts.append(f"📄 Detaylı PDF Sınav Raporu: {pdf_url}")
+    msg = "\n".join(parts)
+    return f"https://wa.me/{wa_number}?text={urllib.parse.quote(msg)}"
+
+
+def _notify_expert_qualified_handoff(
+    student_name: str,
+    email: str,
+    phone: str,
+    handoff_summary: str,
+    pdf_url: str,
+    pdf_token: str,
+    pdf_filename: str,
+) -> bool:
+    if not is_smtp_configured():
+        return False
+    expert_to = (
+        os.getenv("EXPERT_EMAIL", "").strip()
+        or os.getenv("SMTP_FROM", "").strip()
+        or os.getenv("SMTP_USER", "").strip()
+    )
+    if not expert_to:
+        return False
+
+    attachments = None
+    try:
+        pdf_bytes = None
+        if pdf_token:
+            with get_db_connection() as conn:
+                row = conn.execute(
+                    "SELECT filename, pdf_bytes FROM exam_reports WHERE token = ?",
+                    (pdf_token,),
+                ).fetchone()
+                if row:
+                    pdf_filename = row["filename"] or pdf_filename
+                    pdf_bytes = bytes(row["pdf_bytes"])
+            if pdf_bytes is None and pdf_token.startswith("s1."):
+                decoded = _decode_stateless_report_token(pdf_token)
+                if decoded:
+                    decoded["email"] = email
+                    decoded["phone"] = phone
+                    pdf_bytes = generate_exam_result_pdf(decoded, include_contact=True)
+        if pdf_bytes:
+            attachments = [(pdf_filename, pdf_bytes, "application", "pdf")]
+    except Exception:
+        attachments = None
+
+    subject = f"Neş'eli Matematik • Nitelikli Ders Talebi ({student_name})"
+    body_text = (
+        "Yapay Zeka Eğitim Danışmanı ön görüşmesini tamamlayıp ders aşamasına geçen yeni aday:\n\n"
+        f"{handoff_summary}\n"
+        f"E-posta: {email or '-'}\n"
+        f"Telefon (WhatsApp): {phone or '-'}\n\n"
+        f"Çevrimiçi PDF Sınav Raporu: {pdf_url or '-'}\n"
+    )
+    sent, _ = send_email_notification(expert_to, subject, body_text, attachments=attachments)
+    return sent
+
+
 @app.post("/register/")
 def register_student(data: RegisterRequest, request: Request):
     created_at = datetime.now(timezone.utc).isoformat()
@@ -1577,62 +1720,65 @@ def register_student(data: RegisterRequest, request: Request):
     pdf_filename = build_safe_pdf_filename(report_dict["student_name"], report_dict["level"])
     pdf_url = ""
     pdf_download_url = ""
+    pdf_token = ""
     expert_email_sent = False
     student_email_sent = False
 
     try:
         public_pdf_bytes = generate_exam_result_pdf(report_dict, include_contact=False)
-        token = _encode_stateless_report_token(report_dict) or f"r-{secrets.token_urlsafe(18)}"
+        pdf_token = _encode_stateless_report_token(report_dict) or f"r-{secrets.token_urlsafe(18)}"
         with get_db_connection() as conn:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO exam_reports (token, registration_id, filename, pdf_bytes, created_at)
                 VALUES (?, ?, ?, ?, ?)
                 """,
-                (token, reg_id, pdf_filename, public_pdf_bytes, created_at),
+                (pdf_token, reg_id, pdf_filename, public_pdf_bytes, created_at),
             )
             conn.commit()
 
         origin = _request_origin(request) or get_backend_url()
-        pdf_url = f"{origin}/reports/{token}.pdf"
+        pdf_url = f"{origin}/reports/{pdf_token}.pdf"
         pdf_download_url = f"{pdf_url}?download=1"
 
         if is_smtp_configured():
-            expert_pdf_bytes = generate_exam_result_pdf(report_dict, include_contact=True)
-            expert_to = (
-                os.getenv("EXPERT_EMAIL", "").strip()
-                or os.getenv("SMTP_FROM", "").strip()
-                or os.getenv("SMTP_USER", "").strip()
-            )
             net_str = f"{report_dict['net_score']:.2f}".rstrip("0").rstrip(".")
-            if expert_to:
-                exp_subject = f"Neş'eli Matematik • Sınav Sonucu & Uzman Talebi ({report_dict['student_name']})"
-                exp_text = (
-                    f"Yeni öğrenci sınav sonucu ve uzman iletişim talebi:\n\n"
-                    f"Öğrenci: {report_dict['student_name']}\n"
-                    f"E-posta: {report_dict['email']}\n"
-                    f"Telefon (WhatsApp): {report_dict['phone']}\n"
-                    f"Takviye Talebi: {report_dict['support']}\n"
-                    f"Seviye: {report_dict['level_label']}\n"
-                    f"Grup: {report_dict['group_name']}\n"
-                    f"Doğru: {report_dict['correct_count']} | Yanlış: {report_dict['wrong_count']} | Boş: {report_dict['blank_count']}\n"
-                    f"Net: {net_str} / {report_dict['total_questions']} (%{report_dict['score_pct']})\n\n"
-                    f"Detaylı PDF sınav analiz raporu ekte yer almaktadır.\n"
-                    f"Çevrimiçi PDF Bağlantısı: {pdf_url}\n"
+            # AI danışman kapalıysa doğrudan uzmana gönder; açıksa yalnızca ders aşamasında devret
+            if not data.use_ai_advisor:
+                expert_pdf_bytes = generate_exam_result_pdf(report_dict, include_contact=True)
+                expert_to = (
+                    os.getenv("EXPERT_EMAIL", "").strip()
+                    or os.getenv("SMTP_FROM", "").strip()
+                    or os.getenv("SMTP_USER", "").strip()
                 )
-                expert_email_sent, _ = send_email_notification(
-                    expert_to,
-                    exp_subject,
-                    exp_text,
-                    attachments=[(pdf_filename, expert_pdf_bytes, "application", "pdf")],
-                )
+                if expert_to:
+                    exp_subject = f"Neş'eli Matematik • Sınav Sonucu & Uzman Talebi ({report_dict['student_name']})"
+                    exp_text = (
+                        f"Yeni öğrenci sınav sonucu ve uzman iletişim talebi:\n\n"
+                        f"Öğrenci: {report_dict['student_name']}\n"
+                        f"E-posta: {report_dict['email']}\n"
+                        f"Telefon (WhatsApp): {report_dict['phone']}\n"
+                        f"Takviye Talebi: {report_dict['support']}\n"
+                        f"Seviye: {report_dict['level_label']}\n"
+                        f"Grup: {report_dict['group_name']}\n"
+                        f"Doğru: {report_dict['correct_count']} | Yanlış: {report_dict['wrong_count']} | Boş: {report_dict['blank_count']}\n"
+                        f"Net: {net_str} / {report_dict['total_questions']} (%{report_dict['score_pct']})\n\n"
+                        f"Detaylı PDF sınav analiz raporu ekte yer almaktadır.\n"
+                        f"Çevrimiçi PDF Bağlantısı: {pdf_url}\n"
+                    )
+                    expert_email_sent, _ = send_email_notification(
+                        expert_to,
+                        exp_subject,
+                        exp_text,
+                        attachments=[(pdf_filename, expert_pdf_bytes, "application", "pdf")],
+                    )
 
             student_to = report_dict["email"]
             if "@" in student_to:
                 stu_subject = f"Neş'eli Matematik • Sınav Sonuç Raporun ({report_dict['level_label']})"
                 stu_text = (
                     f"Merhaba {report_dict['student_name']},\n\n"
-                    f"Neş'eli Matematik seviye belirleme sınavı sonuçların kaydedildi ve uzman ekibimize iletildi.\n\n"
+                    f"Neş'eli Matematik seviye belirleme sınavı sonuçların kaydedildi.\n\n"
                     f"Seviye: {report_dict['level_label']}\n"
                     f"Grup: {report_dict['group_name']}\n"
                     f"Doğru: {report_dict['correct_count']} | Yanlış: {report_dict['wrong_count']} | Boş: {report_dict['blank_count']}\n"
@@ -1650,6 +1796,48 @@ def register_student(data: RegisterRequest, request: Request):
     except Exception:
         pass
 
+    exam_context = _build_advisor_exam_context(report_dict)
+    advisor_session_id = ""
+    advisor_init: Optional[Dict[str, Any]] = None
+    if data.use_ai_advisor:
+        advisor_session_id = f"adv_{secrets.token_urlsafe(12)}"
+        advisor_init = build_initial_greeting(exam_context)
+        init_messages = [{"role": "assistant", "content": advisor_init["reply"]}]
+        try:
+            with get_db_connection() as conn:
+                conn.execute(
+                    """
+                    INSERT INTO advisor_sessions (
+                        session_id, registration_id, student_name, email, phone, level, level_label,
+                        group_name, score_pct, pdf_url, pdf_token, stage, slots_json, messages_json,
+                        exam_context_json, handoff_summary, consent_given, handoff_notified, created_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, 0, ?, ?)
+                    """,
+                    (
+                        advisor_session_id,
+                        reg_id,
+                        report_dict["student_name"],
+                        report_dict["email"],
+                        report_dict["phone"],
+                        report_dict["level"],
+                        report_dict["level_label"],
+                        report_dict["group_name"],
+                        report_dict["score_pct"],
+                        pdf_url,
+                        pdf_token,
+                        advisor_init["stage"],
+                        json.dumps(advisor_init["slots"], ensure_ascii=False),
+                        json.dumps(init_messages, ensure_ascii=False),
+                        json.dumps(exam_context, ensure_ascii=False),
+                        1 if data.consent_given else 0,
+                        created_at,
+                        created_at,
+                    ),
+                )
+                conn.commit()
+        except Exception:
+            pass
+
     return {
         "status": "ok",
         "id": reg_id,
@@ -1657,9 +1845,187 @@ def register_student(data: RegisterRequest, request: Request):
         "pdf_url": pdf_url,
         "pdf_download_url": pdf_download_url,
         "pdf_filename": pdf_filename,
+        "pdf_token": pdf_token,
         "expert_email_sent": expert_email_sent,
         "student_email_sent": student_email_sent,
         "smtp_configured": is_smtp_configured(),
+        "advisor_session_id": advisor_session_id,
+        "advisor": advisor_init,
+        "exam_context": exam_context,
+    }
+
+
+@app.post("/advisor/chat")
+def advisor_chat(payload: AdvisorChatRequest):
+    now_iso = datetime.now(timezone.utc).isoformat()
+    row = None
+    try:
+        with get_db_connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM advisor_sessions WHERE session_id = ?",
+                (payload.session_id,),
+            ).fetchone()
+    except Exception:
+        row = None
+
+    if row:
+        exam_context = json.loads(row["exam_context_json"] or "{}")
+        messages = json.loads(row["messages_json"] or "[]")
+        prev_slots = json.loads(row["slots_json"] or "{}")
+        pdf_url = row["pdf_url"] or payload.pdf_url or ""
+        pdf_token = row["pdf_token"] or payload.pdf_token or ""
+        email = row["email"] or payload.student_email or ""
+        phone = row["phone"] or payload.student_phone or ""
+        already_notified = bool(row["handoff_notified"])
+    else:
+        exam_context = dict(payload.exam_context or {})
+        messages = [{"role": m.role, "content": m.content} for m in (payload.history or [])]
+        prev_slots = dict(payload.slots or {})
+        pdf_url = payload.pdf_url or ""
+        pdf_token = payload.pdf_token or ""
+        email = payload.student_email or ""
+        phone = payload.student_phone or ""
+        already_notified = False
+
+    user_msg = payload.message.strip()
+    messages.append({"role": "user", "content": user_msg})
+
+    result = run_advisor_turn(exam_context, messages, prev_slots)
+    messages.append({"role": "assistant", "content": result["reply"]})
+
+    handoff_whatsapp_url = ""
+    expert_email_sent = False
+    handoff_notified = 1 if already_notified else 0
+
+    if result["ready_for_human"]:
+        handoff_summary = result["handoff_summary"]
+        handoff_whatsapp_url = _build_qualified_whatsapp_url(
+            handoff_summary=handoff_summary,
+            email=email,
+            phone=phone,
+            pdf_url=pdf_url,
+        )
+        if not already_notified:
+            pdf_filename = build_safe_pdf_filename(
+                str(exam_context.get("student_name") or "ogrenci"),
+                str(exam_context.get("level") or "sinav"),
+            )
+            expert_email_sent = _notify_expert_qualified_handoff(
+                student_name=str(exam_context.get("student_name") or "Öğrenci"),
+                email=email,
+                phone=phone,
+                handoff_summary=handoff_summary,
+                pdf_url=pdf_url,
+                pdf_token=pdf_token,
+                pdf_filename=pdf_filename,
+            )
+            handoff_notified = 1
+
+    try:
+        with get_db_connection() as conn:
+            if row:
+                conn.execute(
+                    """
+                    UPDATE advisor_sessions
+                    SET stage = ?, slots_json = ?, messages_json = ?, handoff_summary = ?,
+                        handoff_notified = ?, updated_at = ?
+                    WHERE session_id = ?
+                    """,
+                    (
+                        result["stage"],
+                        json.dumps(result["slots"], ensure_ascii=False),
+                        json.dumps(messages[-30:], ensure_ascii=False),
+                        result["handoff_summary"],
+                        handoff_notified,
+                        now_iso,
+                        payload.session_id,
+                    ),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO advisor_sessions (
+                        session_id, registration_id, student_name, email, phone, level, level_label,
+                        group_name, score_pct, pdf_url, pdf_token, stage, slots_json, messages_json,
+                        exam_context_json, handoff_summary, consent_given, handoff_notified, created_at, updated_at
+                    ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+                    """,
+                    (
+                        payload.session_id,
+                        str(exam_context.get("student_name") or "Öğrenci"),
+                        email,
+                        phone,
+                        str(exam_context.get("level") or ""),
+                        str(exam_context.get("level_label") or ""),
+                        str(exam_context.get("group_name") or ""),
+                        int(exam_context.get("score_pct", 0) or 0),
+                        pdf_url,
+                        pdf_token,
+                        result["stage"],
+                        json.dumps(result["slots"], ensure_ascii=False),
+                        json.dumps(messages[-30:], ensure_ascii=False),
+                        json.dumps(exam_context, ensure_ascii=False),
+                        result["handoff_summary"],
+                        handoff_notified,
+                        now_iso,
+                        now_iso,
+                    ),
+                )
+            conn.commit()
+    except Exception:
+        pass
+
+    return {
+        "session_id": payload.session_id,
+        "reply": result["reply"],
+        "stage": result["stage"],
+        "ready_for_human": result["ready_for_human"],
+        "quick_replies": result["quick_replies"],
+        "slots": result["slots"],
+        "handoff_summary": result["handoff_summary"],
+        "handoff_whatsapp_url": handoff_whatsapp_url,
+        "expert_email_sent": expert_email_sent,
+        "provider": result["provider"],
+    }
+
+
+@app.get("/advisor/leads")
+def list_advisor_leads(
+    stage: Optional[str] = Query(default=None),
+    x_admin_key: Optional[str] = Header(default=None),
+):
+    expected_key = os.getenv("ADMIN_NOTIFY_KEY", "").strip()
+    if not expected_key or not x_admin_key or not hmac.compare_digest(x_admin_key.strip(), expected_key):
+        raise HTTPException(status_code=403, detail="Yönetici anahtarı geçersiz veya tanımlı değil.")
+
+    with get_db_connection() as conn:
+        if stage:
+            rows = conn.execute(
+                """
+                SELECT session_id, student_name, level, level_label, group_name, score_pct,
+                       stage, handoff_summary, pdf_url, consent_given, created_at, updated_at
+                FROM advisor_sessions
+                WHERE stage = ?
+                ORDER BY updated_at DESC
+                LIMIT 100
+                """,
+                (stage.strip().upper(),),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT session_id, student_name, level, level_label, group_name, score_pct,
+                       stage, handoff_summary, pdf_url, consent_given, created_at, updated_at
+                FROM advisor_sessions
+                ORDER BY updated_at DESC
+                LIMIT 100
+                """
+            ).fetchall()
+
+    return {
+        "count": len(rows),
+        "gemini_configured": is_gemini_configured(),
+        "leads": [dict(r) for r in rows],
     }
 
 
@@ -2320,6 +2686,8 @@ def api_health():
             "/check-answer/",
             "/register/",
             "/reports/{token}.pdf",
+            "/advisor/chat",
+            "/advisor/leads",
         ],
         "status": "OK",
     }

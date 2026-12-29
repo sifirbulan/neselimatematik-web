@@ -1406,6 +1406,151 @@ body {
   border-radius: 10px;
 }
 
+/* === NEŞ'ELİ AI EĞİTİM DANIŞMANI & İNSAN DEVRİ === */
+.ai-advisor-panel {
+  border: 1.5px solid #BFDBFE;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #F8FAFC;
+  box-shadow: 0 8px 24px rgba(21, 58, 99, 0.12);
+}
+
+.ai-advisor-header {
+  background: linear-gradient(135deg, #153A63, #2B6296);
+  color: #ffffff;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ai-advisor-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+
+.ai-advisor-title {
+  font-weight: 800;
+  font-size: 0.94rem;
+  line-height: 1.2;
+}
+
+.ai-stage-badge {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.22);
+  color: #E0F2FE;
+}
+
+.ai-stage-badge.is-ready {
+  background: #16A34A;
+  color: #ffffff;
+}
+
+.ai-advisor-messages {
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-msg-bubble {
+  max-width: 88%;
+  padding: 9px 12px;
+  border-radius: 13px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ai-msg-bubble.is-assistant {
+  align-self: flex-start;
+  background: #ffffff;
+  color: #153A63;
+  border: 1px solid #D9E4F0;
+  border-bottom-left-radius: 4px;
+}
+
+.ai-msg-bubble.is-user {
+  align-self: flex-end;
+  background: #153A63;
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.ai-quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 10px;
+}
+
+.ai-quick-chip {
+  border: 1px solid #93C5FD;
+  background: #EFF6FF;
+  color: #153A63;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.ai-quick-chip:hover {
+  background: #DBEAFE;
+  transform: translateY(-1px);
+}
+
+.ai-advisor-input-row {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border-top: 1px solid #E2E8F0;
+}
+
+.ai-handoff-card {
+  margin: 0 12px 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #F0FDF4;
+  border: 1.5px solid #4ADE80;
+}
+
+.ai-handoff-title {
+  font-weight: 800;
+  color: #15803D;
+  font-size: 0.92rem;
+  margin-bottom: 6px;
+}
+
+.ai-handoff-summary {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #BBF7D0;
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: #153A63;
+  white-space: pre-wrap;
+}
+
 .post-exam-auth-banner {
   max-width: 720px;
   display: flex;

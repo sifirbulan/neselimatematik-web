@@ -237,6 +237,19 @@ const restartTestBtn = document.getElementById("restartTest");
 const registerSection = document.getElementById("register-section");
 const saveUserBtn = document.getElementById("saveUser");
 const registerResultBox = document.getElementById("registerResultBox");
+const kvkkConsentCheck = document.getElementById("kvkkConsentCheck");
+const aiAdvisorPanel = document.getElementById("aiAdvisorPanel");
+const aiStageBadge = document.getElementById("aiStageBadge");
+const aiPdfQuickLink = document.getElementById("aiPdfQuickLink");
+const aiAdvisorMessages = document.getElementById("aiAdvisorMessages");
+const aiAdvisorQuickReplies = document.getElementById("aiAdvisorQuickReplies");
+const aiAdvisorInput = document.getElementById("aiAdvisorInput");
+const aiAdvisorSendBtn = document.getElementById("aiAdvisorSendBtn");
+const aiHandoffBox = document.getElementById("aiHandoffBox");
+const aiHandoffSummary = document.getElementById("aiHandoffSummary");
+const aiHandoffWaLink = document.getElementById("aiHandoffWaLink");
+const aiHandoffPdfLink = document.getElementById("aiHandoffPdfLink");
+const aiHandoffShareBtn = document.getElementById("aiHandoffShareBtn");
 const backToCategoriesBtn = document.getElementById("backToCategoriesBtn");
 const activeLevelBadge = document.getElementById("activeLevelBadge");
 
@@ -2843,6 +2856,163 @@ if (classSelection && testSection && resultSection) {
     }
   }
 
+  let advisorState = {
+    sessionId: "",
+    examContext: null,
+    history: [],
+    slots: {},
+    pdfUrl: "",
+    pdfDownloadUrl: "",
+    pdfFilename: "neseli-matematik-sonuc.pdf",
+    pdfToken: "",
+    studentEmail: "",
+    studentPhone: "",
+    studentName: "",
+    busy: false,
+  };
+
+  function updateAdvisorStageBadge(stage) {
+    if (!aiStageBadge) return;
+    const st = String(stage || "QUALIFYING").toUpperCase();
+    aiStageBadge.classList.remove("is-ready");
+    if (st === "LESSON_READY") {
+      aiStageBadge.textContent = window.t("aiStageReady");
+      aiStageBadge.classList.add("is-ready");
+    } else if (st === "NURTURING") {
+      aiStageBadge.textContent = window.t("aiStageNurturing");
+    } else {
+      aiStageBadge.textContent = window.t("aiStageQualifying");
+    }
+  }
+
+  function appendAdvisorBubble(role, text) {
+    if (!aiAdvisorMessages || !text) return;
+    const div = document.createElement("div");
+    div.className = `ai-msg-bubble ${role === "user" ? "is-user" : "is-assistant"}`;
+    div.textContent = text;
+    aiAdvisorMessages.appendChild(div);
+    aiAdvisorMessages.scrollTop = aiAdvisorMessages.scrollHeight;
+  }
+
+  function renderAdvisorQuickReplies(options) {
+    if (!aiAdvisorQuickReplies) return;
+    aiAdvisorQuickReplies.innerHTML = "";
+    if (!Array.isArray(options) || !options.length) return;
+    options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ai-quick-chip";
+      btn.textContent = opt;
+      btn.addEventListener("click", () => sendAdvisorMessage(opt));
+      aiAdvisorQuickReplies.appendChild(btn);
+    });
+  }
+
+  function showHumanHandoffCard(handoffSummary, handoffWaUrl) {
+    if (!aiHandoffBox) return;
+    aiHandoffBox.classList.remove("d-none");
+    if (aiHandoffSummary) aiHandoffSummary.textContent = handoffSummary || "";
+    if (aiHandoffWaLink && handoffWaUrl) {
+      aiHandoffWaLink.href = handoffWaUrl;
+    }
+    if (aiHandoffPdfLink && advisorState.pdfDownloadUrl) {
+      aiHandoffPdfLink.href = advisorState.pdfDownloadUrl;
+      aiHandoffPdfLink.download = advisorState.pdfFilename;
+      aiHandoffPdfLink.classList.remove("d-none");
+    }
+    if (aiHandoffShareBtn) {
+      const canNativeShare =
+        typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function" &&
+        Boolean(advisorState.pdfUrl);
+      aiHandoffShareBtn.classList.toggle("d-none", !canNativeShare);
+    }
+    aiHandoffBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  async function sendAdvisorMessage(rawText) {
+    const text = String(rawText || "").trim();
+    if (!text || advisorState.busy || !advisorState.sessionId) return;
+
+    advisorState.busy = true;
+    if (aiAdvisorSendBtn) aiAdvisorSendBtn.disabled = true;
+    if (aiAdvisorInput) aiAdvisorInput.value = "";
+    renderAdvisorQuickReplies([]);
+    appendAdvisorBubble("user", text);
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/advisor/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: advisorState.sessionId,
+          message: text,
+          exam_context: advisorState.examContext,
+          history: advisorState.history,
+          slots: advisorState.slots,
+          pdf_url: advisorState.pdfUrl,
+          pdf_token: advisorState.pdfToken,
+          student_email: advisorState.studentEmail,
+          student_phone: advisorState.studentPhone,
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      advisorState.history.push({ role: "user", content: text });
+      advisorState.history.push({ role: "assistant", content: data.reply || "" });
+      advisorState.slots = data.slots || advisorState.slots;
+
+      appendAdvisorBubble("assistant", data.reply || "");
+      updateAdvisorStageBadge(data.stage);
+      renderAdvisorQuickReplies(data.quick_replies || []);
+
+      if (data.ready_for_human) {
+        showHumanHandoffCard(data.handoff_summary || "", data.handoff_whatsapp_url || "");
+      }
+    } catch (err) {
+      console.error("AI Danışman hatası:", err);
+      appendAdvisorBubble("assistant", "Bağlantıda kısa bir aksaklık oldu; tekrar yazabilir veya PDF raporunu indirebilirsin.");
+    } finally {
+      advisorState.busy = false;
+      if (aiAdvisorSendBtn) aiAdvisorSendBtn.disabled = false;
+      if (aiAdvisorInput) aiAdvisorInput.focus();
+    }
+  }
+
+  if (aiAdvisorSendBtn && aiAdvisorInput) {
+    aiAdvisorSendBtn.addEventListener("click", () => sendAdvisorMessage(aiAdvisorInput.value));
+    aiAdvisorInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        sendAdvisorMessage(aiAdvisorInput.value);
+      }
+    });
+  }
+
+  if (aiHandoffShareBtn) {
+    aiHandoffShareBtn.addEventListener("click", async () => {
+      if (!advisorState.pdfUrl) return;
+      try {
+        const resp = await fetch(advisorState.pdfUrl);
+        if (!resp.ok) throw new Error("PDF alınamadı");
+        const blob = await resp.blob();
+        const pdfFile = new File([blob], advisorState.pdfFilename, { type: "application/pdf" });
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({
+            title: `Neş'eli Matematik - ${advisorState.studentName}`,
+            text: aiHandoffSummary ? aiHandoffSummary.textContent : "",
+            files: [pdfFile],
+          });
+          return;
+        }
+      } catch {
+        // indirme yedeğine düş
+      }
+      triggerPdfFileDownload(advisorState.pdfDownloadUrl, advisorState.pdfFilename);
+    });
+  }
+
   if (saveUserBtn) {
     saveUserBtn.addEventListener("click", async () => {
       const name = nameInput.value.trim();
@@ -2853,6 +3023,10 @@ if (classSelection && testSection && resultSection) {
 
       if (!name || !email || !phone) {
         alert(window.t("alertFillForm"));
+        return;
+      }
+      if (kvkkConsentCheck && !kvkkConsentCheck.checked) {
+        alert(window.t("alertConsentRequired"));
         return;
       }
 
@@ -2889,10 +3063,7 @@ if (classSelection && testSection && resultSection) {
       };
 
       let savedToDb = false;
-      let pdfUrl = "";
-      let pdfDownloadUrl = "";
-      let pdfFilename = "neseli-matematik-sonuc.pdf";
-      let expertEmailSent = false;
+      let data = null;
 
       try {
         const res = await fetch(`${API_BASE_URL}/register/`, {
@@ -2906,18 +3077,14 @@ if (classSelection && testSection && resultSection) {
             level: selectedLevel,
             score: lastScore,
             group_name: lastGroupName,
+            consent_given: kvkkConsentCheck ? Boolean(kvkkConsentCheck.checked) : true,
+            use_ai_advisor: true,
             exam_report: examReportPayload,
           }),
         });
         savedToDb = res.ok;
         if (res.ok) {
-          const data = await res.json().catch(() => null);
-          if (data) {
-            pdfUrl = data.pdf_url || "";
-            pdfDownloadUrl = data.pdf_download_url || (pdfUrl ? `${pdfUrl}?download=1` : "");
-            pdfFilename = data.pdf_filename || pdfFilename;
-            expertEmailSent = Boolean(data.expert_email_sent);
-          }
+          data = await res.json().catch(() => null);
         }
       } catch (err) {
         console.error("Kayıt API hatası:", err);
@@ -2926,65 +3093,62 @@ if (classSelection && testSection && resultSection) {
         saveUserBtn.textContent = originalBtnText;
       }
 
-      const netText = formatNet(lastNet);
-      const levelDisplay = selectedLevelLabel || selectedLevel;
-      const pdfLine = pdfUrl ? `\n📄 Sınav Sonucu PDF Raporu: ${pdfUrl}` : "";
-      const message = `Merhaba, ben ${name}. E-posta: ${email}, WhatsApp: ${phone}. Takviye isteği: ${support}. Seviye: ${levelDisplay}, Doğru: ${correctAnswers}, Yanlış: ${wrongAnswers}, Boş: ${blankAnswers}, Net: ${netText} (%${lastScore} - ${lastGroupName}).${pdfLine}`;
-      const waUrl = `https://wa.me/905057074171?text=${encodeURIComponent(message)}`;
+      if (savedToDb && data && data.advisor_session_id && data.advisor && aiAdvisorPanel) {
+        const pdfUrl = data.pdf_url || "";
+        const pdfDownloadUrl = data.pdf_download_url || (pdfUrl ? `${pdfUrl}?download=1` : "");
+        const pdfFilename = data.pdf_filename || "neseli-matematik-sonuc.pdf";
 
-      window.open(waUrl, "_blank", "noopener,noreferrer");
-      if (pdfDownloadUrl) {
-        triggerPdfFileDownload(pdfDownloadUrl, pdfFilename);
+        advisorState = {
+          sessionId: data.advisor_session_id,
+          examContext: data.exam_context || null,
+          history: [{ role: "assistant", content: data.advisor.reply || "" }],
+          slots: data.advisor.slots || {},
+          pdfUrl,
+          pdfDownloadUrl,
+          pdfFilename,
+          pdfToken: data.pdf_token || "",
+          studentEmail: email,
+          studentPhone: phone,
+          studentName: name,
+          busy: false,
+        };
+
+        if (pdfDownloadUrl) {
+          triggerPdfFileDownload(pdfDownloadUrl, pdfFilename);
+        }
+
+        if (registerResultBox) {
+          registerResultBox.classList.remove("d-none", "is-warning");
+          const msg = data.student_email_sent ? window.t("alertSavedPdfEmailSent") : window.t("alertSavedPdfReady");
+          registerResultBox.innerHTML = `<div class="fw-semibold">${escapeHtml(msg)}</div>`;
+        }
+
+        if (aiPdfQuickLink && pdfDownloadUrl) {
+          aiPdfQuickLink.href = pdfDownloadUrl;
+          aiPdfQuickLink.download = pdfFilename;
+          aiPdfQuickLink.classList.remove("d-none");
+        }
+        if (aiHandoffBox) aiHandoffBox.classList.add("d-none");
+        if (aiAdvisorMessages) aiAdvisorMessages.innerHTML = "";
+        aiAdvisorPanel.classList.remove("d-none");
+
+        updateAdvisorStageBadge(data.advisor.stage);
+        appendAdvisorBubble("assistant", data.advisor.reply || "");
+        renderAdvisorQuickReplies(data.advisor.quick_replies || []);
+        aiAdvisorPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return;
       }
 
+      // Sunucu erişilemezse acil yedek WhatsApp akışı
+      const netText = formatNet(lastNet);
+      const levelDisplay = selectedLevelLabel || selectedLevel;
+      const fallbackMsg = `Merhaba, ben ${name}. E-posta: ${email}, WhatsApp: ${phone}. Takviye isteği: ${support}. Seviye: ${levelDisplay}, Doğru: ${correctAnswers}, Yanlış: ${wrongAnswers}, Boş: ${blankAnswers}, Net: ${netText} (%${lastScore} - ${lastGroupName}).`;
+      const waUrl = `https://wa.me/905057074171?text=${encodeURIComponent(fallbackMsg)}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
       if (registerResultBox) {
-        let statusMsg = window.t("alertSavedLocalWarning");
-        if (savedToDb) {
-          if (expertEmailSent) {
-            statusMsg = window.t("alertSavedPdfEmailSent");
-          } else if (pdfUrl) {
-            statusMsg = window.t("alertSavedPdfReady");
-          } else {
-            statusMsg = window.t("alertSaved");
-          }
-        }
-        registerResultBox.classList.remove("d-none", "is-warning");
-        if (!savedToDb) registerResultBox.classList.add("is-warning");
-
-        const canNativeShare = typeof navigator.share === "function" && typeof navigator.canShare === "function" && Boolean(pdfUrl);
-        registerResultBox.innerHTML = `
-          <div class="fw-semibold">${escapeHtml(statusMsg)}</div>
-          <div class="register-result-actions">
-            <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">${escapeHtml(window.t("openWhatsappWithPdf"))}</a>
-            ${pdfDownloadUrl ? `<a href="${escapeHtml(pdfDownloadUrl)}" download="${escapeHtml(pdfFilename)}" class="btn btn-sm btn-outline-primary">${escapeHtml(window.t("downloadResultPdfBtn"))}</a>` : ""}
-            ${canNativeShare ? `<button type="button" id="sharePdfNativeBtn" class="btn btn-sm btn-primary">${escapeHtml(window.t("shareResultPdfNativeBtn"))}</button>` : ""}
-          </div>
-        `;
-
-        const shareBtn = document.getElementById("sharePdfNativeBtn");
-        if (shareBtn && pdfUrl) {
-          shareBtn.addEventListener("click", async () => {
-            try {
-              const resp = await fetch(pdfUrl);
-              if (!resp.ok) throw new Error("PDF indirilemedi");
-              const blob = await resp.blob();
-              const pdfFile = new File([blob], pdfFilename, { type: "application/pdf" });
-              if (navigator.canShare({ files: [pdfFile] })) {
-                await navigator.share({
-                  title: `Neş'eli Matematik - ${name}`,
-                  text: message,
-                  files: [pdfFile],
-                });
-              } else {
-                triggerPdfFileDownload(pdfDownloadUrl, pdfFilename);
-              }
-            } catch {
-              triggerPdfFileDownload(pdfDownloadUrl, pdfFilename);
-            }
-          });
-        }
-      } else {
-        alert(savedToDb ? window.t("alertSaved") : window.t("alertSavedLocalWarning"));
+        registerResultBox.classList.remove("d-none");
+        registerResultBox.classList.add("is-warning");
+        registerResultBox.innerHTML = `<div class="fw-semibold">${escapeHtml(window.t("alertSavedLocalWarning"))}</div>`;
       }
     });
   }
