@@ -3,9 +3,11 @@ backend/venv/
 **/__pycache__/
 *.py[cod]
 
-# Yerel veritabanı ve ortam değişkenleri
+# Yerel veritabanı ve ortam değişkenleri (gizli anahtarlar)
 backend/users.db
 .env
+backend/.env
+*.env.local
 
 # İşletim sistemi dosyaları
 Thumbs.db

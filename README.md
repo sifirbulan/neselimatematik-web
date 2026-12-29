@@ -20,7 +20,7 @@
 - **Kayıt ve Çeviri Önbelleği API'si:** `POST /register/` ve `POST /translate-questions/` (`backend/users.db`)
 - **Öğrenci Girişi ve Tek Giriş Kilidi:**
   - E-posta & şifre ile kayıt/giriş (`PBKDF2-SHA256` hash + oturum belirteci), `📊 Sınav Geçmişim` modalı
-  - Sosyal medya giriş butonları (`Google`, `Facebook`, `Apple`): `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID`, `APPLE_CLIENT_ID` ortam değişkenleri tanımlandığında aktifleşir (`/auth/providers`)
+  - Sosyal medya giriş butonları (`Google`, `Facebook`, `Apple`): `backend/.env.example` dosyasını `backend/.env` olarak kopyalayıp ilgili `CLIENT_ID` / `CLIENT_SECRET` anahtarlarını girerek aktif edebilirsiniz (`/auth/providers`, `/auth/oauth/{provider}`, `/auth/callback/{provider}`)
   - Her sınava **yalnızca bir kez** girilebilir (`exam_attempts` tablosunda `UNIQUE(user_id, level)` ve backend `HTTP 403`/`409` kilidi)
 
 ## Kurulum ve Çalıştırma

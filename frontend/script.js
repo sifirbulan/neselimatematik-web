@@ -386,6 +386,23 @@ if (classSelection && testSection && resultSection) {
   }
 
   async function restoreSessionAndProviders() {
+    // OAuth yönlendirme dönüşü: URL fragment (#auth_token=... veya #auth_error=...)
+    if (window.location.hash && (window.location.hash.includes("auth_token=") || window.location.hash.includes("auth_error="))) {
+      const hashParams = new URLSearchParams(window.location.hash.slice(1));
+      const newToken = hashParams.get("auth_token");
+      const authErr = hashParams.get("auth_error");
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      if (newToken) {
+        authToken = newToken;
+        localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+      } else if (authErr) {
+        setTimeout(() => {
+          openAuthDialog("", "login");
+          showAuthAlert(authError, authErr);
+        }, 120);
+      }
+    }
+
     try {
       const pRes = await fetch(`${API_BASE_URL}/auth/providers`);
       if (pRes.ok) authProviders = await pRes.json();

@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+import base64
 import hashlib
 import hmac
 import json
@@ -13,12 +14,36 @@ import urllib.request
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
+BASE_DIR = Path(__file__).parent
+
+
+def load_dotenv_file(env_path: Path) -> None:
+    """Harici paket gerektirmeden backend/.env dosyasını yükler."""
+    if not env_path.exists():
+        return
+    try:
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = val
+    except Exception:
+        pass
+
+
+load_dotenv_file(BASE_DIR / ".env")
+
 # Neş'eli Matematik FastAPI Uygulaması
-app = FastAPI(title="Neş'eli Matematik API", version="2.5")
+app = FastAPI(title="Neş'eli Matematik API", version="2.6")
 
 # CORS Ayarları (allow_origins=["*"] kullanıldığında allow_credentials=False olmalı)
 app.add_middleware(
@@ -29,7 +54,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-BASE_DIR = Path(__file__).parent
 QUESTIONS_PATH = BASE_DIR / "questions.json"
 DB_PATH = BASE_DIR / "users.db"
 
@@ -79,6 +103,21 @@ def init_db() -> None:
                 name TEXT NOT NULL,
                 email TEXT NOT NULL UNIQUE,
                 password_hash TEXT NOT NULL
+            )
+            """
+        )
+        # Mevcut users tablosuna OAuth sütunlarını güvenle ekle
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "provider" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN provider TEXT DEFAULT 'email'")
+        if "provider_sub" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN provider_sub TEXT")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS oauth_states (
+                state TEXT PRIMARY KEY,
+                provider TEXT NOT NULL,
+                expires_at TEXT NOT NULL
             )
             """
         )
@@ -295,16 +334,276 @@ class TranslateQuestionsRequest(BaseModel):
     questions: List[QuestionItem]
 
 
+# === OAuth 2.0 Yapılandırma & Yardımcılar ===
+def get_frontend_url() -> str:
+    return os.getenv("FRONTEND_URL", "http://127.0.0.1:5501").rstrip("/")
+
+
+def get_backend_url() -> str:
+    return os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
+
+
+def _create_oauth_state(provider: str) -> str:
+    state = secrets.token_urlsafe(24)
+    expires = datetime.now(timezone.utc) + timedelta(minutes=10)
+    with get_db_connection() as conn:
+        conn.execute(
+            "DELETE FROM oauth_states WHERE expires_at < ?",
+            (datetime.now(timezone.utc).isoformat(),),
+        )
+        conn.execute(
+            "INSERT INTO oauth_states (state, provider, expires_at) VALUES (?, ?, ?)",
+            (state, provider, expires.isoformat()),
+        )
+        conn.commit()
+    return state
+
+
+def _consume_oauth_state(state: str, provider: str) -> bool:
+    if not state:
+        return False
+    with get_db_connection() as conn:
+        row = conn.execute(
+            "SELECT provider, expires_at FROM oauth_states WHERE state = ?",
+            (state,),
+        ).fetchone()
+        conn.execute("DELETE FROM oauth_states WHERE state = ?", (state,))
+        conn.commit()
+    if not row or row["provider"] != provider:
+        return False
+    try:
+        return datetime.fromisoformat(row["expires_at"]) >= datetime.now(timezone.utc)
+    except Exception:
+        return False
+
+
+def _upsert_oauth_user(provider: str, provider_sub: str, email: str, name: str) -> int:
+    clean_email = email.strip().lower()
+    clean_name = (name or clean_email.split("@")[0]).strip()
+    with get_db_connection() as conn:
+        row = conn.execute("SELECT id FROM users WHERE LOWER(email) = ?", (clean_email,)).fetchone()
+        if row:
+            conn.execute(
+                "UPDATE users SET provider = ?, provider_sub = ? WHERE id = ?",
+                (provider, provider_sub, row["id"]),
+            )
+            conn.commit()
+            return row["id"]
+        # Sosyal medya hesabına rastgele kırılamaz şifre hash'i ata
+        dummy_hash = hash_password(secrets.token_urlsafe(32))
+        cursor = conn.execute(
+            "INSERT INTO users (name, email, password_hash, provider, provider_sub) VALUES (?, ?, ?, ?, ?)",
+            (clean_name, clean_email, dummy_hash, provider, provider_sub),
+        )
+        conn.commit()
+        return cursor.lastrowid
+
+
+def _http_post_form(url: str, form_data: dict) -> dict:
+    encoded = urllib.parse.urlencode(form_data).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=encoded,
+        headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=12) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def _http_get_json(url: str, headers: Optional[dict] = None) -> dict:
+    req = urllib.request.Request(url, headers=headers or {"Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=12) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def _redirect_auth_error(msg: str) -> RedirectResponse:
+    target = f"{get_frontend_url()}/index.html#auth_error={urllib.parse.quote(msg)}"
+    return RedirectResponse(url=target, status_code=302)
+
+
+def _redirect_auth_success(token: str) -> RedirectResponse:
+    target = f"{get_frontend_url()}/index.html#auth_token={urllib.parse.quote(token)}"
+    return RedirectResponse(url=target, status_code=302)
+
+
 # === Kimlik Doğrulama Endpoint'leri ===
 @app.get("/auth/providers")
 def get_auth_providers():
-    """Hangi sosyal medya OAuth sağlayıcılarının ortam değişkenleriyle yapılandırıldığını bildir."""
+    """Hangi sosyal medya OAuth sağlayıcılarının .env ile aktif olduğunu bildirir."""
     return {
         "email": True,
-        "google": bool(os.getenv("GOOGLE_CLIENT_ID")),
-        "facebook": bool(os.getenv("FACEBOOK_APP_ID")),
-        "apple": bool(os.getenv("APPLE_CLIENT_ID")),
+        "google": bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET")),
+        "facebook": bool(os.getenv("FACEBOOK_APP_ID") and os.getenv("FACEBOOK_APP_SECRET")),
+        "apple": bool(os.getenv("APPLE_CLIENT_ID") and os.getenv("APPLE_CLIENT_SECRET")),
     }
+
+
+@app.get("/auth/oauth/{provider}")
+def start_oauth(provider: str):
+    p = provider.strip().lower()
+    callback = f"{get_backend_url()}/auth/callback/{p}"
+
+    if p == "google":
+        cid = os.getenv("GOOGLE_CLIENT_ID")
+        csec = os.getenv("GOOGLE_CLIENT_SECRET")
+        if not (cid and csec):
+            raise HTTPException(status_code=503, detail="Google OAuth ayarları (.env) henüz tamamlanmadı.")
+        state = _create_oauth_state("google")
+        params = urllib.parse.urlencode(
+            {
+                "client_id": cid,
+                "redirect_uri": callback,
+                "response_type": "code",
+                "scope": "openid email profile",
+                "state": state,
+                "prompt": "select_account",
+            }
+        )
+        return RedirectResponse(f"https://accounts.google.com/o/oauth2/v2/auth?{params}", status_code=302)
+
+    if p == "facebook":
+        cid = os.getenv("FACEBOOK_APP_ID")
+        csec = os.getenv("FACEBOOK_APP_SECRET")
+        if not (cid and csec):
+            raise HTTPException(status_code=503, detail="Facebook OAuth ayarları (.env) henüz tamamlanmadı.")
+        state = _create_oauth_state("facebook")
+        params = urllib.parse.urlencode(
+            {
+                "client_id": cid,
+                "redirect_uri": callback,
+                "response_type": "code",
+                "scope": "email,public_profile",
+                "state": state,
+            }
+        )
+        return RedirectResponse(f"https://www.facebook.com/v19.0/dialog/oauth?{params}", status_code=302)
+
+    if p == "apple":
+        cid = os.getenv("APPLE_CLIENT_ID")
+        csec = os.getenv("APPLE_CLIENT_SECRET")
+        if not (cid and csec):
+            raise HTTPException(status_code=503, detail="Apple OAuth ayarları (.env) henüz tamamlanmadı.")
+        state = _create_oauth_state("apple")
+        params = urllib.parse.urlencode(
+            {
+                "client_id": cid,
+                "redirect_uri": callback,
+                "response_type": "code",
+                "response_mode": "form_post",
+                "scope": "name email",
+                "state": state,
+            }
+        )
+        return RedirectResponse(f"https://appleid.apple.com/auth/authorize?{params}", status_code=302)
+
+    raise HTTPException(status_code=404, detail="Desteklenmeyen giriş sağlayıcısı.")
+
+
+@app.get("/auth/callback/google")
+def callback_google(code: Optional[str] = None, state: Optional[str] = None, error: Optional[str] = None):
+    if error or not code:
+        return _redirect_auth_error("Google girişi iptal edildi.")
+    if not _consume_oauth_state(state or "", "google"):
+        return _redirect_auth_error("Geçersiz veya süresi dolmuş Google oturum doğrulaması (state).")
+    try:
+        tokens = _http_post_form(
+            "https://oauth2.googleapis.com/token",
+            {
+                "code": code,
+                "client_id": os.getenv("GOOGLE_CLIENT_ID", ""),
+                "client_secret": os.getenv("GOOGLE_CLIENT_SECRET", ""),
+                "redirect_uri": f"{get_backend_url()}/auth/callback/google",
+                "grant_type": "authorization_code",
+            },
+        )
+        profile = _http_get_json(
+            "https://openidconnect.googleapis.com/v1/userinfo",
+            headers={"Authorization": f"Bearer {tokens['access_token']}"},
+        )
+        email = profile.get("email")
+        if not email or not profile.get("email_verified", True):
+            return _redirect_auth_error("Google hesabından doğrulanmış e-posta alınamadı.")
+        user_id = _upsert_oauth_user("google", str(profile.get("sub", "")), email, profile.get("name", ""))
+        return _redirect_auth_success(create_session(user_id))
+    except Exception:
+        return _redirect_auth_error("Google girişi tamamlanırken bir hata oluştu.")
+
+
+@app.get("/auth/callback/facebook")
+def callback_facebook(code: Optional[str] = None, state: Optional[str] = None, error: Optional[str] = None):
+    if error or not code:
+        return _redirect_auth_error("Facebook girişi iptal edildi.")
+    if not _consume_oauth_state(state or "", "facebook"):
+        return _redirect_auth_error("Geçersiz veya süresi dolmuş Facebook oturum doğrulaması (state).")
+    try:
+        qs = urllib.parse.urlencode(
+            {
+                "client_id": os.getenv("FACEBOOK_APP_ID", ""),
+                "client_secret": os.getenv("FACEBOOK_APP_SECRET", ""),
+                "redirect_uri": f"{get_backend_url()}/auth/callback/facebook",
+                "code": code,
+            }
+        )
+        tokens = _http_get_json(f"https://graph.facebook.com/v19.0/oauth/access_token?{qs}")
+        profile = _http_get_json(
+            "https://graph.facebook.com/v19.0/me?fields=id,name,email&"
+            + urllib.parse.urlencode({"access_token": tokens["access_token"]})
+        )
+        email = profile.get("email")
+        if not email:
+            return _redirect_auth_error("Facebook hesabından e-posta izni alınamadı.")
+        user_id = _upsert_oauth_user("facebook", str(profile.get("id", "")), email, profile.get("name", ""))
+        return _redirect_auth_success(create_session(user_id))
+    except Exception:
+        return _redirect_auth_error("Facebook girişi tamamlanırken bir hata oluştu.")
+
+
+@app.post("/auth/callback/apple")
+async def callback_apple(request: Request):
+    raw_body = (await request.body()).decode("utf-8", errors="ignore")
+    form = {k: v[0] for k, v in urllib.parse.parse_qs(raw_body).items() if v}
+    code = form.get("code")
+    state = form.get("state")
+    user = form.get("user")
+    error = form.get("error")
+    if error or not code:
+        return _redirect_auth_error("Apple girişi iptal edildi.")
+    if not _consume_oauth_state(state or "", "apple"):
+        return _redirect_auth_error("Geçersiz veya süresi dolmuş Apple oturum doğrulaması (state).")
+    try:
+        tokens = _http_post_form(
+            "https://appleid.apple.com/auth/token",
+            {
+                "client_id": os.getenv("APPLE_CLIENT_ID", ""),
+                "client_secret": os.getenv("APPLE_CLIENT_SECRET", ""),
+                "code": code,
+                "grant_type": "authorization_code",
+                "redirect_uri": f"{get_backend_url()}/auth/callback/apple",
+            },
+        )
+        id_token = tokens.get("id_token", "")
+        parts = id_token.split(".")
+        if len(parts) < 2:
+            return _redirect_auth_error("Apple kimlik doğrulama yanıtı geçersiz.")
+        padded = parts[1] + "=" * (-len(parts[1]) % 4)
+        claims = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        email = claims.get("email")
+        sub = str(claims.get("sub", ""))
+        if not email:
+            return _redirect_auth_error("Apple hesabından e-posta bilgisi alınamadı.")
+        display_name = ""
+        if user:
+            try:
+                uobj = json.loads(user)
+                nm = uobj.get("name", {})
+                display_name = f"{nm.get('firstName', '')} {nm.get('lastName', '')}".strip()
+            except Exception:
+                pass
+        user_id = _upsert_oauth_user("apple", sub, email, display_name)
+        return _redirect_auth_success(create_session(user_id))
+    except Exception:
+        return _redirect_auth_error("Apple girişi tamamlanırken bir hata oluştu.")
 
 
 @app.post("/auth/register")
