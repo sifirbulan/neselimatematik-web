@@ -236,6 +236,7 @@ const groupLinkContainer = document.getElementById("groupLinkContainer");
 const restartTestBtn = document.getElementById("restartTest");
 const registerSection = document.getElementById("register-section");
 const saveUserBtn = document.getElementById("saveUser");
+const registerResultBox = document.getElementById("registerResultBox");
 const backToCategoriesBtn = document.getElementById("backToCategoriesBtn");
 const activeLevelBadge = document.getElementById("activeLevelBadge");
 
@@ -2826,6 +2827,22 @@ if (classSelection && testSection && resultSection) {
     }
   });
 
+  function triggerPdfFileDownload(url, filename) {
+    if (!url) return;
+    try {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename || "neseli-matematik-sonuc.pdf";
+      a.rel = "noopener noreferrer";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 300);
+    } catch {
+      // sessiz devam et
+    }
+  }
+
   if (saveUserBtn) {
     saveUserBtn.addEventListener("click", async () => {
       const name = nameInput.value.trim();
@@ -2839,8 +2856,43 @@ if (classSelection && testSection && resultSection) {
         return;
       }
 
+      const originalBtnText = saveUserBtn.textContent;
       saveUserBtn.disabled = true;
+      saveUserBtn.textContent = window.t("savePreparingPdf");
+
+      const currentLang = window.getCurrentLang ? window.getCurrentLang() : "tr";
+      const dStats = computeDifficultyStats();
+      const examReportPayload = {
+        level_label: selectedLevelLabel || selectedLevel.toUpperCase(),
+        correct_count: correctAnswers,
+        wrong_count: wrongAnswers,
+        blank_count: blankAnswers,
+        total_questions: questions.length || userAnswers.length,
+        net_score: Number(lastNet.toFixed(2)),
+        penalty_divisor: penaltyDivisor,
+        duration_sec: elapsedSeconds,
+        lang: currentLang,
+        difficulty_stats: dStats,
+        advice: buildAdviceList(),
+        answers: userAnswers.map((a) => ({
+          question: a.question || "",
+          question_tr: a.question_tr || a.question || "",
+          difficulty: a.difficulty || "orta",
+          chosen_letter: a.chosenLetter || "-",
+          chosen_text: a.chosenText || "",
+          correct_letter: a.correctLetter || "",
+          correct_answer: a.correctAnswer || "",
+          correct_answer_tr: a.correctAnswer_tr || a.correctAnswer || "",
+          status: a.status || "blank",
+          scratch_note: a.scratchText || "",
+        })),
+      };
+
       let savedToDb = false;
+      let pdfUrl = "";
+      let pdfDownloadUrl = "";
+      let pdfFilename = "neseli-matematik-sonuc.pdf";
+      let expertEmailSent = false;
 
       try {
         const res = await fetch(`${API_BASE_URL}/register/`, {
@@ -2854,20 +2906,86 @@ if (classSelection && testSection && resultSection) {
             level: selectedLevel,
             score: lastScore,
             group_name: lastGroupName,
+            exam_report: examReportPayload,
           }),
         });
         savedToDb = res.ok;
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data) {
+            pdfUrl = data.pdf_url || "";
+            pdfDownloadUrl = data.pdf_download_url || (pdfUrl ? `${pdfUrl}?download=1` : "");
+            pdfFilename = data.pdf_filename || pdfFilename;
+            expertEmailSent = Boolean(data.expert_email_sent);
+          }
+        }
       } catch (err) {
         console.error("Kayıt API hatası:", err);
       } finally {
         saveUserBtn.disabled = false;
+        saveUserBtn.textContent = originalBtnText;
       }
 
       const netText = formatNet(lastNet);
-      const message = `Merhaba, ben ${name}. E-posta: ${email}, WhatsApp: ${phone}. Takviye isteği: ${support}. Seviye: ${selectedLevel}, Doğru: ${correctAnswers}, Yanlış: ${wrongAnswers}, Boş: ${blankAnswers}, Net: ${netText} (%${lastScore} - ${lastGroupName}).`;
-      window.open(`https://wa.me/905057074171?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
+      const levelDisplay = selectedLevelLabel || selectedLevel;
+      const pdfLine = pdfUrl ? `\n📄 Sınav Sonucu PDF Raporu: ${pdfUrl}` : "";
+      const message = `Merhaba, ben ${name}. E-posta: ${email}, WhatsApp: ${phone}. Takviye isteği: ${support}. Seviye: ${levelDisplay}, Doğru: ${correctAnswers}, Yanlış: ${wrongAnswers}, Boş: ${blankAnswers}, Net: ${netText} (%${lastScore} - ${lastGroupName}).${pdfLine}`;
+      const waUrl = `https://wa.me/905057074171?text=${encodeURIComponent(message)}`;
 
-      alert(savedToDb ? window.t("alertSaved") : window.t("alertSavedLocalWarning"));
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+      if (pdfDownloadUrl) {
+        triggerPdfFileDownload(pdfDownloadUrl, pdfFilename);
+      }
+
+      if (registerResultBox) {
+        let statusMsg = window.t("alertSavedLocalWarning");
+        if (savedToDb) {
+          if (expertEmailSent) {
+            statusMsg = window.t("alertSavedPdfEmailSent");
+          } else if (pdfUrl) {
+            statusMsg = window.t("alertSavedPdfReady");
+          } else {
+            statusMsg = window.t("alertSaved");
+          }
+        }
+        registerResultBox.classList.remove("d-none", "is-warning");
+        if (!savedToDb) registerResultBox.classList.add("is-warning");
+
+        const canNativeShare = typeof navigator.share === "function" && typeof navigator.canShare === "function" && Boolean(pdfUrl);
+        registerResultBox.innerHTML = `
+          <div class="fw-semibold">${escapeHtml(statusMsg)}</div>
+          <div class="register-result-actions">
+            <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success">${escapeHtml(window.t("openWhatsappWithPdf"))}</a>
+            ${pdfDownloadUrl ? `<a href="${escapeHtml(pdfDownloadUrl)}" download="${escapeHtml(pdfFilename)}" class="btn btn-sm btn-outline-primary">${escapeHtml(window.t("downloadResultPdfBtn"))}</a>` : ""}
+            ${canNativeShare ? `<button type="button" id="sharePdfNativeBtn" class="btn btn-sm btn-primary">${escapeHtml(window.t("shareResultPdfNativeBtn"))}</button>` : ""}
+          </div>
+        `;
+
+        const shareBtn = document.getElementById("sharePdfNativeBtn");
+        if (shareBtn && pdfUrl) {
+          shareBtn.addEventListener("click", async () => {
+            try {
+              const resp = await fetch(pdfUrl);
+              if (!resp.ok) throw new Error("PDF indirilemedi");
+              const blob = await resp.blob();
+              const pdfFile = new File([blob], pdfFilename, { type: "application/pdf" });
+              if (navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({
+                  title: `Neş'eli Matematik - ${name}`,
+                  text: message,
+                  files: [pdfFile],
+                });
+              } else {
+                triggerPdfFileDownload(pdfDownloadUrl, pdfFilename);
+              }
+            } catch {
+              triggerPdfFileDownload(pdfDownloadUrl, pdfFilename);
+            }
+          });
+        }
+      } else {
+        alert(savedToDb ? window.t("alertSaved") : window.t("alertSavedLocalWarning"));
+      }
     });
   }
 

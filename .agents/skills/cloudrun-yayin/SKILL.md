@@ -17,7 +17,12 @@ description: >-
 2. **PWA Önbellek Sürümü ve Etkileşimli UI Kontrolü:**
    - `frontend/` dosyalarında değişiklik varsa `frontend/sw.js` içindeki `CACHE_NAME` sürümünü bir artır.
    - Yeni veya değiştirilen açılır menü/buton varsa üst kapsayıcıların (`header`, `.top-mini-bar`) `z-index` değerinin kardeş `<section>` elemanlarından yüksek olduğunu (`z-index: 1030`, `overflow: visible`) ve dış tıklama kontrollerinde `.contains(e.target)` kullanıldığını doğrula.
-3. **Cloud Run Starter Tier Dağıtımı:**
+3. **Vendor Paketlerini Hazırla (`python313` + `pysqlite3-binary`):**
+   Cloud Run `python313` base imajında `libsqlite3.so.0` bulunmadığı için `vendor/` içine `backend/requirements.txt` ile birlikte mutlaka `pysqlite3-binary` kurulmalıdır:
+   ```bash
+   python3 -m pip install --target vendor --python-version 3.13 --platform manylinux2014_x86_64 --only-binary=:all: -r backend/requirements.txt pysqlite3-binary
+   ```
+4. **Cloud Run Starter Tier Dağıtımı:**
    ```bash
    CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy neselimatematik \
      --project=sinuous-micron-r7jcg --billing-project=sinuous-micron-r7jcg \

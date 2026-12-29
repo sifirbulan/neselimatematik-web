@@ -18,14 +18,20 @@ except ImportError:
 import threading
 import urllib.parse
 import urllib.request
+import zlib
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+
+try:
+    from backend.pdf_report import build_safe_pdf_filename, generate_exam_result_pdf
+except ImportError:
+    from pdf_report import build_safe_pdf_filename, generate_exam_result_pdf
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
@@ -226,6 +232,17 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS exam_reports (
+                token TEXT PRIMARY KEY,
+                registration_id INTEGER,
+                filename TEXT NOT NULL,
+                pdf_bytes BLOB NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
         conn.commit()
 
 
@@ -359,6 +376,34 @@ class AnswerRequest(BaseModel):
     answer: str
 
 
+class ExamReportAnswerItem(BaseModel):
+    question: str = Field(default="", max_length=1000)
+    question_tr: Optional[str] = Field(default=None, max_length=1000)
+    difficulty: Optional[str] = Field(default="orta", max_length=20)
+    chosen_letter: Optional[str] = Field(default="-", max_length=8)
+    chosen_text: Optional[str] = Field(default="", max_length=300)
+    correct_letter: Optional[str] = Field(default="", max_length=8)
+    correct_answer: Optional[str] = Field(default="", max_length=300)
+    correct_answer_tr: Optional[str] = Field(default=None, max_length=300)
+    status: str = Field(default="blank", max_length=16)
+    scratch_note: Optional[str] = Field(default="", max_length=400)
+
+
+class ExamReportPayload(BaseModel):
+    level_label: Optional[str] = Field(default=None, max_length=100)
+    correct_count: int = Field(default=0, ge=0, le=500)
+    wrong_count: int = Field(default=0, ge=0, le=500)
+    blank_count: int = Field(default=0, ge=0, le=500)
+    total_questions: int = Field(default=0, ge=0, le=500)
+    net_score: Optional[float] = Field(default=None)
+    penalty_divisor: int = Field(default=0, ge=0, le=10)
+    duration_sec: int = Field(default=0, ge=0, le=86400)
+    lang: Optional[str] = Field(default="tr", max_length=10)
+    difficulty_stats: Optional[Dict[str, Dict[str, int]]] = None
+    advice: Optional[List[str]] = None
+    answers: Optional[List[ExamReportAnswerItem]] = None
+
+
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=120)
     email: str = Field(..., min_length=3, max_length=160)
@@ -367,6 +412,7 @@ class RegisterRequest(BaseModel):
     level: str = Field(..., min_length=1, max_length=60)
     score: Optional[int] = Field(default=None, ge=0, le=100)
     group_name: Optional[str] = Field(default=None, max_length=80)
+    exam_report: Optional[ExamReportPayload] = None
 
 
 class QuestionItem(BaseModel):
@@ -1211,8 +1257,298 @@ def check_answer(data: AnswerRequest):
     return {"correct": False, "result": "⚠️ Soru bulunamadı."}
 
 
+_QUESTION_HASH_INDEX_CACHE: Optional[Dict[str, Dict[str, str]]] = None
+
+
+def _get_report_token_secret() -> bytes:
+    secret = (
+        os.getenv("REPORT_TOKEN_SECRET", "").strip()
+        or os.getenv("SESSION_SECRET", "").strip()
+        or "neseli-matematik-pdf-report-token-v1"
+    )
+    return secret.encode("utf-8")
+
+
+def _question_hash_8(text: str) -> str:
+    return hashlib.sha256((text or "").strip().encode("utf-8")).hexdigest()[:8]
+
+
+def _get_question_hash_index() -> Dict[str, Dict[str, str]]:
+    global _QUESTION_HASH_INDEX_CACHE
+    if _QUESTION_HASH_INDEX_CACHE is not None:
+        return _QUESTION_HASH_INDEX_CACHE
+    idx: Dict[str, Dict[str, str]] = {}
+    try:
+        all_data = load_questions()
+        for qset in all_data.values():
+            if not isinstance(qset, dict):
+                continue
+            for diff in ("kolay", "orta", "zor"):
+                for q in qset.get(diff, []) or []:
+                    q_text = str(q.get("question") or "").strip()
+                    if not q_text:
+                        continue
+                    h = _question_hash_8(q_text)
+                    idx[h] = {
+                        "question": q_text,
+                        "answer": str(q.get("answer") or ""),
+                        "difficulty": diff,
+                    }
+    except Exception:
+        pass
+    _QUESTION_HASH_INDEX_CACHE = idx
+    return idx
+
+
+def _sign_report_body(body_b64: str) -> str:
+    digest = hmac.new(_get_report_token_secret(), body_b64.encode("ascii"), hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(digest[:8]).decode("ascii").rstrip("=")
+
+
+def _encode_stateless_report_token(report_dict: Dict[str, Any]) -> Optional[str]:
+    """KVKK uyumlu (e-posta/telefon içermeyen) soğuk-başlatma dayanıklı PDF raporu tokeni üretir."""
+    q_index = _get_question_hash_index()
+    status_to_code = {"correct": "c", "wrong": "w", "blank": "b"}
+    diff_to_code = {"kolay": "k", "orta": "o", "zor": "z"}
+
+    compact_answers = []
+    for ans in (report_dict.get("answers") or [])[:60]:
+        q_tr = str(ans.get("question_tr") or ans.get("question") or "").strip()
+        h = _question_hash_8(q_tr) if q_tr else ""
+        st_code = status_to_code.get(str(ans.get("status") or "blank").lower(), "b")
+        c_let = str(ans.get("chosen_letter") or "-")[:4]
+        r_let = str(ans.get("correct_letter") or "")[:4]
+        c_txt = str(ans.get("chosen_text") or "")[:48] if st_code == "w" else ""
+        if h and h in q_index:
+            compact_answers.append([h, c_let, r_let, st_code, c_txt])
+        else:
+            d_code = diff_to_code.get(str(ans.get("difficulty") or "orta").lower(), "o")
+            compact_answers.append([
+                "",
+                c_let,
+                r_let,
+                st_code,
+                c_txt,
+                str(ans.get("question") or "")[:120],
+                str(ans.get("correct_answer") or "")[:48],
+                d_code,
+            ])
+
+    compact_payload = {
+        "n": str(report_dict.get("student_name") or "Öğrenci")[:70],
+        "l": str(report_dict.get("level") or "")[:40],
+        "ll": str(report_dict.get("level_label") or "")[:60],
+        "g": str(report_dict.get("group_name") or "")[:60],
+        "sp": str(report_dict.get("support") or "")[:24],
+        "c": int(report_dict.get("correct_count", 0) or 0),
+        "w": int(report_dict.get("wrong_count", 0) or 0),
+        "b": int(report_dict.get("blank_count", 0) or 0),
+        "t": int(report_dict.get("total_questions", 0) or 0),
+        "nt": round(float(report_dict.get("net_score", 0.0) or 0.0), 2),
+        "sc": int(report_dict.get("score_pct", 0) or 0),
+        "pd": int(report_dict.get("penalty_divisor", 0) or 0),
+        "d": int(report_dict.get("duration_sec", 0) or 0),
+        "dt": str(report_dict.get("created_at_label") or "")[:24],
+        "a": compact_answers,
+    }
+    try:
+        raw = json.dumps(compact_payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        compressed = zlib.compress(raw, level=9)
+        body_b64 = base64.urlsafe_b64encode(compressed).decode("ascii").rstrip("=")
+        sig = _sign_report_body(body_b64)
+        token = f"s1.{body_b64}.{sig}"
+        return token if len(token) <= 1400 else None
+    except Exception:
+        return None
+
+
+def _decode_stateless_report_token(token: str) -> Optional[Dict[str, Any]]:
+    if not token or not token.startswith("s1."):
+        return None
+    parts = token.split(".")
+    if len(parts) != 3:
+        return None
+    _, body_b64, sig = parts
+    expected_sig = _sign_report_body(body_b64)
+    if not hmac.compare_digest(sig, expected_sig):
+        return None
+
+    try:
+        padded = body_b64 + "=" * (-len(body_b64) % 4)
+        compressed = base64.urlsafe_b64decode(padded.encode("ascii"))
+        raw = zlib.decompress(compressed)
+        if len(raw) > 200_000:
+            return None
+        p = json.loads(raw.decode("utf-8"))
+    except Exception:
+        return None
+
+    q_index = _get_question_hash_index()
+    code_to_status = {"c": "correct", "w": "wrong", "b": "blank"}
+    code_to_diff = {"k": "kolay", "o": "orta", "z": "zor"}
+
+    answers = []
+    for item in p.get("a") or []:
+        if not isinstance(item, list) or len(item) < 4:
+            continue
+        h = str(item[0] or "")
+        c_let = str(item[1] or "-")
+        r_let = str(item[2] or "")
+        status = code_to_status.get(str(item[3] or "b"), "blank")
+        c_txt = str(item[4] or "") if len(item) > 4 else ""
+        matched = q_index.get(h) if h else None
+        if matched:
+            q_text = matched["question"]
+            r_ans = matched["answer"]
+            diff = matched["difficulty"]
+            if status == "correct" and not c_txt:
+                c_txt = r_ans
+        else:
+            q_text = str(item[5] or "-") if len(item) > 5 else "-"
+            r_ans = str(item[6] or "") if len(item) > 6 else ""
+            diff = code_to_diff.get(str(item[7] or "o"), "orta") if len(item) > 7 else "orta"
+            if status == "correct" and not c_txt:
+                c_txt = r_ans
+        answers.append({
+            "question": q_text,
+            "difficulty": diff,
+            "chosen_letter": c_let,
+            "chosen_text": c_txt,
+            "correct_letter": r_let,
+            "correct_answer": r_ans,
+            "status": status,
+        })
+
+    return {
+        "student_name": p.get("n") or "Öğrenci",
+        "level": p.get("l") or "",
+        "level_label": p.get("ll") or p.get("l") or "-",
+        "group_name": p.get("g") or "-",
+        "support": p.get("sp") or "-",
+        "correct_count": int(p.get("c", 0) or 0),
+        "wrong_count": int(p.get("w", 0) or 0),
+        "blank_count": int(p.get("b", 0) or 0),
+        "total_questions": int(p.get("t", 0) or 0),
+        "net_score": float(p.get("nt", 0.0) or 0.0),
+        "score_pct": int(p.get("sc", 0) or 0),
+        "penalty_divisor": int(p.get("pd", 0) or 0),
+        "duration_sec": int(p.get("d", 0) or 0),
+        "created_at_label": p.get("dt") or "",
+        "answers": answers,
+    }
+
+
+def _build_report_dict_from_registration(data: RegisterRequest) -> Dict[str, Any]:
+    er = data.exam_report
+    rules = get_level_rules(data.level)
+    answers_list: List[Dict[str, Any]] = []
+    if er and er.answers:
+        for item in er.answers[:120]:
+            answers_list.append({
+                "question": item.question,
+                "question_tr": item.question_tr or item.question,
+                "difficulty": (item.difficulty or "orta").lower(),
+                "chosen_letter": item.chosen_letter or "-",
+                "chosen_text": item.chosen_text or "",
+                "correct_letter": item.correct_letter or "",
+                "correct_answer": item.correct_answer or "",
+                "correct_answer_tr": item.correct_answer_tr or item.correct_answer or "",
+                "status": (item.status or "blank").lower(),
+                "scratch_note": item.scratch_note or "",
+            })
+
+    correct_c = er.correct_count if er else 0
+    wrong_c = er.wrong_count if er else 0
+    blank_c = er.blank_count if er else 0
+    total_q = er.total_questions if er and er.total_questions > 0 else max(len(answers_list), correct_c + wrong_c + blank_c)
+    penalty_div = er.penalty_divisor if er is not None else rules["penalty_divisor"]
+    if er and er.net_score is not None:
+        net_val = float(er.net_score)
+    else:
+        net_val = max(0.0, correct_c - ((wrong_c / penalty_div) if penalty_div > 0 else 0.0))
+
+    score_pct = data.score
+    if score_pct is None:
+        score_pct = round((net_val / max(1, total_q)) * 100) if total_q > 0 else 0
+
+    now_tr = datetime.now(timezone(timedelta(hours=3)))
+    return {
+        "student_name": data.name.strip(),
+        "email": data.email.strip(),
+        "phone": data.phone.strip(),
+        "support": data.support.strip(),
+        "level": data.level.strip(),
+        "level_label": (er.level_label.strip() if (er and er.level_label) else data.level.strip().upper()),
+        "group_name": (data.group_name.strip() if data.group_name else "-"),
+        "correct_count": correct_c,
+        "wrong_count": wrong_c,
+        "blank_count": blank_c,
+        "total_questions": total_q,
+        "net_score": round(net_val, 2),
+        "score_pct": score_pct,
+        "penalty_divisor": penalty_div,
+        "duration_sec": er.duration_sec if er else 0,
+        "lang": (er.lang if (er and er.lang) else "tr"),
+        "difficulty_stats": er.difficulty_stats if er else None,
+        "advice": er.advice if er else None,
+        "answers": answers_list,
+        "created_at_label": now_tr.strftime("%d.%m.%Y %H:%M"),
+    }
+
+
+def _serve_pdf_report(token: str, download: bool = False) -> Response:
+    clean_token = (token or "").strip()
+    if clean_token.endswith(".pdf"):
+        clean_token = clean_token[:-4]
+
+    pdf_bytes: Optional[bytes] = None
+    filename = "neseli-matematik-sonuc-raporu.pdf"
+
+    try:
+        with get_db_connection() as conn:
+            row = conn.execute(
+                "SELECT filename, pdf_bytes FROM exam_reports WHERE token = ?",
+                (clean_token,),
+            ).fetchone()
+            if row:
+                filename = row["filename"] or filename
+                pdf_bytes = bytes(row["pdf_bytes"])
+    except Exception:
+        pdf_bytes = None
+
+    if pdf_bytes is None and clean_token.startswith("s1."):
+        decoded = _decode_stateless_report_token(clean_token)
+        if decoded:
+            filename = build_safe_pdf_filename(decoded.get("student_name", ""), decoded.get("level", ""))
+            pdf_bytes = generate_exam_result_pdf(decoded, include_contact=False)
+
+    if not pdf_bytes:
+        raise HTTPException(status_code=404, detail="Sınav sonucu PDF raporu bulunamadı.")
+
+    disp_type = "attachment" if download else "inline"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'{disp_type}; filename="{filename}"',
+            "Cache-Control": "private, max-age=3600",
+            "X-Robots-Tag": "noindex, nofollow",
+        },
+    )
+
+
+@app.get("/reports/{token}.pdf")
+def get_exam_report_pdf_ext(token: str, download: bool = Query(default=False)):
+    return _serve_pdf_report(token, download=download)
+
+
+@app.get("/reports/{token}")
+def get_exam_report_pdf_raw(token: str, download: bool = Query(default=False)):
+    return _serve_pdf_report(token, download=download)
+
+
 @app.post("/register/")
-def register_student(data: RegisterRequest):
+def register_student(data: RegisterRequest, request: Request):
     created_at = datetime.now(timezone.utc).isoformat()
     try:
         with get_db_connection() as conn:
@@ -1234,10 +1570,97 @@ def register_student(data: RegisterRequest):
             )
             conn.commit()
             reg_id = cursor.lastrowid
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Kayıt veritabanına yazılamadı: {e}")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Kayıt veritabanına yazılamadı.")
 
-    return {"status": "ok", "id": reg_id, "message": "Kayıt başarıyla oluşturuldu."}
+    report_dict = _build_report_dict_from_registration(data)
+    pdf_filename = build_safe_pdf_filename(report_dict["student_name"], report_dict["level"])
+    pdf_url = ""
+    pdf_download_url = ""
+    expert_email_sent = False
+    student_email_sent = False
+
+    try:
+        public_pdf_bytes = generate_exam_result_pdf(report_dict, include_contact=False)
+        token = _encode_stateless_report_token(report_dict) or f"r-{secrets.token_urlsafe(18)}"
+        with get_db_connection() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO exam_reports (token, registration_id, filename, pdf_bytes, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (token, reg_id, pdf_filename, public_pdf_bytes, created_at),
+            )
+            conn.commit()
+
+        origin = _request_origin(request) or get_backend_url()
+        pdf_url = f"{origin}/reports/{token}.pdf"
+        pdf_download_url = f"{pdf_url}?download=1"
+
+        if is_smtp_configured():
+            expert_pdf_bytes = generate_exam_result_pdf(report_dict, include_contact=True)
+            expert_to = (
+                os.getenv("EXPERT_EMAIL", "").strip()
+                or os.getenv("SMTP_FROM", "").strip()
+                or os.getenv("SMTP_USER", "").strip()
+            )
+            net_str = f"{report_dict['net_score']:.2f}".rstrip("0").rstrip(".")
+            if expert_to:
+                exp_subject = f"Neş'eli Matematik • Sınav Sonucu & Uzman Talebi ({report_dict['student_name']})"
+                exp_text = (
+                    f"Yeni öğrenci sınav sonucu ve uzman iletişim talebi:\n\n"
+                    f"Öğrenci: {report_dict['student_name']}\n"
+                    f"E-posta: {report_dict['email']}\n"
+                    f"Telefon (WhatsApp): {report_dict['phone']}\n"
+                    f"Takviye Talebi: {report_dict['support']}\n"
+                    f"Seviye: {report_dict['level_label']}\n"
+                    f"Grup: {report_dict['group_name']}\n"
+                    f"Doğru: {report_dict['correct_count']} | Yanlış: {report_dict['wrong_count']} | Boş: {report_dict['blank_count']}\n"
+                    f"Net: {net_str} / {report_dict['total_questions']} (%{report_dict['score_pct']})\n\n"
+                    f"Detaylı PDF sınav analiz raporu ekte yer almaktadır.\n"
+                    f"Çevrimiçi PDF Bağlantısı: {pdf_url}\n"
+                )
+                expert_email_sent, _ = send_email_notification(
+                    expert_to,
+                    exp_subject,
+                    exp_text,
+                    attachments=[(pdf_filename, expert_pdf_bytes, "application", "pdf")],
+                )
+
+            student_to = report_dict["email"]
+            if "@" in student_to:
+                stu_subject = f"Neş'eli Matematik • Sınav Sonuç Raporun ({report_dict['level_label']})"
+                stu_text = (
+                    f"Merhaba {report_dict['student_name']},\n\n"
+                    f"Neş'eli Matematik seviye belirleme sınavı sonuçların kaydedildi ve uzman ekibimize iletildi.\n\n"
+                    f"Seviye: {report_dict['level_label']}\n"
+                    f"Grup: {report_dict['group_name']}\n"
+                    f"Doğru: {report_dict['correct_count']} | Yanlış: {report_dict['wrong_count']} | Boş: {report_dict['blank_count']}\n"
+                    f"Net: {net_str} / {report_dict['total_questions']} (%{report_dict['score_pct']})\n\n"
+                    f"Detaylı PDF analiz raporun bu e-postanın ekindedir.\n"
+                    f"İndirme Bağlantısı: {pdf_download_url}\n\n"
+                    f"Başarılar dileriz!\nNeş'eli Matematik"
+                )
+                student_email_sent, _ = send_email_notification(
+                    student_to,
+                    stu_subject,
+                    stu_text,
+                    attachments=[(pdf_filename, public_pdf_bytes, "application", "pdf")],
+                )
+    except Exception:
+        pass
+
+    return {
+        "status": "ok",
+        "id": reg_id,
+        "message": "Kayıt başarıyla oluşturuldu.",
+        "pdf_url": pdf_url,
+        "pdf_download_url": pdf_download_url,
+        "pdf_filename": pdf_filename,
+        "expert_email_sent": expert_email_sent,
+        "student_email_sent": student_email_sent,
+        "smtp_configured": is_smtp_configured(),
+    }
 
 
 # === Yazılı Haftası Takvimi ve Öğrenci Bildirim Altyapısı ===
@@ -1436,8 +1859,14 @@ def get_written_exam_status(target_date: Optional[date] = None) -> dict:
     }
 
 
-def send_email_notification(to_email: str, subject: str, body_text: str, body_html: Optional[str] = None):
-    """SMTP yapılandırılmışsa e-posta gönderir; yapılandırılmamışsa güvenli şekilde bilgi döner."""
+def send_email_notification(
+    to_email: str,
+    subject: str,
+    body_text: str,
+    body_html: Optional[str] = None,
+    attachments: Optional[List[Tuple[str, bytes, str, str]]] = None,
+):
+    """SMTP yapılandırılmışsa e-posta (ve varsa ek dosya) gönderir; yapılandırılmamışsa güvenli şekilde bilgi döner."""
     host = os.getenv("SMTP_HOST", "").strip()
     user = os.getenv("SMTP_USER", "").strip()
     password = os.getenv("SMTP_PASSWORD", "").strip()
@@ -1455,6 +1884,14 @@ def send_email_notification(to_email: str, subject: str, body_text: str, body_ht
     msg.set_content(body_text)
     if body_html:
         msg.add_alternative(body_html, subtype="html")
+    if attachments:
+        for filename, content_bytes, maintype, subtype in attachments:
+            msg.add_attachment(
+                content_bytes,
+                maintype=maintype,
+                subtype=subtype,
+                filename=filename,
+            )
 
     try:
         if port == 465:
@@ -1470,8 +1907,8 @@ def send_email_notification(to_email: str, subject: str, body_text: str, body_ht
                 server.login(user, password)
                 server.send_message(msg)
         return True, "E-posta başarıyla gönderildi."
-    except Exception as exc:
-        return False, f"SMTP gönderim hatası: {exc}"
+    except Exception:
+        return False, "SMTP gönderim hatası oluştu."
 
 
 def _build_written_exam_email(status_info: dict, student_name: str = "") -> tuple:
@@ -1882,6 +2319,7 @@ def api_health():
             "/translate-questions/",
             "/check-answer/",
             "/register/",
+            "/reports/{token}.pdf",
         ],
         "status": "OK",
     }
