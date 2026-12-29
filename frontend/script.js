@@ -311,6 +311,7 @@ const writtenSubFeedback = document.getElementById("writtenSubFeedback");
 const examReadyOverlay = document.getElementById("examReadyOverlay");
 const examReadyCard = document.getElementById("examReadyCard");
 const examReadyLevelBadge = document.getElementById("examReadyLevelBadge");
+const examReadyRulePill = document.getElementById("examReadyRulePill");
 const examReadyYesBtn = document.getElementById("examReadyYesBtn");
 const examReadyNoBtn = document.getElementById("examReadyNoBtn");
 const examCountdownStage = document.getElementById("examCountdownStage");
@@ -1224,6 +1225,7 @@ if (classSelection && testSection && resultSection) {
           const displayLabel = `📝 ${pName} • ${item.label}`;
           promptExamReadyAndRun(
             displayLabel,
+            item.value,
             () => fetchWrittenExamPayload(item.value, item.label),
             (res) => launchLoadedExam(res)
           );
@@ -1550,6 +1552,7 @@ if (classSelection && testSection && resultSection) {
         if (gradeSelect) gradeSelect.value = item.value;
         promptExamReadyAndRun(
           `${item.emoji} ${item.label}`,
+          item.value,
           () => fetchLevelExamPayload(item.value, item.label),
           (res) => launchLoadedExam(res)
         );
@@ -1607,6 +1610,7 @@ if (classSelection && testSection && resultSection) {
       }
       promptExamReadyAndRun(
         selectedLevel.toUpperCase(),
+        selectedLevel,
         () => fetchLevelExamPayload(selectedLevel, selectedLevel.toUpperCase()),
         (res) => launchLoadedExam(res)
       );
@@ -1618,6 +1622,13 @@ if (classSelection && testSection && resultSection) {
   // === Sınava Hazırlık Uyarısı + 3-2-1 Geri Sayım ===
   let readyAction = null;
   let countdownActive = false;
+
+  function getPenaltyDivisorForLevel(level) {
+    const low = String(level || "").toLowerCase();
+    if (low.includes("ilkokul_")) return 0;
+    if (low.includes("ortaokul_")) return 3;
+    return 4;
+  }
 
   function playCountdownBeep(step) {
     try {
@@ -1681,7 +1692,7 @@ if (classSelection && testSection && resultSection) {
     return countdownActive;
   }
 
-  function promptExamReadyAndRun(displayLabel, fetchPayloadFn, onReadyPayload) {
+  function promptExamReadyAndRun(displayLabel, baseLevel, fetchPayloadFn, onReadyPayload) {
     if (countdownActive) return;
     if (!examReadyOverlay || !examReadyCard || !examCountdownStage) {
       fetchPayloadFn().then((res) => onReadyPayload(res)).catch(() => alert(window.t("alertServerError")));
@@ -1690,6 +1701,10 @@ if (classSelection && testSection && resultSection) {
     readyAction = { fetchPayloadFn, onReadyPayload };
     if (examReadyLevelBadge) examReadyLevelBadge.textContent = displayLabel;
     if (examCountdownBadge) examCountdownBadge.textContent = displayLabel;
+    if (examReadyRulePill) {
+      const ruleTxt = penaltyRuleText(getPenaltyDivisorForLevel(baseLevel));
+      examReadyRulePill.textContent = `ℹ️ ${ruleTxt}`;
+    }
     examReadyCard.classList.remove("hidden");
     examCountdownStage.classList.add("hidden");
     if (examReadyYesBtn) examReadyYesBtn.disabled = false;

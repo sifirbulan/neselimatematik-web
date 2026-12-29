@@ -191,23 +191,27 @@
   <!-- Test Section -->
   <section id="test-section" class="py-2 py-md-3 text-center hidden">
     <div class="container">
-      <div class="test-top-meta d-flex align-items-center justify-content-between flex-nowrap gap-2 mb-2">
+      <div class="test-top-meta d-flex align-items-center justify-content-between flex-nowrap gap-2 mb-3">
         <button id="backToCategoriesBtn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill test-meta-pill test-home-btn" data-translate="backToCategories">← Ana Sayfa</button>
         <span id="activeLevelBadge" class="badge rounded-pill bg-primary test-meta-pill test-level-pill"></span>
-        <span id="penaltyRuleBadge" class="badge rounded-pill penalty-badge test-meta-pill test-rule-pill"></span>
       </div>
-      <div class="question-focus-block">
+
+      <!-- Kabarık Soru & Cevap Zemini -->
+      <div class="question-elevated-stage">
         <h3 id="question-number" class="fw-bold mb-2"></h3>
         <p id="question-text" class="lead mb-3"></p>
-        <div id="optionsGrid" class="options-grid mx-auto mb-2" role="group" aria-label="Options"></div>
-        <div class="mt-2">
+        <div id="optionsGrid" class="options-grid mx-auto mb-0" role="group" aria-label="Options"></div>
+      </div>
+
+      <!-- Zeminin Altındaki Boş Bırak / Geç, Geri Bildirim ve Çözüm Alanı -->
+      <div class="test-lower-controls mt-3">
+        <div>
           <button id="skipQuestionBtn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-4 fw-semibold" data-translate="skipQuestion">Boş Bırak / Geç →</button>
         </div>
         <p id="resultBox" class="mt-2 mb-1 fw-bold"></p>
-      </div>
 
-      <!-- Çözüm / İşlem Alanı (Kareli Çizim Tahtası + Yazılı İşlem Notu) -->
-      <div id="scratchpadPanel" class="scratchpad-panel mx-auto mt-3 text-start">
+        <!-- Çözüm / İşlem Alanı (Kareli Çizim Tahtası + Yazılı İşlem Notu) -->
+        <div id="scratchpadPanel" class="scratchpad-panel mx-auto mt-3 text-start">
         <div class="scratchpad-header">
           <span class="scratchpad-title" data-translate="scratchTitle">✏️ Çözüm Alanı (İşlemlerini Buraya Yapabilirsin)</span>
           <div class="scratch-tools">
@@ -244,6 +248,7 @@
           placeholder="Çözüm adımlarını buraya yazabilirsin... (ör. 2x + 5 = 15 → x = 5)"
           data-translate-placeholder="scratchPlaceholder"
         ></textarea>
+        </div>
       </div>
     </div>
   </section>
@@ -527,6 +532,7 @@
       <span id="examReadyLevelBadge" class="exam-ready-badge"></span>
       <div class="exam-ready-icon" aria-hidden="true">🎯</div>
       <h2 id="examReadyTitle" class="exam-ready-title" data-translate="examReadyTitle">Sınava hazırlıklı mısın?</h2>
+      <div id="examReadyRulePill" class="exam-ready-rule-pill"></div>
       <p class="exam-ready-desc" data-translate="examReadyDesc">Evet dediğinde 3-2-1 geri sayımı başlayacak ve sorular hemen açılacak.</p>
       <div class="exam-ready-actions">
         <button id="examReadyYesBtn" type="button" class="btn btn-ready-yes rounded-pill fw-bold" data-translate="examReadyYes">Evet, Hazırım! 🚀</button>

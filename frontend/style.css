@@ -2991,6 +2991,91 @@ body.in-exam .pwa-install-banner {
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
 }
 
+/* Ön bilgi (3 yanlış 1 doğruyu götürür vb.) sadece Sınava Hazır mısın kartında */
+.exam-ready-rule-pill {
+  display: inline-block;
+  background: rgba(56, 189, 248, 0.16);
+  color: #bae6fd;
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  border-radius: 12px;
+  padding: 7px 14px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  margin: 0 auto 12px;
+  line-height: 1.35;
+}
+
+/* Kabarık / Yükseltilmiş Soru & Cevap Zemini (Sanki daha üstteymiş gibi) */
+#test-section .container {
+  background: linear-gradient(180deg, #ebf2fa 0%, #e4edf7 100%);
+  border: 1px solid #d0deee;
+}
+
+.question-elevated-stage {
+  position: relative;
+  z-index: 3;
+  background: linear-gradient(180deg, #ffffff 0%, #fafdff 100%);
+  border: 1.5px solid #d3e2f4;
+  border-bottom: 5px solid #b6cde8;
+  border-radius: 22px;
+  padding: 22px 20px 24px;
+  box-shadow:
+    0 20px 42px rgba(15, 45, 82, 0.16),
+    0 8px 18px rgba(15, 45, 82, 0.1),
+    inset 0 2px 0 rgba(255, 255, 255, 0.96);
+  transform: translateY(-2px);
+}
+
+.question-elevated-stage .option-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+  border: 1.5px solid #c9dbf0;
+  border-bottom: 3px solid #aec7e4;
+  box-shadow: 0 5px 12px rgba(21, 58, 99, 0.09);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.question-elevated-stage .option-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 18px rgba(21, 58, 99, 0.15);
+}
+
+.question-elevated-stage .option-card:active:not(:disabled) {
+  transform: translateY(1px);
+  border-bottom-width: 1.5px;
+  box-shadow: 0 2px 6px rgba(21, 58, 99, 0.08);
+}
+
+/* Kabarık zeminin altındaki Boş Bırak / Geç ve Çözüm Alanı */
+.test-lower-controls {
+  position: relative;
+  z-index: 1;
+  padding-top: 6px;
+}
+
+.test-lower-controls #skipQuestionBtn {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: #b7cae0;
+  color: #335275;
+}
+
+.test-lower-controls #skipQuestionBtn:hover {
+  background: #ffffff;
+  color: var(--nes-navy);
+}
+
+@media (max-width: 576px) {
+  .question-elevated-stage {
+    padding: 16px 12px 18px;
+    border-radius: 18px;
+    border-bottom-width: 4px;
+    box-shadow:
+      0 14px 28px rgba(15, 45, 82, 0.15),
+      0 5px 12px rgba(15, 45, 82, 0.09),
+      inset 0 2px 0 rgba(255, 255, 255, 0.96);
+  }
+}
+
+
 
 
 
