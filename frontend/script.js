@@ -1,4 +1,5 @@
 const API_BASE_URL = "http://127.0.0.1:8000";
+const LETTERS = ["A", "B", "C", "D", "E"];
 
 // === Arka Plan Sembol Akışı ===
 const symbols = ["√", "∑", "π", "∞", "÷", "×", "±", "∂", "∆", "◇", "★", "✦", "💎", "🧩", "🌈", "⚡", "🔺", "🔹", "🔸", "💫", "✨"];
@@ -66,7 +67,6 @@ function unlockAudio() {
   return ctx;
 }
 
-// Crisp "tak tak" knock sound
 function playKnockSound(pitch = 1) {
   try {
     const ctx = getAudioCtx();
@@ -77,8 +77,6 @@ function playKnockSound(pitch = 1) {
     }
 
     const now = ctx.currentTime;
-
-    // Gövde darbe sesi (düşük tok frekans)
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
     osc.type = "triangle";
@@ -91,7 +89,6 @@ function playKnockSound(pitch = 1) {
     osc.start(now);
     osc.stop(now + 0.12);
 
-    // Üst tıkırtı (kısa filtrelenmiş gürültü)
     const bufLen = Math.floor(ctx.sampleRate * 0.04);
     const buffer = ctx.createBuffer(1, bufLen, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -164,20 +161,23 @@ function playDaisyChime(index = 0) {
 }
 
 // === Genel Yardımcılar ===
-function normalizeAnswer(value) {
-  return String(value ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/\u2212/g, "-")
-    .replace(/\u2019/g, "'")
-    .replace(/\u00d7/g, "x")
-    .replace(/,/g, ".");
-}
-
 function escapeHtml(text) {
   const div = document.createElement("div");
   div.textContent = String(text ?? "");
   return div.innerHTML;
+}
+
+function formatNet(value) {
+  if (Math.abs(value - Math.round(value)) < 1e-9) {
+    return String(Math.round(value));
+  }
+  return value.toFixed(2).replace(/\.?0+$/, "");
+}
+
+function penaltyRuleText(penaltyDivisor) {
+  if (penaltyDivisor === 0) return window.t("penaltyNone");
+  if (penaltyDivisor === 3) return window.t("penalty3");
+  return window.t("penalty4");
 }
 
 function showFeedback(isCorrect) {
@@ -189,7 +189,7 @@ function showFeedback(isCorrect) {
     feedback.classList.add("feedback-correct");
     playFeedbackTone(true);
     if (typeof confetti === "function") {
-      confetti({ particleCount: 120, spread: 75, origin: { y: 0.6 } });
+      confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
     }
   } else {
     feedback.textContent = window.t ? window.t("feedbackWrong") : "❌ Yanlış!";
@@ -198,10 +198,10 @@ function showFeedback(isCorrect) {
   }
 
   document.body.appendChild(feedback);
-  setTimeout(() => feedback.remove(), 950);
+  setTimeout(() => feedback.remove(), 850);
 }
 
-// === ANA SAYFA: KUŞ + NEŞ İNİŞ ANİMASYONU & 4 PAPATYA ===
+// === ANA SAYFA: KUŞ + NEŞ İNİŞ ANİMASYONU & DÜZGÜN ALTIGENLER ===
 const classSelection = document.getElementById("class-selection");
 const gradeSelect = document.getElementById("gradeSelect");
 const startTestBtn = document.getElementById("startTest");
@@ -209,11 +209,15 @@ const testSection = document.getElementById("test-section");
 const resultSection = document.getElementById("result-section");
 const questionNumber = document.getElementById("question-number");
 const questionText = document.getElementById("question-text");
-const answerInput = document.getElementById("answerInput");
-const submitAnswerBtn = document.getElementById("submitAnswer");
+const optionsGrid = document.getElementById("optionsGrid");
+const skipQuestionBtn = document.getElementById("skipQuestionBtn");
+const penaltyRuleBadge = document.getElementById("penaltyRuleBadge");
 const resultBox = document.getElementById("resultBox");
+const statsCards = document.getElementById("statsCards");
 const scoreSummary = document.getElementById("score-summary");
+const resultPenaltyNote = document.getElementById("resultPenaltyNote");
 const progressBar = document.getElementById("progressBar");
+const answerKeyBox = document.getElementById("answerKeyBox");
 const questionAnalysis = document.getElementById("question-analysis");
 const levelResult = document.getElementById("levelResult");
 const adviceBox = document.getElementById("advice");
@@ -243,18 +247,21 @@ if (classSelection && testSection && resultSection) {
   let questions = [];
   let currentQuestionIndex = 0;
   let correctAnswers = 0;
+  let wrongAnswers = 0;
+  let blankAnswers = 0;
+  let penaltyDivisor = 0; // 0=İlkokul, 3=Ortaokul, 4=Lise ve sınavlar
   let userAnswers = [];
   let selectedLevel = "";
   let selectedLevelLabel = "";
   let activeCategory = null;
   let lastScore = 0;
+  let lastNet = 0;
   let lastGroupKey = "groupSirin";
   let lastGroupLink = "sirin.html";
   let isTransitioning = false;
   let translateReqSeq = 0;
   let introTimers = [];
 
-  // Kategori -> Alt Papatya Tanımları
   function getCategoryData(category) {
     const map = {
       ilkokul: {
@@ -314,7 +321,7 @@ if (classSelection && testSection && resultSection) {
   function triggerTapVisual(labelText, pitch) {
     if (tapSurface) {
       tapSurface.classList.remove("knock");
-      void tapSurface.offsetWidth; // Reflow to restart ripple animation
+      void tapSurface.offsetWidth;
       if (tapEcho) tapEcho.textContent = labelText;
       tapSurface.classList.add("knock");
     }
@@ -348,19 +355,12 @@ if (classSelection && testSection && resultSection) {
     activeCategory = null;
 
     if (tapSurface) tapSurface.classList.remove("knock");
-    void classSelection.offsetWidth; // Reflow
+    void classSelection.offsetWidth;
 
-    // 1. Kuş fantastik biçimde süzülerek gelir
     classSelection.classList.add("phase-bird");
 
-    // 2. Kuşun üzerinden NEŞ ikonu çıkar ve merkeze iner
-    introTimers.push(
-      setTimeout(() => {
-        classSelection.classList.add("phase-wordmark");
-      }, 1250)
-    );
+    introTimers.push(setTimeout(() => classSelection.classList.add("phase-wordmark"), 1250));
 
-    // 3. İlk "TAK" dokunuşu
     introTimers.push(
       setTimeout(() => {
         classSelection.classList.remove("phase-wordmark");
@@ -369,7 +369,6 @@ if (classSelection && testSection && resultSection) {
       }, 2550)
     );
 
-    // 4. İkinci "TAK" dokunuşu
     introTimers.push(
       setTimeout(() => {
         classSelection.classList.remove("phase-tap1");
@@ -378,7 +377,6 @@ if (classSelection && testSection && resultSection) {
       }, 2950)
     );
 
-    // 5. Teknolojik 4 papatya sırayla açılır
     introTimers.push(
       setTimeout(() => {
         classSelection.classList.remove("phase-bird", "phase-tap2");
@@ -408,7 +406,7 @@ if (classSelection && testSection && resultSection) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `daisy-btn daisy-sub ${info.themeClass}`;
-      btn.style.animationDelay = `${idx * 0.11}s`;
+      btn.style.animationDelay = `${idx * 0.1}s`;
       btn.innerHTML = `
         <span class="daisy-flower" aria-hidden="true"></span>
         <span class="daisy-core">
@@ -430,7 +428,6 @@ if (classSelection && testSection && resultSection) {
     subDaisyContainer.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
-  // Ana 4 papatya tıklama olayları
   document.querySelectorAll(".daisy-cat").forEach((btn) => {
     btn.addEventListener("click", () => {
       unlockAudio();
@@ -447,17 +444,9 @@ if (classSelection && testSection && resultSection) {
     });
   }
 
-  if (skipIntroBtn) {
-    skipIntroBtn.addEventListener("click", () => finishIntroImmediately());
-  }
-
-  if (replayIntroBtn) {
-    replayIntroBtn.addEventListener("click", () => runIntroSequence(true));
-  }
-
-  if (soundReplayBtn) {
-    soundReplayBtn.addEventListener("click", () => runIntroSequence(true));
-  }
+  if (skipIntroBtn) skipIntroBtn.addEventListener("click", () => finishIntroImmediately());
+  if (replayIntroBtn) replayIntroBtn.addEventListener("click", () => runIntroSequence(true));
+  if (soundReplayBtn) soundReplayBtn.addEventListener("click", () => runIntroSequence(true));
 
   if (backToCategoriesBtn) {
     backToCategoriesBtn.addEventListener("click", () => {
@@ -479,7 +468,6 @@ if (classSelection && testSection && resultSection) {
     });
   }
 
-  // İlk açılışta fantastik giriş animasyonunu başlat
   runIntroSequence(false);
 
   async function startLevelTest(level, triggerBtn = null) {
@@ -489,17 +477,13 @@ if (classSelection && testSection && resultSection) {
 
     if (triggerBtn) triggerBtn.disabled = true;
     if (startTestBtn) startTestBtn.disabled = true;
-    if (labelSpan && lang !== "tr") {
-      labelSpan.textContent = "⏳";
-    }
+    if (labelSpan && lang !== "tr") labelSpan.textContent = "⏳";
 
     try {
       const response = await fetch(
         `${API_BASE_URL}/get-questions/${encodeURIComponent(level)}?lang=${encodeURIComponent(lang)}`
       );
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
 
       if (!Array.isArray(data) || data.length === 0) {
@@ -507,20 +491,33 @@ if (classSelection && testSection && resultSection) {
         return;
       }
 
-      questions = data.map((q) => ({
-        question: q.question,
-        answer: String(q.answer),
-        question_tr: q.question_tr || q.question,
-        answer_tr: String(q.answer_tr || q.answer),
-      }));
+      questions = data.map((q) => {
+        const opts = Array.isArray(q.options) ? q.options.map(String) : [];
+        const optsTr = Array.isArray(q.options_tr) ? q.options_tr.map(String) : opts;
+        const aKey = q.answer_key || (optsTr.indexOf(String(q.answer_tr || q.answer)) >= 0 ? LETTERS[optsTr.indexOf(String(q.answer_tr || q.answer))] : "A");
+        return {
+          question: q.question,
+          answer: String(q.answer),
+          options: opts,
+          answer_key: aKey,
+          question_tr: q.question_tr || q.question,
+          answer_tr: String(q.answer_tr || q.answer),
+          options_tr: optsTr,
+          option_count: q.option_count || opts.length,
+          penalty_divisor: typeof q.penalty_divisor === "number" ? q.penalty_divisor : (level.startsWith("ilkokul_") ? 0 : level.startsWith("ortaokul_") ? 3 : 4),
+        };
+      });
+
+      penaltyDivisor = questions[0].penalty_divisor;
       currentQuestionIndex = 0;
       correctAnswers = 0;
+      wrongAnswers = 0;
+      blankAnswers = 0;
       userAnswers = [];
       isTransitioning = false;
 
-      if (activeLevelBadge) {
-        activeLevelBadge.textContent = selectedLevelLabel || level.toUpperCase();
-      }
+      if (activeLevelBadge) activeLevelBadge.textContent = selectedLevelLabel || level.toUpperCase();
+      if (penaltyRuleBadge) penaltyRuleBadge.textContent = penaltyRuleText(penaltyDivisor);
 
       classSelection.classList.add("hidden");
       resultSection.classList.add("hidden");
@@ -536,7 +533,7 @@ if (classSelection && testSection && resultSection) {
     }
   }
 
-  function showQuestion(preserveInput = false) {
+  function showQuestion(preserveFeedback = false) {
     if (currentQuestionIndex >= questions.length) {
       showResult(false);
       return;
@@ -544,37 +541,75 @@ if (classSelection && testSection && resultSection) {
     const q = questions[currentQuestionIndex];
     questionNumber.textContent = `${currentQuestionIndex + 1}${window.t("questionSuffix")} (${currentQuestionIndex + 1}/${questions.length})`;
     questionText.textContent = q.question;
-    if (!preserveInput) {
-      answerInput.value = "";
-      resultBox.textContent = "";
-      answerInput.focus();
+    if (penaltyRuleBadge) penaltyRuleBadge.textContent = penaltyRuleText(penaltyDivisor);
+
+    if (optionsGrid) {
+      optionsGrid.innerHTML = "";
+      q.options.forEach((optText, idx) => {
+        const letter = LETTERS[idx] || String(idx + 1);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-card";
+        btn.dataset.letter = letter;
+        btn.innerHTML = `
+          <span class="option-letter">${letter}</span>
+          <span class="option-text">${escapeHtml(optText)}</span>
+        `;
+        btn.addEventListener("click", () => selectOption(letter));
+        optionsGrid.appendChild(btn);
+      });
     }
-    answerInput.disabled = false;
-    submitAnswerBtn.disabled = false;
+
+    if (skipQuestionBtn) skipQuestionBtn.disabled = false;
+    if (!preserveFeedback) {
+      resultBox.textContent = "";
+      resultBox.className = "mt-3 fw-bold";
+    }
   }
 
-  function checkAnswer() {
+  function advanceNext() {
+    setTimeout(() => {
+      currentQuestionIndex++;
+      isTransitioning = false;
+      if (currentQuestionIndex < questions.length) showQuestion();
+      else showResult(true);
+    }, 850);
+  }
+
+  function selectOption(chosenLetter) {
     if (isTransitioning || currentQuestionIndex >= questions.length) return;
-    const userAnswer = answerInput.value.trim();
-    if (!userAnswer) return;
+    const currentQ = questions[currentQuestionIndex];
+    const correctLetter = currentQ.answer_key;
+    const isCorrect = chosenLetter === correctLetter;
 
     isTransitioning = true;
-    answerInput.disabled = true;
-    submitAnswerBtn.disabled = true;
+    if (skipQuestionBtn) skipQuestionBtn.disabled = true;
 
-    const currentQ = questions[currentQuestionIndex];
-    const normalizedUser = normalizeAnswer(userAnswer);
-    const isCorrect =
-      normalizedUser === normalizeAnswer(currentQ.answer) ||
-      normalizedUser === normalizeAnswer(currentQ.answer_tr);
+    const chosenIdx = LETTERS.indexOf(chosenLetter);
+    const chosenText = currentQ.options[chosenIdx] ?? chosenLetter;
+
+    if (optionsGrid) {
+      optionsGrid.querySelectorAll(".option-card").forEach((btn) => {
+        btn.disabled = true;
+        const l = btn.dataset.letter;
+        if (l === correctLetter) {
+          btn.classList.add("is-correct");
+        } else if (l === chosenLetter && !isCorrect) {
+          btn.classList.add("is-wrong");
+        } else {
+          btn.classList.add("is-dim");
+        }
+      });
+    }
 
     if (isCorrect) {
       correctAnswers++;
-      resultBox.textContent = window.t("feedbackCorrect");
+      resultBox.textContent = `${window.t("feedbackCorrect")} (${correctLetter})`;
       resultBox.className = "mt-3 fw-bold text-success";
       showFeedback(true);
     } else {
-      resultBox.textContent = `${window.t("feedbackWrong")} (${window.t("tableColCorrectAnswer")}: ${currentQ.answer})`;
+      wrongAnswers++;
+      resultBox.textContent = `${window.t("feedbackWrong")} (${window.t("tableColCorrectAnswer")}: ${correctLetter}) ${currentQ.answer}`;
       resultBox.className = "mt-3 fw-bold text-danger";
       showFeedback(false);
     }
@@ -582,23 +617,77 @@ if (classSelection && testSection && resultSection) {
     userAnswers.push({
       question: currentQ.question,
       question_tr: currentQ.question_tr,
-      userAnswer,
+      chosenLetter,
+      chosenText,
+      correctLetter,
       correctAnswer: currentQ.answer,
       correctAnswer_tr: currentQ.answer_tr,
-      isCorrect,
+      status: isCorrect ? "correct" : "wrong",
     });
 
-    setTimeout(() => {
-      currentQuestionIndex++;
-      isTransitioning = false;
-      if (currentQuestionIndex < questions.length) showQuestion();
-      else showResult(true);
-    }, 900);
+    advanceNext();
   }
 
-  submitAnswerBtn.addEventListener("click", checkAnswer);
-  answerInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") checkAnswer();
+  function skipCurrentQuestion() {
+    if (isTransitioning || currentQuestionIndex >= questions.length) return;
+    const currentQ = questions[currentQuestionIndex];
+    isTransitioning = true;
+    if (skipQuestionBtn) skipQuestionBtn.disabled = true;
+    blankAnswers++;
+
+    if (optionsGrid) {
+      optionsGrid.querySelectorAll(".option-card").forEach((btn) => {
+        btn.disabled = true;
+        if (btn.dataset.letter === currentQ.answer_key) {
+          btn.classList.add("is-correct");
+        } else {
+          btn.classList.add("is-dim");
+        }
+      });
+    }
+
+    resultBox.textContent = `${window.t("feedbackBlank")} (${currentQ.answer_key}) ${currentQ.answer}`;
+    resultBox.className = "mt-3 fw-bold text-secondary";
+
+    userAnswers.push({
+      question: currentQ.question,
+      question_tr: currentQ.question_tr,
+      chosenLetter: "-",
+      chosenText: window.t("blankTag"),
+      correctLetter: currentQ.answer_key,
+      correctAnswer: currentQ.answer,
+      correctAnswer_tr: currentQ.answer_tr,
+      status: "blank",
+    });
+
+    advanceNext();
+  }
+
+  if (skipQuestionBtn) {
+    skipQuestionBtn.addEventListener("click", skipCurrentQuestion);
+  }
+
+  // Klavye kısayolları: A-E veya 1-5 ile şık seç, Sağ Ok ile boş bırak
+  document.addEventListener("keydown", (e) => {
+    if (testSection.classList.contains("hidden") || isTransitioning) return;
+    if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    const currentQ = questions[currentQuestionIndex];
+    if (!currentQ) return;
+
+    const k = e.key.toUpperCase();
+    const letterIdx = LETTERS.indexOf(k);
+    if (letterIdx >= 0 && letterIdx < currentQ.options.length) {
+      selectOption(LETTERS[letterIdx]);
+      return;
+    }
+    const numIdx = Number(k) - 1;
+    if (/^[1-5]$/.test(k) && numIdx >= 0 && numIdx < currentQ.options.length) {
+      selectOption(LETTERS[numIdx]);
+      return;
+    }
+    if (e.key === "ArrowRight") {
+      skipCurrentQuestion();
+    }
   });
 
   function renderAnalysisTable() {
@@ -616,13 +705,16 @@ if (classSelection && testSection && resultSection) {
         <tbody>
     `;
     userAnswers.forEach((a, i) => {
+      const userDisp = a.status === "blank" ? window.t("blankTag") : `${a.chosenLetter}) ${a.chosenText}`;
+      const rightDisp = `${a.correctLetter}) ${a.correctAnswer}`;
+      const icon = a.status === "correct" ? "✅" : a.status === "wrong" ? "❌" : "⚪";
       tableHTML += `
         <tr>
           <td>${i + 1}</td>
           <td>${escapeHtml(a.question)}</td>
-          <td>${escapeHtml(a.userAnswer)}</td>
-          <td>${escapeHtml(a.correctAnswer)}</td>
-          <td class="text-center">${a.isCorrect ? "✅" : "❌"}</td>
+          <td>${escapeHtml(userDisp)}</td>
+          <td>${escapeHtml(rightDisp)}</td>
+          <td class="text-center">${icon}</td>
         </tr>
       `;
     });
@@ -630,11 +722,48 @@ if (classSelection && testSection && resultSection) {
     questionAnalysis.innerHTML = tableHTML;
   }
 
+  function renderAnswerKeyGrid() {
+    if (!answerKeyBox) return;
+    let html = `<div class="answer-key-title">${escapeHtml(window.t("answerKeyTitle"))}</div><div class="answer-key-grid">`;
+    userAnswers.forEach((a, i) => {
+      const cls = a.status === "correct" ? "ak-correct" : a.status === "wrong" ? "ak-wrong" : "ak-blank";
+      html += `<span class="answer-key-item ${cls}">${i + 1}: ${escapeHtml(a.correctLetter)}</span>`;
+    });
+    html += `</div>`;
+    answerKeyBox.innerHTML = html;
+  }
+
   function renderResultTexts() {
     const groupLabel = window.t(lastGroupKey);
-    scoreSummary.textContent = `${window.t("scoreLabel")}: ${correctAnswers} / ${questions.length} (${lastScore}%)`;
+    const netText = formatNet(lastNet);
+
+    if (statsCards) {
+      statsCards.innerHTML = `
+        <div class="stat-card stat-correct">
+          <div class="stat-value">${correctAnswers}</div>
+          <div class="stat-label">${escapeHtml(window.t("correctCountLabel"))}</div>
+        </div>
+        <div class="stat-card stat-wrong">
+          <div class="stat-value">${wrongAnswers}</div>
+          <div class="stat-label">${escapeHtml(window.t("wrongCountLabel"))}</div>
+        </div>
+        <div class="stat-card stat-blank">
+          <div class="stat-value">${blankAnswers}</div>
+          <div class="stat-label">${escapeHtml(window.t("blankCountLabel"))}</div>
+        </div>
+        <div class="stat-card stat-net">
+          <div class="stat-value">${netText}</div>
+          <div class="stat-label">${escapeHtml(window.t("netLabel"))}</div>
+        </div>
+      `;
+    }
+
+    scoreSummary.textContent = `${window.t("netLabel")}: ${netText} / ${questions.length} (${lastScore}%)`;
+    if (resultPenaltyNote) resultPenaltyNote.textContent = penaltyRuleText(penaltyDivisor);
     levelResult.textContent = `${window.t("yourLevel")}: ${groupLabel}`;
     adviceBox.textContent = `${window.t("congratsPrefix")} ${groupLabel} ${window.t("congratsSuffix")}`;
+
+    renderAnswerKeyGrid();
     renderAnalysisTable();
 
     if (groupLinkContainer) {
@@ -651,7 +780,9 @@ if (classSelection && testSection && resultSection) {
   }
 
   function showResult(withConfetti = true) {
-    lastScore = Math.round((correctAnswers / questions.length) * 100);
+    const rawPenalty = penaltyDivisor > 0 ? wrongAnswers / penaltyDivisor : 0;
+    lastNet = Math.max(0, correctAnswers - rawPenalty);
+    lastScore = Math.round((lastNet / questions.length) * 100);
 
     if (lastScore < 25) {
       lastGroupKey = "groupSirin";
@@ -681,7 +812,7 @@ if (classSelection && testSection && resultSection) {
     }
   }
 
-  // === Dil değiştiğinde alt papatyaları, aktif soruları ve sonuç tablosunu güncelle ===
+  // === Dil değiştiğinde alt altıgenleri, aktif soruları/şıkları ve sonuç tablosunu güncelle ===
   window.addEventListener("languagechange-app", async (e) => {
     const newLang = (e.detail && e.detail.lang) || "tr";
 
@@ -697,6 +828,10 @@ if (classSelection && testSection && resultSection) {
     const sourceItems = questions.map((q) => ({
       question_tr: q.question_tr,
       answer_tr: q.answer_tr,
+      options_tr: q.options_tr,
+      answer_key: q.answer_key,
+      option_count: q.option_count,
+      penalty_divisor: q.penalty_divisor,
     }));
 
     if (inTest) {
@@ -719,19 +854,25 @@ if (classSelection && testSection && resultSection) {
       questions = translated.map((q) => ({
         question: q.question,
         answer: String(q.answer),
+        options: Array.isArray(q.options) ? q.options.map(String) : [],
+        answer_key: q.answer_key,
         question_tr: q.question_tr,
         answer_tr: String(q.answer_tr),
+        options_tr: Array.isArray(q.options_tr) ? q.options_tr.map(String) : [],
+        option_count: q.option_count,
+        penalty_divisor: q.penalty_divisor,
       }));
 
       userAnswers = userAnswers.map((a, idx) => {
         const match = questions[idx];
-        return match
-          ? {
-              ...a,
-              question: match.question,
-              correctAnswer: match.answer,
-            }
-          : a;
+        if (!match) return a;
+        const cIdx = LETTERS.indexOf(a.chosenLetter);
+        return {
+          ...a,
+          question: match.question,
+          correctAnswer: match.answer,
+          chosenText: a.status === "blank" ? window.t("blankTag") : (match.options[cIdx] ?? a.chosenText),
+        };
       });
     } catch (err) {
       console.error("Soru çevirisi başarısız:", err);
@@ -782,7 +923,8 @@ if (classSelection && testSection && resultSection) {
         saveUserBtn.disabled = false;
       }
 
-      const message = `Merhaba, ben ${name}. E-posta: ${email}, WhatsApp: ${phone}. Takviye isteği: ${support}. Seviye: ${selectedLevel}, Puan: %${lastScore} (${lastGroupName}).`;
+      const netText = formatNet(lastNet);
+      const message = `Merhaba, ben ${name}. E-posta: ${email}, WhatsApp: ${phone}. Takviye isteği: ${support}. Seviye: ${selectedLevel}, Doğru: ${correctAnswers}, Yanlış: ${wrongAnswers}, Boş: ${blankAnswers}, Net: ${netText} (%${lastScore} - ${lastGroupName}).`;
       window.open(`https://wa.me/905057074171?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
 
       alert(savedToDb ? window.t("alertSaved") : window.t("alertSavedLocalWarning"));

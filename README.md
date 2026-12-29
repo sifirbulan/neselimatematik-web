@@ -8,6 +8,11 @@
 - **Düzgün Altıgen Seviye Seçici:** `İlkokul`, `Ortaokul`, `Lise` ve `Sınavlar` ana altıgenleri ile altlarında açılan sınıf/sınav altıgenleri
 - **17 Seviye:** İlkokul 1–4, Ortaokul 5–8, Lise 9–12 (her biri `20` soru), TYT, AYT, KPSS, DGS, ALES (her biri `40` soru)
 - **Toplam `3108` Soru:** Kolay, orta ve zor dağılımlı, matematiksel olarak doğrulanmış soru bankası (`backend/questions.json`)
+- **Çoktan Seçmeli ve Net Hesabı:**
+  - İlkokul (`1–4`): `3` şıklı (`A–C`), yanlış doğruyu götürmez
+  - Ortaokul (`5–8`): `4` şıklı (`A–D`), `3` yanlış `1` doğruyu götürür
+  - Lise (`9–12`) ve Sınavlar (`TYT, AYT, KPSS, DGS, ALES`): `5` şıklı (`A–E`), `4` yanlış `1` doğruyu götürür
+  - `Boş Bırak / Geç`, klavye kısayolları (`A–E` / `1–5` / `Sağ Ok`), `Doğru / Yanlış / Boş / Net` kartları ve renkli **Cevap Anahtarı**
 - **Otomatik Çok Dilli Çeviri:** Türkçe, Kürtçe, İngilizce, Almanca, Arapça (RTL) ve Çince; önbellekli soru ve cevap çevirisi
 - **Grup Sayfaları:** Şirin, Neşeli, Tatlı ve Zirve grupları için yüksek kontrastlı öneri sayfaları
 - **Kayıt ve Çeviri Önbelleği API'si:** `POST /register/` ve `POST /translate-questions/` (`backend/users.db`)

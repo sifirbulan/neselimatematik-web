@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 # Neş'eli Matematik FastAPI Uygulaması
-app = FastAPI(title="Neş'eli Matematik API", version="2.3")
+app = FastAPI(title="Neş'eli Matematik API", version="2.4")
 
 # CORS Ayarları (allow_origins=["*"] kullanıldığında allow_credentials=False olmalı)
 app.add_middleware(
@@ -28,6 +28,8 @@ app.add_middleware(
 BASE_DIR = Path(__file__).parent
 QUESTIONS_PATH = BASE_DIR / "questions.json"
 DB_PATH = BASE_DIR / "users.db"
+
+LETTERS = ["A", "B", "C", "D", "E"]
 
 GOOGLE_LANG_MAP = {
     "en": "en",
@@ -45,6 +47,15 @@ MYMEMORY_LANG_MAP = {
 }
 SUPPORTED_LANGS = {"tr", *GOOGLE_LANG_MAP.keys()}
 WORD_RE = re.compile(r"[a-zA-ZçğıöşüÇĞİÖŞÜ]{2,}")
+
+
+def get_level_rules(level: str) -> Dict[str, int]:
+    low = (level or "").strip().lower()
+    if low.startswith("ilkokul_"):
+        return {"option_count": 3, "penalty_divisor": 0}
+    if low.startswith("ortaokul_"):
+        return {"option_count": 4, "penalty_divisor": 3}
+    return {"option_count": 5, "penalty_divisor": 4}
 
 
 def get_db_connection() -> sqlite3.Connection:
@@ -104,6 +115,10 @@ class RegisterRequest(BaseModel):
 class QuestionItem(BaseModel):
     question_tr: str
     answer_tr: str
+    options_tr: Optional[List[str]] = None
+    answer_key: Optional[str] = None
+    option_count: Optional[int] = None
+    penalty_divisor: Optional[int] = None
 
 
 class TranslateQuestionsRequest(BaseModel):
@@ -115,19 +130,17 @@ def normalize_text(value: str) -> str:
     return (
         value.strip()
         .lower()
-        .replace("\u2212", "-")   # Unicode eksi -> ASCII tire
-        .replace("\u2019", "'")   # Kıvrık kesme -> düz kesme
-        .replace("\u00d7", "x")   # Çarpma işareti -> x
-        .replace(",", ".")        # Ondalık virgül toleransı
+        .replace("\u2212", "-")
+        .replace("\u2019", "'")
+        .replace("\u00d7", "x")
+        .replace(",", ".")
     )
 
 
 def needs_translation(text: str) -> bool:
-    """Sadece gerçek kelimeler içeren metinleri çevir; sayı/formül cevaplarını koru."""
     stripped = text.strip()
     if not stripped:
         return False
-    # Kısa matematik ifadeleri (ör. "2x", "x² + C", "cm", "TL") korunur
     if len(stripped) <= 3 and stripped.lower() not in {"var", "yok"}:
         return False
     return bool(WORD_RE.search(stripped))
@@ -181,7 +194,6 @@ def translate_batch(texts: List[str], target_lang: str) -> Dict[str, str]:
     if not candidates:
         return result
 
-    # 1. SQLite önbelleğini oku
     missing: List[str] = []
     with get_db_connection() as conn:
         placeholders = ",".join("?" for _ in candidates)
@@ -204,7 +216,6 @@ def translate_batch(texts: List[str], target_lang: str) -> Dict[str, str]:
     if not missing:
         return result
 
-    # 2. Önbellekte olmayanları paralel çevir
     new_entries = []
     with ThreadPoolExecutor(max_workers=8) as pool:
         futures = {text: pool.submit(_fetch_translation_remote, text, lang) for text in missing}
@@ -214,7 +225,6 @@ def translate_batch(texts: List[str], target_lang: str) -> Dict[str, str]:
                 result[text] = translated
                 new_entries.append((text, lang, translated))
 
-    # 3. Başarılı çevirileri önbelleğe kaydet
     if new_entries:
         with get_db_connection() as conn:
             conn.executemany(
@@ -229,26 +239,47 @@ def translate_batch(texts: List[str], target_lang: str) -> Dict[str, str]:
     return result
 
 
-def translate_question_list(raw_questions: List[dict], lang: str) -> List[dict]:
+def translate_question_list(raw_questions: List[dict], lang: str, rules: Optional[Dict[str, int]] = None) -> List[dict]:
     safe_lang = (lang or "tr").strip().lower()
     if safe_lang not in SUPPORTED_LANGS:
         safe_lang = "tr"
 
-    normalized_items = [
-        {
-            "question_tr": str(q.get("question_tr", q.get("question", ""))),
-            "answer_tr": str(q.get("answer_tr", q.get("answer", ""))),
-        }
-        for q in raw_questions
-    ]
+    normalized_items = []
+    for q in raw_questions:
+        q_tr = str(q.get("question_tr", q.get("question", "")))
+        a_tr = str(q.get("answer_tr", q.get("answer", "")))
+        opts_raw = q.get("options_tr") if q.get("options_tr") is not None else q.get("options")
+        opts_tr = [str(x) for x in opts_raw] if isinstance(opts_raw, list) else []
+        a_key = q.get("answer_key")
+        if not a_key and opts_tr and a_tr in opts_tr:
+            a_key = LETTERS[opts_tr.index(a_tr)]
+        opt_cnt = q.get("option_count") or (rules["option_count"] if rules else len(opts_tr) or 5)
+        pen_div = q.get("penalty_divisor")
+        if pen_div is None:
+            pen_div = rules["penalty_divisor"] if rules else 4
+        normalized_items.append(
+            {
+                "question_tr": q_tr,
+                "answer_tr": a_tr,
+                "options_tr": opts_tr,
+                "answer_key": a_key,
+                "option_count": opt_cnt,
+                "penalty_divisor": pen_div,
+            }
+        )
 
     if safe_lang == "tr":
         return [
             {
                 "question": item["question_tr"],
                 "answer": item["answer_tr"],
+                "options": item["options_tr"],
+                "answer_key": item["answer_key"],
                 "question_tr": item["question_tr"],
                 "answer_tr": item["answer_tr"],
+                "options_tr": item["options_tr"],
+                "option_count": item["option_count"],
+                "penalty_divisor": item["penalty_divisor"],
             }
             for item in normalized_items
         ]
@@ -257,14 +288,20 @@ def translate_question_list(raw_questions: List[dict], lang: str) -> List[dict]:
     for item in normalized_items:
         all_texts.append(item["question_tr"])
         all_texts.append(item["answer_tr"])
+        all_texts.extend(item["options_tr"])
 
     tmap = translate_batch(all_texts, safe_lang)
     return [
         {
             "question": tmap.get(item["question_tr"], item["question_tr"]),
             "answer": tmap.get(item["answer_tr"], item["answer_tr"]),
+            "options": [tmap.get(o, o) for o in item["options_tr"]],
+            "answer_key": item["answer_key"],
             "question_tr": item["question_tr"],
             "answer_tr": item["answer_tr"],
+            "options_tr": item["options_tr"],
+            "option_count": item["option_count"],
+            "penalty_divisor": item["penalty_divisor"],
         }
         for item in normalized_items
     ]
@@ -305,7 +342,8 @@ def get_questions(level: str, lang: str = Query(default="tr")):
     selected_questions.extend(random.sample(hard, min(len(hard), hard_count)))
 
     random.shuffle(selected_questions)
-    return translate_question_list(selected_questions, lang)
+    rules = get_level_rules(level)
+    return translate_question_list(selected_questions, lang, rules=rules)
 
 
 @app.post("/translate-questions/")
@@ -325,12 +363,14 @@ def check_answer(data: AnswerRequest):
             for q in qset.get(difficulty, []):
                 if q["question"].strip().lower() == req_q:
                     correct_raw = str(q["answer"])
-                    if req_a == normalize_text(correct_raw):
-                        return {"correct": True, "result": "✅ Doğru cevap!"}
+                    key = q.get("answer_key", "")
+                    if req_a == normalize_text(correct_raw) or (key and req_a == key.lower()):
+                        return {"correct": True, "answer_key": key, "result": "✅ Doğru cevap!"}
                     return {
                         "correct": False,
                         "correct_answer": correct_raw,
-                        "result": f"❌ Yanlış. Doğru cevap: {correct_raw}",
+                        "answer_key": key,
+                        "result": f"❌ Yanlış. Doğru cevap: {key + ') ' if key else ''}{correct_raw}",
                     }
     return {"correct": False, "result": "⚠️ Soru bulunamadı."}
 

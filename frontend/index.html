@@ -163,22 +163,19 @@
   <!-- Test Section -->
   <section id="test-section" class="py-5 text-center hidden">
     <div class="container">
-      <div class="d-flex justify-content-between align-items-center mb-3">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <button id="backToCategoriesBtn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-translate="backToCategories">← Test Kategorilerine Dön</button>
-        <span id="activeLevelBadge" class="badge rounded-pill bg-primary px-3 py-2"></span>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span id="activeLevelBadge" class="badge rounded-pill bg-primary px-3 py-2"></span>
+          <span id="penaltyRuleBadge" class="badge rounded-pill penalty-badge px-3 py-2"></span>
+        </div>
       </div>
       <h3 id="question-number" class="fw-bold mb-3"></h3>
       <p id="question-text" class="lead mb-4"></p>
-      <input
-        type="text"
-        id="answerInput"
-        class="form-control mx-auto mb-3"
-        style="max-width: 480px;"
-        placeholder="Cevabını buraya yaz ve Enter’a bas"
-        data-translate-placeholder="answerPlaceholder"
-        autocomplete="off"
-      >
-      <button id="submitAnswer" class="btn btn-nes text-white fw-bold" data-translate="submitAnswer">Cevabı Gönder</button>
+      <div id="optionsGrid" class="options-grid mx-auto mb-3" role="group" aria-label="Options"></div>
+      <div class="mt-3">
+        <button id="skipQuestionBtn" type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold" data-translate="skipQuestion">Boş Bırak / Geç →</button>
+      </div>
       <p id="resultBox" class="mt-3 fw-bold"></p>
     </div>
   </section>
@@ -187,10 +184,13 @@
   <section id="result-section" class="py-5 text-center hidden bg-light">
     <div class="container">
       <h2 class="fw-bold mb-3" data-translate="testResult">🎯 Test Sonucu</h2>
+      <div id="statsCards" class="stats-grid mx-auto mb-3"></div>
       <p id="score-summary" class="lead mb-2"></p>
-      <div class="progress mx-auto mb-3" style="max-width: 480px;">
+      <p id="resultPenaltyNote" class="small text-muted mb-3"></p>
+      <div class="progress mx-auto mb-4" style="max-width: 480px;">
         <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"></div>
       </div>
+      <div id="answerKeyBox" class="answer-key-panel mx-auto mb-4"></div>
       <div id="question-analysis" class="mb-4 text-start mx-auto table-responsive" style="max-width: 900px;"></div>
       <p id="levelResult" class="fw-bold fs-4 mb-2"></p>
       <p id="advice" class="mb-4"></p>
