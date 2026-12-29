@@ -38,7 +38,14 @@ body {
 
 .navbar {
   background-color: var(--nes-surface) !important;
-  border-bottom: 2px solid rgba(43, 98, 150, 0.12);
+  border-bottom: 1.5px solid rgba(43, 98, 150, 0.12);
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
+
+.navbar-brand {
+  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .btn-nes {
@@ -69,15 +76,31 @@ body {
 .language-switcher {
   background-color: #EEF3F9;
   border-bottom: 1px solid var(--nes-border);
+  min-height: 38px;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
+
+.language-switcher .btn {
+  height: 30px;
+  padding: 2px 12px !important;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
 }
 
 .language-switcher .form-select {
   border-color: var(--nes-border);
   color: var(--nes-navy);
   font-weight: 500;
-  border-radius: 8px;
-  padding: 5px 12px;
-  min-width: 112px;
+  border-radius: 999px;
+  height: 30px;
+  padding: 2px 12px;
+  font-size: 0.82rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  min-width: 100px;
 }
 
 .group-lang-switcher {
@@ -137,7 +160,7 @@ body {
 .nes-showcase {
   position: relative;
   overflow: hidden;
-  padding: 28px 16px 56px;
+  padding: 14px 16px 48px;
   min-height: 82vh;
   background:
     radial-gradient(circle at 50% 18%, rgba(79, 141, 247, 0.34), transparent 46%),
