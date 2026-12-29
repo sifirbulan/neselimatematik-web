@@ -1588,8 +1588,13 @@ if (classSelection && testSection && resultSection) {
       resultSection.classList.add("hidden");
       classSelection.classList.remove("hidden");
       classSelection.classList.add("intro-done");
-      if (activeCategory === "yazili") renderWrittenExamGrades();
-      else if (activeCategory) renderSubDaisy(activeCategory);
+      if (subDaisyContainer) subDaisyContainer.classList.add("hidden");
+      document.querySelectorAll(".daisy-cat").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-expanded", "false");
+      });
+      activeCategory = null;
+      window.scrollTo({ top: 0, behavior: "instant" });
     });
   }
 
@@ -1808,8 +1813,15 @@ if (classSelection && testSection && resultSection) {
     elapsedSeconds = 0;
     isTransitioning = false;
 
-    if (activeLevelBadge) activeLevelBadge.textContent = selectedLevelLabel || levelKey.toUpperCase();
-    if (penaltyRuleBadge) penaltyRuleBadge.textContent = penaltyRuleText(penaltyDivisor);
+    if (activeLevelBadge) {
+      activeLevelBadge.textContent = selectedLevelLabel || levelKey.toUpperCase();
+      activeLevelBadge.title = activeLevelBadge.textContent;
+    }
+    if (penaltyRuleBadge) {
+      const ruleTxt = penaltyRuleText(penaltyDivisor);
+      penaltyRuleBadge.textContent = ruleTxt;
+      penaltyRuleBadge.title = ruleTxt;
+    }
 
     document.body.classList.add("in-exam");
     classSelection.classList.add("hidden");
