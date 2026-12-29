@@ -1,5 +1,6 @@
 # Python sanal ortam ve önbellek
 backend/venv/
+vendor/
 **/__pycache__/
 *.py[cod]
 

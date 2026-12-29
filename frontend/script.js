@@ -1,4 +1,7 @@
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL =
+  window.location.protocol === "file:" || window.location.port === "5501"
+    ? "http://127.0.0.1:8000"
+    : window.location.origin;
 const LETTERS = ["A", "B", "C", "D", "E"];
 
 // === Arka Plan Sembol Akışı ===
@@ -278,6 +281,11 @@ const regPassword = document.getElementById("regPassword");
 // Yazılı Haftası DOM elemanları
 const openWrittenExamModalBtn = document.getElementById("openWrittenExamModalBtn");
 const writtenExamUnreadBadge = document.getElementById("writtenExamUnreadBadge");
+const writtenExamFloatWrap = document.getElementById("writtenExamFloatWrap");
+const writtenExamFloatBtn = document.getElementById("writtenExamFloatBtn");
+const writtenFloatBubble = document.getElementById("writtenFloatBubble");
+const writtenFloatBubbleText = document.getElementById("writtenFloatBubbleText");
+const writtenFloatBubbleClose = document.getElementById("writtenFloatBubbleClose");
 const writtenExamBanner = document.getElementById("writtenExamBanner");
 const writtenBannerBadge = document.getElementById("writtenBannerBadge");
 const writtenBannerMessage = document.getElementById("writtenBannerMessage");
@@ -945,65 +953,28 @@ if (classSelection && testSection && resultSection) {
     writtenExamStatus = st;
     const isActive = Boolean(st.is_active && st.active_period);
 
-    // 1. Üst Durum Bildirimi Bandı
-    if (writtenExamBanner) {
-      writtenExamBanner.classList.toggle("is-active", isActive);
-      writtenExamBanner.classList.toggle("is-locked", !isActive);
+    // 1. Zamanı gelince (15 Ekim / 15 Aralık / 15 Mart / 15 Nisan + 21 gün) WhatsApp gibi görünen sabit Yazılı ikonu
+    if (writtenExamFloatWrap) {
+      writtenExamFloatWrap.classList.toggle("d-none", !isActive);
     }
-    if (writtenBannerBadge) {
-      writtenBannerBadge.textContent = isActive
-        ? `● ${window.t("writtenExamActiveBadge")}`
-        : `🔒 ${window.t("writtenExamLockedBadge")}`;
-    }
-    if (writtenBannerMessage) {
-      writtenBannerMessage.textContent = buildLocalizedStatusMessage(st);
-    }
-    if (writtenBannerEnterBtn) {
-      writtenBannerEnterBtn.classList.toggle("d-none", !isActive);
-    }
-
-    // 2. Ana Sayfadaki Yazılı Haftası Ek Butonu
-    if (writtenExamBtn) {
-      writtenExamBtn.classList.toggle("is-active", isActive);
-      writtenExamBtn.classList.toggle("is-locked", !isActive);
-      writtenExamBtn.setAttribute("aria-disabled", String(!isActive));
-    }
-    if (writtenBtnIcon) {
-      writtenBtnIcon.textContent = isActive ? "📝" : "🔒";
-    }
-    if (writtenBtnStatePill) {
-      writtenBtnStatePill.textContent = isActive
-        ? window.t("writtenExamActiveBadge")
-        : window.t("writtenExamLockedBadge");
-    }
-    if (writtenBtnArrow) {
-      writtenBtnArrow.textContent = isActive ? "→" : "📅";
-    }
-    if (writtenBtnSubtitle) {
-      if (isActive && st.active_period) {
-        const pName = localizedPeriodName(st.active_period);
-        const range = formatWrittenDateRange(st.active_period);
-        const rem = st.active_period.days_remaining;
-        const remTxt = rem <= 1 ? window.t("writtenExamLastDay") : `${rem} ${window.t("writtenExamDaysLeftSuffix")}`;
-        writtenBtnSubtitle.textContent = `${pName} • ${range} (${remTxt})`;
-      } else if (st.next_period) {
-        const pName = localizedPeriodName(st.next_period);
-        const range = formatWrittenDateRange(st.next_period);
-        writtenBtnSubtitle.textContent = `${pName} • ${range} (${st.next_period.days_until} ${window.t("writtenExamDaysLeftSuffix")})`;
-      } else {
-        writtenBtnSubtitle.textContent = window.t("writtenExamLockedToast");
+    if (isActive && st.active_period) {
+      const pName = localizedPeriodName(st.active_period);
+      const range = formatWrittenDateRange(st.active_period);
+      const rem = st.active_period.days_remaining;
+      const remTxt = rem <= 1 ? window.t("writtenExamLastDay") : `${rem} ${window.t("writtenExamDaysLeftSuffix")}`;
+      if (writtenExamFloatBtn) {
+        writtenExamFloatBtn.title = `${pName} (${range})`;
+      }
+      if (writtenFloatBubbleText) {
+        writtenFloatBubbleText.textContent = `📝 ${pName} ${window.t("writtenExamActiveBadge")}! • ${remTxt}`;
       }
     }
 
-    // 3. Okunmamış Bildirim Noktası
+    // 2. Okunmamış Bildirim Noktası
     if (writtenExamUnreadBadge) {
-      const hasUnread = (st.unread_count && st.unread_count > 0) || (isActive && !writtenBannerSeen);
+      const hasUnread = isActive && ((st.unread_count && st.unread_count > 0) || !writtenBannerSeen);
       writtenExamUnreadBadge.classList.toggle("d-none", !hasUnread);
-      if (st.unread_count > 0) {
-        writtenExamUnreadBadge.textContent = String(st.unread_count);
-      } else {
-        writtenExamUnreadBadge.textContent = "";
-      }
+      writtenExamUnreadBadge.textContent = st.unread_count > 0 ? String(st.unread_count) : "";
     }
   }
 
@@ -1162,7 +1133,11 @@ if (classSelection && testSection && resultSection) {
     subDaisyTitle.textContent = `📝 ${pName} (${range})`;
 
     const hintEl = subDaisyContainer.querySelector(".sub-daisy-hint");
-    if (hintEl) hintEl.textContent = window.t("writtenExamSubHint");
+    if (hintEl) {
+      hintEl.innerHTML = `${escapeHtml(window.t("writtenExamSubHint"))} <button type="button" id="writtenInlineScheduleBtn" class="btn btn-sm btn-outline-light rounded-pill px-2 py-0 ms-1" style="font-size:0.78rem;">📅 ${escapeHtml(window.t("writtenExamBannerActionSchedule"))}</button>`;
+      const schedBtn = document.getElementById("writtenInlineScheduleBtn");
+      if (schedBtn) schedBtn.addEventListener("click", openWrittenExamStatusModal);
+    }
 
     const groups = [
       {
@@ -1330,6 +1305,31 @@ if (classSelection && testSection && resultSection) {
       if (triggerBtn) triggerBtn.disabled = false;
       if (labelSpan && origBtnText) labelSpan.textContent = origBtnText;
     }
+  }
+
+  const handleOpenWrittenFloat = () => {
+    unlockAudio();
+    writtenBannerSeen = true;
+    if (writtenFloatBubble) writtenFloatBubble.classList.add("d-none");
+    if (writtenExamUnreadBadge) writtenExamUnreadBadge.classList.add("d-none");
+    playDaisyChime(2);
+    openWrittenExamGradesPanel();
+  };
+
+  if (writtenExamFloatBtn) {
+    writtenExamFloatBtn.addEventListener("click", handleOpenWrittenFloat);
+  }
+
+  if (writtenFloatBubbleText) {
+    writtenFloatBubbleText.addEventListener("click", handleOpenWrittenFloat);
+  }
+
+  if (writtenFloatBubbleClose) {
+    writtenFloatBubbleClose.addEventListener("click", () => {
+      writtenBannerSeen = true;
+      if (writtenFloatBubble) writtenFloatBubble.classList.add("d-none");
+      renderWrittenExamUI();
+    });
   }
 
   if (writtenExamBtn) {

@@ -37,39 +37,22 @@
     </div>
   </div>
 
-  <!-- Navbar -->
-  <nav class="navbar navbar-expand-lg navbar-light shadow-sm py-1">
-    <div class="container">
-      <a class="navbar-brand d-flex align-items-center mx-auto py-0" href="index.html">
-        <img src="logo-nav.png" alt="Neş'eli Matematik" width="36" height="44" class="me-2">
-        <span class="fw-bold text-nes fs-5" data-translate="brandName">Neş'eli Matematik</span>
-      </a>
-    </div>
-  </nav>
-
-  <!-- Dil Seçici & Kontrol Çubuğu -->
-  <div class="language-switcher d-flex align-items-center justify-content-between flex-wrap gap-2 px-3 py-1">
-    <div class="d-flex align-items-center gap-2 flex-wrap">
-      <button id="replayIntroBtn" type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" data-translate="replayIntro">Tekrar İzle</button>
-      <button id="soundReplayBtn" type="button" class="btn btn-sm btn-light border rounded-pill px-3 d-none" data-translate="soundHint">🔊 Sesi Aç &amp; Tekrar İzle</button>
-      <button id="pwaNavInstallBtn" type="button" class="btn btn-sm btn-pwa-nav rounded-pill px-3 fw-semibold" data-translate="pwaNavInstallBtn">📲 Uygulamayı İndir</button>
-    </div>
-    <div class="d-flex align-items-center gap-2 flex-wrap">
-      <button id="openWrittenExamModalBtn" type="button" class="btn btn-sm btn-written-notif rounded-pill px-3 fw-semibold position-relative">
-        <span data-translate="writtenExamNotifBtn">🔔 Yazılı Durumu</span>
-        <span id="writtenExamUnreadBadge" class="written-unread-dot d-none" aria-label="Okunmamış bildirim"></span>
-      </button>
+  <!-- Kompakt ve Simetrik Üst Bar (Sol: Giriş Yap, Sağ: Dil Seçici) -->
+  <header class="language-switcher top-mini-bar d-flex align-items-center justify-content-between gap-2 px-3">
+    <div class="top-bar-slot top-bar-left d-flex align-items-center gap-2">
       <!-- Giriş / Kullanıcı Menüsü -->
-      <button id="openAuthBtn" type="button" class="btn btn-sm btn-auth rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-2">
+      <button id="openAuthBtn" type="button" class="btn btn-sm btn-auth top-pill-control rounded-pill fw-semibold d-inline-flex align-items-center justify-content-center gap-2">
         <img src="nes-bird.png" alt="" class="btn-bird-icon">
         <span data-translate="authLoginBtn">Giriş Yap</span>
       </button>
-      <div id="userMenuWrap" class="d-none align-items-center gap-2 flex-wrap">
+      <div id="userMenuWrap" class="d-none align-items-center gap-1 flex-wrap">
         <span id="userGreeting" class="user-pill"></span>
-        <button id="openHistoryBtn" type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-translate="authHistoryBtn">📊 Sınav Geçmişim</button>
-        <button id="logoutBtn" type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold" data-translate="authLogoutBtn">Çıkış Yap</button>
+        <button id="openHistoryBtn" type="button" class="btn btn-sm btn-top-ghost rounded-pill px-2 fw-semibold" data-translate="authHistoryBtn">📊 Sınav Geçmişim</button>
+        <button id="logoutBtn" type="button" class="btn btn-sm btn-top-danger rounded-pill px-2 fw-semibold" data-translate="authLogoutBtn">Çıkış Yap</button>
       </div>
-      <select id="languageSelect" class="lang-pill-select" aria-label="Language">
+    </div>
+    <div class="top-bar-slot top-bar-right d-flex align-items-center justify-content-end">
+      <select id="languageSelect" class="lang-pill-select top-pill-control" aria-label="Language">
         <option value="tr">Türkçe</option>
         <option value="ku">Kurdî</option>
         <option value="en">English</option>
@@ -78,21 +61,7 @@
         <option value="zh">中文</option>
       </select>
     </div>
-  </div>
-
-  <!-- Yazılı Haftası Canlı Durum Bildirimi Bandı -->
-  <div id="writtenExamBanner" class="written-exam-banner is-locked" role="status" aria-live="polite">
-    <div class="container-fluid px-3 d-flex align-items-center justify-content-between flex-wrap flex-lg-nowrap gap-2">
-      <div class="d-flex align-items-center gap-2 flex-wrap flex-lg-nowrap written-banner-copy">
-        <span id="writtenBannerBadge" class="written-banner-pill">PASİF</span>
-        <span id="writtenBannerMessage" class="written-banner-text"></span>
-      </div>
-      <div class="d-flex align-items-center gap-2 flex-shrink-0">
-        <button id="writtenBannerEnterBtn" type="button" class="btn btn-sm btn-written-banner-open rounded-pill px-3 fw-bold d-none" data-translate="writtenExamBannerActionOpen">Yazılıya Gir →</button>
-        <button id="writtenBannerScheduleBtn" type="button" class="btn btn-sm btn-written-banner-info rounded-pill px-3 fw-semibold" data-translate="writtenExamBannerActionSchedule">Takvim &amp; Bildirim</button>
-      </div>
-    </div>
-  </div>
+  </header>
 
   <!-- === FANTASTİK KUŞ + NEŞ İKON GİRİŞ & TEKNOLOJİK 4 PAPATYA ALANI === -->
   <section id="class-selection" class="nes-showcase">
@@ -184,21 +153,6 @@
             </span>
           </button>
         </div>
-      </div>
-
-      <!-- Yazılı Haftası Ek Butonu (Yalnızca 15 Ekim, 15 Aralık, 15 Mart, 15 Nisan'dan itibaren 21 gün aktif) -->
-      <div class="written-exam-dock" id="writtenExamDock">
-        <button id="writtenExamBtn" type="button" class="written-exam-btn is-locked" aria-expanded="false" aria-disabled="true">
-          <span class="written-btn-icon" id="writtenBtnIcon" aria-hidden="true">🔒</span>
-          <span class="written-btn-body">
-            <span class="written-btn-top">
-              <span class="written-btn-title" data-translate="writtenExamBtnTitle">Yazılı Haftası</span>
-              <span id="writtenBtnStatePill" class="written-state-pill">PASİF</span>
-            </span>
-            <span id="writtenBtnSubtitle" class="written-btn-subtitle"></span>
-          </span>
-          <span class="written-btn-arrow" id="writtenBtnArrow" aria-hidden="true">📅</span>
-        </button>
       </div>
 
       <!-- Seçilen Kategorinin Hemen Altında Açılan 4 Başlı Papatya -->
@@ -363,6 +317,19 @@
   <a href="https://wa.me/905057074171" class="whatsapp-float" target="_blank" rel="noopener noreferrer" title="WhatsApp ile iletişime geç!">
     <img src="whatsapp.png" alt="WhatsApp" class="whatsapp-icon">
   </a>
+
+  <!-- Zamanı Gelince Görünür Sabit Yazılı Haftası İkonu (WhatsApp gibi) -->
+  <div id="writtenExamFloatWrap" class="written-float-wrap d-none" aria-live="polite">
+    <button id="writtenExamFloatBtn" type="button" class="written-float-btn" title="Yazılı Haftası">
+      <span class="written-float-emoji" aria-hidden="true">📝</span>
+      <span class="written-float-tag">YAZILI</span>
+      <span id="writtenExamUnreadBadge" class="written-float-dot d-none" aria-label="Okunmamış bildirim"></span>
+    </button>
+    <div id="writtenFloatBubble" class="written-float-bubble" role="status">
+      <button id="writtenFloatBubbleText" type="button" class="written-float-bubble-btn"></button>
+      <button id="writtenFloatBubbleClose" type="button" class="written-float-bubble-close" aria-label="Kapat">×</button>
+    </div>
+  </div>
 
   <!-- Giriş / Kayıt Modalı -->
   <div class="modal fade" id="authModal" tabindex="-1" aria-labelledby="authModalLabel" aria-hidden="true">

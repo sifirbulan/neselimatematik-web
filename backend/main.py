@@ -5,12 +5,16 @@ import base64
 import hashlib
 import hmac
 import json
+import mimetypes
 import os
 import random
 import re
 import secrets
 import smtplib
-import sqlite3
+try:
+    import sqlite3
+except ImportError:
+    import pysqlite3 as sqlite3
 import threading
 import urllib.parse
 import urllib.request
@@ -20,9 +24,13 @@ from typing import Dict, List, Optional
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+
 BASE_DIR = Path(__file__).parent
+FRONTEND_DIR = BASE_DIR.parent / "frontend"
 
 
 def load_dotenv_file(env_path: Path) -> None:
@@ -46,7 +54,7 @@ def load_dotenv_file(env_path: Path) -> None:
 load_dotenv_file(BASE_DIR / ".env")
 
 # Neş'eli Matematik FastAPI Uygulaması
-app = FastAPI(title="Neş'eli Matematik API", version="2.6")
+app = FastAPI(title="Neş'eli Matematik API", version="2.7")
 
 # CORS Ayarları (allow_origins=["*"] kullanıldığında allow_credentials=False olmalı)
 app.add_middleware(
@@ -58,7 +66,18 @@ app.add_middleware(
 )
 
 QUESTIONS_PATH = BASE_DIR / "questions.json"
-DB_PATH = BASE_DIR / "users.db"
+
+
+def _resolve_db_path() -> Path:
+    custom = os.getenv("NES_DB_PATH", "").strip()
+    if custom:
+        return Path(custom)
+    if os.getenv("K_SERVICE") or not os.access(BASE_DIR, os.W_OK):
+        return Path("/tmp/neseli_users.db")
+    return BASE_DIR / "users.db"
+
+
+DB_PATH = _resolve_db_path()
 
 LETTERS = ["A", "B", "C", "D", "E"]
 SESSION_DAYS = 14
@@ -1681,11 +1700,12 @@ def mark_all_notifications_read(user: dict = Depends(require_user)):
     return {"status": "ok"}
 
 
-@app.get("/")
-def root():
+@app.get("/api/health")
+def api_health():
     return {
         "message": "Neş'eli Matematik API çalışıyor 🚀",
         "endpoints": [
+            "/api/health",
             "/auth/providers",
             "/auth/register",
             "/auth/login",
@@ -1706,3 +1726,11 @@ def root():
         ],
         "status": "OK",
     }
+
+
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
+else:
+    @app.get("/")
+    def root():
+        return api_health()

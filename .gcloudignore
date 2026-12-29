@@ -1,0 +1,16 @@
+.git/
+.vscode/
+.env*
+.venv/
+venv/
+__pycache__/
+*.pyc
+backend/__pycache__/
+backend/users.db
+backend/.env*
+.cache/
+.turbo/
+coverage/
+*.map
+*.d.ts
+*.tsbuildinfo
