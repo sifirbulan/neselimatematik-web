@@ -15,6 +15,7 @@
   - `Boş Bırak / Geç`, klavye kısayolları (`A–E` / `1–5` / `Sağ Ok`), `Doğru / Yanlış / Boş / Net` kartları ve renkli **Cevap Anahtarı**
   - Sınav sırasında yanlış veya boş geçilen sorularda doğru cevap gizlenir
   - Sınav sonunda **3 grafikli analiz** (dağılım halkası, zorluk bazlı başarı çubukları, kümülatif doğruluk trendi), **kişiselleştirilmiş tavsiyeler** ve **PDF Sınav Analiz Raporu** (`window.print()` ile vektörel A4 çıktı)
+  - Soruların altında **kareli çizim tahtası** (renkler, silgi, geri al, temizle) ve **matematik sembollü işlem notu alanı**; yapılan çizim ve notlar sonuç tablosu ve PDF analizinde gösterilir
 - **Otomatik Çok Dilli Çeviri:** Türkçe, Kürtçe, İngilizce, Almanca, Arapça (RTL) ve Çince; önbellekli soru ve cevap çevirisi
 - **Grup Sayfaları:** Şirin, Neş'eli, Tatlı ve Zirve grupları için yüksek kontrastlı öneri sayfaları
 - **Kayıt ve Çeviri Önbelleği API'si:** `POST /register/` ve `POST /translate-questions/` (`backend/users.db`)

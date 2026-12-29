@@ -211,6 +211,11 @@ const questionNumber = document.getElementById("question-number");
 const questionText = document.getElementById("question-text");
 const optionsGrid = document.getElementById("optionsGrid");
 const skipQuestionBtn = document.getElementById("skipQuestionBtn");
+const scratchCanvas = document.getElementById("scratchCanvas");
+const scratchText = document.getElementById("scratchText");
+const scratchEraserBtn = document.getElementById("scratchEraserBtn");
+const scratchUndoBtn = document.getElementById("scratchUndoBtn");
+const scratchClearBtn = document.getElementById("scratchClearBtn");
 const penaltyRuleBadge = document.getElementById("penaltyRuleBadge");
 const resultBox = document.getElementById("resultBox");
 const statsCards = document.getElementById("statsCards");
@@ -288,6 +293,150 @@ if (classSelection && testSection && resultSection) {
   let isTransitioning = false;
   let translateReqSeq = 0;
   let introTimers = [];
+
+  // === Çözüm Alanı (Kareli Çizim Tahtası + İşlem Notu) ===
+  const scratchCtx = scratchCanvas ? scratchCanvas.getContext("2d") : null;
+  let scratchDrawing = false;
+  let scratchHasDrawn = false;
+  let scratchEraser = false;
+  let scratchColor = "#153A63";
+  let scratchHistory = [];
+
+  function syncCanvasSize() {
+    if (!scratchCanvas || !scratchCtx) return;
+    const rect = scratchCanvas.getBoundingClientRect();
+    if (rect.width === 0) return;
+    const prev = scratchHasDrawn ? scratchCanvas.toDataURL("image/png") : null;
+    scratchCanvas.width = Math.round(rect.width);
+    scratchCanvas.height = 210;
+    scratchCtx.lineCap = "round";
+    scratchCtx.lineJoin = "round";
+    if (prev) {
+      const img = new Image();
+      img.onload = () => scratchCtx.drawImage(img, 0, 0, scratchCanvas.width, scratchCanvas.height);
+      img.src = prev;
+    }
+  }
+
+  function pushScratchSnapshot() {
+    if (!scratchCanvas) return;
+    scratchHistory.push(scratchCanvas.toDataURL("image/png"));
+    if (scratchHistory.length > 25) scratchHistory.shift();
+  }
+
+  function clearScratchpad() {
+    if (scratchCtx && scratchCanvas) {
+      scratchCtx.clearRect(0, 0, scratchCanvas.width, scratchCanvas.height);
+    }
+    scratchHasDrawn = false;
+    scratchHistory = [];
+    if (scratchText) scratchText.value = "";
+  }
+
+  function captureCurrentWork() {
+    const note = scratchText ? scratchText.value.trim() : "";
+    const img = scratchHasDrawn && scratchCanvas ? scratchCanvas.toDataURL("image/png") : "";
+    return { scratchText: note, scratchImage: img };
+  }
+
+  function canvasPoint(e) {
+    const rect = scratchCanvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * scratchCanvas.width,
+      y: ((e.clientY - rect.top) / rect.height) * scratchCanvas.height,
+    };
+  }
+
+  if (scratchCanvas && scratchCtx) {
+    scratchCtx.lineCap = "round";
+    scratchCtx.lineJoin = "round";
+
+    scratchCanvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      if (scratchCanvas.width === 0 || Math.abs(scratchCanvas.getBoundingClientRect().width - scratchCanvas.width) > 40) {
+        syncCanvasSize();
+      }
+      pushScratchSnapshot();
+      scratchDrawing = true;
+      scratchCanvas.setPointerCapture(e.pointerId);
+      const pt = canvasPoint(e);
+      scratchCtx.globalCompositeOperation = scratchEraser ? "destination-out" : "source-over";
+      scratchCtx.strokeStyle = scratchColor;
+      scratchCtx.lineWidth = scratchEraser ? 18 : 2.8;
+      scratchCtx.beginPath();
+      scratchCtx.moveTo(pt.x, pt.y);
+      scratchCtx.lineTo(pt.x + 0.1, pt.y + 0.1);
+      scratchCtx.stroke();
+      if (!scratchEraser) scratchHasDrawn = true;
+    });
+
+    scratchCanvas.addEventListener("pointermove", (e) => {
+      if (!scratchDrawing) return;
+      e.preventDefault();
+      const pt = canvasPoint(e);
+      scratchCtx.lineTo(pt.x, pt.y);
+      scratchCtx.stroke();
+    });
+
+    const stopDraw = (e) => {
+      if (!scratchDrawing) return;
+      scratchDrawing = false;
+      scratchCtx.closePath();
+      scratchCtx.globalCompositeOperation = "source-over";
+      try {
+        scratchCanvas.releasePointerCapture(e.pointerId);
+      } catch {
+        // yoksay
+      }
+    };
+    scratchCanvas.addEventListener("pointerup", stopDraw);
+    scratchCanvas.addEventListener("pointercancel", stopDraw);
+  }
+
+  document.querySelectorAll(".color-dot").forEach((dot) => {
+    dot.addEventListener("click", () => {
+      scratchColor = dot.dataset.color || "#153A63";
+      scratchEraser = false;
+      if (scratchEraserBtn) scratchEraserBtn.classList.remove("active");
+      document.querySelectorAll(".color-dot").forEach((d) => d.classList.toggle("active", d === dot));
+    });
+  });
+
+  if (scratchEraserBtn) {
+    scratchEraserBtn.addEventListener("click", () => {
+      scratchEraser = !scratchEraser;
+      scratchEraserBtn.classList.toggle("active", scratchEraser);
+    });
+  }
+
+  if (scratchUndoBtn) {
+    scratchUndoBtn.addEventListener("click", () => {
+      if (!scratchCtx || !scratchCanvas || scratchHistory.length === 0) return;
+      const last = scratchHistory.pop();
+      scratchCtx.globalCompositeOperation = "source-over";
+      scratchCtx.clearRect(0, 0, scratchCanvas.width, scratchCanvas.height);
+      const img = new Image();
+      img.onload = () => scratchCtx.drawImage(img, 0, 0, scratchCanvas.width, scratchCanvas.height);
+      img.src = last;
+      if (scratchHistory.length === 0) scratchHasDrawn = false;
+    });
+  }
+
+  if (scratchClearBtn) {
+    scratchClearBtn.addEventListener("click", clearScratchpad);
+  }
+
+  document.querySelectorAll(".sym-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!scratchText) return;
+      const sym = btn.dataset.sym || btn.textContent;
+      const start = scratchText.selectionStart ?? scratchText.value.length;
+      const end = scratchText.selectionEnd ?? scratchText.value.length;
+      scratchText.value = scratchText.value.slice(0, start) + sym + scratchText.value.slice(end);
+      scratchText.focus();
+      scratchText.setSelectionRange(start + sym.length, start + sym.length);
+    });
+  });
 
   // === Kullanıcı Oturum & Tek Sınav Kilidi Durumu ===
   const AUTH_TOKEN_KEY = "nes_auth_token";
@@ -885,6 +1034,8 @@ if (classSelection && testSection && resultSection) {
     if (!preserveFeedback) {
       resultBox.textContent = "";
       resultBox.className = "mt-3 fw-bold";
+      clearScratchpad();
+      requestAnimationFrame(syncCanvasSize);
     }
   }
 
@@ -936,6 +1087,7 @@ if (classSelection && testSection && resultSection) {
       showFeedback(false);
     }
 
+    const work = captureCurrentWork();
     userAnswers.push({
       question: currentQ.question,
       question_tr: currentQ.question_tr,
@@ -945,6 +1097,8 @@ if (classSelection && testSection && resultSection) {
       correctAnswer: currentQ.answer,
       correctAnswer_tr: currentQ.answer_tr,
       difficulty: currentQ.difficulty || "orta",
+      scratchText: work.scratchText,
+      scratchImage: work.scratchImage,
       status: isCorrect ? "correct" : "wrong",
     });
 
@@ -969,6 +1123,7 @@ if (classSelection && testSection && resultSection) {
     resultBox.textContent = window.t("feedbackBlank");
     resultBox.className = "mt-3 fw-bold text-secondary";
 
+    const work = captureCurrentWork();
     userAnswers.push({
       question: currentQ.question,
       question_tr: currentQ.question_tr,
@@ -978,6 +1133,8 @@ if (classSelection && testSection && resultSection) {
       correctAnswer: currentQ.answer,
       correctAnswer_tr: currentQ.answer_tr,
       difficulty: currentQ.difficulty || "orta",
+      scratchText: work.scratchText,
+      scratchImage: work.scratchImage,
       status: "blank",
     });
 
@@ -1011,6 +1168,18 @@ if (classSelection && testSection && resultSection) {
     }
   });
 
+  function formatWorkCellHtml(a, forPdf = false) {
+    const parts = [];
+    if (a.scratchText) {
+      parts.push(`<div class="scratch-note-preview">${escapeHtml(a.scratchText)}</div>`);
+    }
+    if (a.scratchImage) {
+      const cls = forPdf ? 'style="max-width:130px;max-height:60px;border:1px solid #cbd5e1;border-radius:6px;margin-top:3px;"' : 'class="scratch-thumb" onclick="window.open(this.src,\'_blank\')"';
+      parts.push(`<img src="${a.scratchImage}" alt="Çözüm çizimi" ${cls}>`);
+    }
+    return parts.length ? parts.join("") : "—";
+  }
+
   function renderAnalysisTable() {
     let tableHTML = `
       <table class="table table-bordered table-striped mb-0">
@@ -1020,6 +1189,7 @@ if (classSelection && testSection && resultSection) {
             <th>${escapeHtml(window.t("tableColQuestion"))}</th>
             <th>${escapeHtml(window.t("tableColYourAnswer"))}</th>
             <th>${escapeHtml(window.t("tableColCorrectAnswer"))}</th>
+            <th>${escapeHtml(window.t("tableColWork"))}</th>
             <th>${escapeHtml(window.t("tableColStatus"))}</th>
           </tr>
         </thead>
@@ -1035,6 +1205,7 @@ if (classSelection && testSection && resultSection) {
           <td>${escapeHtml(a.question)}</td>
           <td>${escapeHtml(userDisp)}</td>
           <td>${escapeHtml(rightDisp)}</td>
+          <td>${formatWorkCellHtml(a, false)}</td>
           <td class="text-center">${icon}</td>
         </tr>
       `;
@@ -1255,6 +1426,7 @@ if (classSelection && testSection && resultSection) {
             <td style="text-align:start">${escapeHtml(a.question)}</td>
             <td>${escapeHtml(userDisp)}</td>
             <td><strong>${escapeHtml(rightDisp)}</strong></td>
+            <td>${formatWorkCellHtml(a, true)}</td>
             <td>${icon}</td>
           </tr>
         `;
@@ -1307,6 +1479,7 @@ if (classSelection && testSection && resultSection) {
     th, td { border: 1px solid #D9E4F0; padding: 6px 8px; text-align: center; vertical-align: middle; }
     th { background: #153A63; color: #fff; font-weight: 700; }
     tr { break-inside: avoid; }
+    .scratch-note-preview { font-family: ui-monospace, Consolas, monospace; font-size: 10px; white-space: pre-wrap; text-align: start; background: #F1F5F9; padding: 3px 6px; border-radius: 4px; color: #1E3A5F; }
     .footer-note { margin-top: 18px; text-align: center; font-size: 11px; color: #64748B; }
     @media print {
       body { background: #fff; padding: 0; }
@@ -1370,6 +1543,7 @@ if (classSelection && testSection && resultSection) {
           <th style="text-align:start">${escapeHtml(window.t("tableColQuestion"))}</th>
           <th>${escapeHtml(window.t("tableColYourAnswer"))}</th>
           <th>${escapeHtml(window.t("tableColCorrectAnswer"))}</th>
+          <th>${escapeHtml(window.t("tableColWork"))}</th>
           <th>${escapeHtml(window.t("tableColStatus"))}</th>
         </tr>
       </thead>

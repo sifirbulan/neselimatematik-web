@@ -189,6 +189,46 @@
         <button id="skipQuestionBtn" type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-semibold" data-translate="skipQuestion">Boş Bırak / Geç →</button>
       </div>
       <p id="resultBox" class="mt-3 fw-bold"></p>
+
+      <!-- Çözüm / İşlem Alanı (Kareli Çizim Tahtası + Yazılı İşlem Notu) -->
+      <div id="scratchpadPanel" class="scratchpad-panel mx-auto mt-4 text-start">
+        <div class="scratchpad-header">
+          <span class="scratchpad-title" data-translate="scratchTitle">✏️ Çözüm Alanı (İşlemlerini Buraya Yapabilirsin)</span>
+          <div class="scratch-tools">
+            <button type="button" class="color-dot active" data-color="#153A63" style="background:#153A63" aria-label="Navy"></button>
+            <button type="button" class="color-dot" data-color="#B31217" style="background:#B31217" aria-label="Red"></button>
+            <button type="button" class="color-dot" data-color="#15803D" style="background:#15803D" aria-label="Green"></button>
+            <button type="button" class="color-dot" data-color="#7C3AED" style="background:#7C3AED" aria-label="Purple"></button>
+            <button type="button" id="scratchEraserBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0" data-translate="scratchEraser">Silgi</button>
+            <button type="button" id="scratchUndoBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0" data-translate="scratchUndo">Geri Al</button>
+            <button type="button" id="scratchClearBtn" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0" data-translate="scratchClear">Temizle</button>
+          </div>
+        </div>
+
+        <canvas id="scratchCanvas" class="scratch-canvas" width="640" height="210"></canvas>
+
+        <div class="math-symbol-bar mt-2" aria-label="Math symbols">
+          <button type="button" class="sym-btn" data-sym=" + ">+</button>
+          <button type="button" class="sym-btn" data-sym=" - ">−</button>
+          <button type="button" class="sym-btn" data-sym=" × ">×</button>
+          <button type="button" class="sym-btn" data-sym=" ÷ ">÷</button>
+          <button type="button" class="sym-btn" data-sym=" = ">=</button>
+          <button type="button" class="sym-btn" data-sym="√">√</button>
+          <button type="button" class="sym-btn" data-sym="²">²</button>
+          <button type="button" class="sym-btn" data-sym="³">³</button>
+          <button type="button" class="sym-btn" data-sym="π">π</button>
+          <button type="button" class="sym-btn" data-sym="/">/</button>
+          <button type="button" class="sym-btn" data-sym=" → ">→</button>
+        </div>
+
+        <textarea
+          id="scratchText"
+          class="form-control scratch-textarea mt-2"
+          rows="2"
+          placeholder="Çözüm adımlarını buraya yazabilirsin... (ör. 2x + 5 = 15 → x = 5)"
+          data-translate-placeholder="scratchPlaceholder"
+        ></textarea>
+      </div>
     </div>
   </section>
 
