@@ -794,18 +794,74 @@ def normalize_text(value: str) -> str:
     )
 
 
+SKIP_SHORT_UNITS = {
+    "cm", "km", "mm", "dm", "kg", "gr", "mg", "ml", "lt", "sn",
+    "dk", "sa", "ha", "tl", "pi", "xy", "ab", "ac", "bc", "cd",
+}
+_MEM_TRANSLATION_CACHE: Dict[tuple, str] = {}
+
+
 def needs_translation(text: str) -> bool:
     stripped = text.strip()
     if not stripped:
         return False
-    if len(stripped) <= 3 and stripped.lower() not in {"var", "yok"}:
+    low = stripped.lower()
+    if len(low) <= 3 and low in SKIP_SHORT_UNITS:
         return False
     return bool(WORD_RE.search(stripped))
+
+
+def _clean_translated_text(val: object) -> str:
+    if isinstance(val, list) and val:
+        val = val[0]
+    if not isinstance(val, str):
+        return ""
+    cleaned = val.replace("\u200b", "").strip()
+    if "MYMEMORY WARNING" in cleaned.upper():
+        return ""
+    return cleaned
+
+
+def _translate_chunk_clients5(texts: List[str], target_lang: str) -> Dict[str, str]:
+    """Tek bir HTTP POST isteğiyle toplu çeviri yapar (Cloud Run IP'lerinde 429'a takılmaz)."""
+    gl = GOOGLE_LANG_MAP.get(target_lang)
+    if not gl or not texts:
+        return {}
+    url = f"https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=tr&tl={gl}"
+    form = urllib.parse.urlencode([("q", t) for t in texts]).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=form,
+        headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            res = json.loads(r.read().decode("utf-8"))
+        if isinstance(res, list) and len(res) == len(texts):
+            out: Dict[str, str] = {}
+            for src, item in zip(texts, res):
+                tr_text = _clean_translated_text(item)
+                if tr_text:
+                    out[src] = tr_text
+            return out
+    except Exception:
+        pass
+    return {}
 
 
 def _fetch_translation_remote(text: str, target_lang: str) -> Optional[str]:
     gl = GOOGLE_LANG_MAP.get(target_lang)
     if gl:
+        # 1) clients5 tekil istek
+        single_map = _translate_chunk_clients5([text], target_lang)
+        if text in single_map:
+            return single_map[text]
+
+        # 2) translate.googleapis.com yedek
         try:
             url = (
                 "https://translate.googleapis.com/translate_a/single"
@@ -814,7 +870,9 @@ def _fetch_translation_remote(text: str, target_lang: str) -> Optional[str]:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=8) as r:
                 res = json.loads(r.read().decode("utf-8"))
-                translated = "".join(part[0] for part in res[0] if part and part[0]).strip()
+                translated = _clean_translated_text(
+                    "".join(part[0] for part in res[0] if part and part[0])
+                )
                 if translated:
                     return translated
         except Exception:
@@ -830,7 +888,9 @@ def _fetch_translation_remote(text: str, target_lang: str) -> Optional[str]:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=8) as r:
                 res = json.loads(r.read().decode("utf-8"))
-                translated = (res.get("responseData", {}) or {}).get("translatedText", "").strip()
+                translated = _clean_translated_text(
+                    (res.get("responseData", {}) or {}).get("translatedText", "")
+                )
                 if translated:
                     return translated
         except Exception:
@@ -851,47 +911,99 @@ def translate_batch(texts: List[str], target_lang: str) -> Dict[str, str]:
     if not candidates:
         return result
 
-    missing: List[str] = []
-    with get_db_connection() as conn:
-        placeholders = ",".join("?" for _ in candidates)
-        rows = conn.execute(
-            f"""
-            SELECT source_text, translated_text
-            FROM translation_cache
-            WHERE target_lang = ? AND source_text IN ({placeholders})
-            """,
-            [lang, *candidates],
-        ).fetchall()
-        cached_map = {row["source_text"]: row["translated_text"] for row in rows}
-
+    # 1) Bellek içi önbellek
+    need_db: List[str] = []
     for text in candidates:
-        if text in cached_map:
+        mem_val = _MEM_TRANSLATION_CACHE.get((text, lang))
+        if mem_val:
+            result[text] = mem_val
+        else:
+            need_db.append(text)
+
+    if not need_db:
+        return result
+
+    # 2) SQLite önbelleği
+    missing: List[str] = []
+    try:
+        with get_db_connection() as conn:
+            placeholders = ",".join("?" for _ in need_db)
+            rows = conn.execute(
+                f"""
+                SELECT source_text, translated_text
+                FROM translation_cache
+                WHERE target_lang = ? AND source_text IN ({placeholders})
+                """,
+                [lang, *need_db],
+            ).fetchall()
+            cached_map = {row["source_text"]: row["translated_text"] for row in rows}
+    except Exception:
+        cached_map = {}
+
+    for text in need_db:
+        if text in cached_map and cached_map[text]:
             result[text] = cached_map[text]
+            _MEM_TRANSLATION_CACHE[(text, lang)] = cached_map[text]
         else:
             missing.append(text)
 
     if not missing:
         return result
 
+    # 3) Toplu POST çeviri (20'şerli paketler halinde hızlı ve rate-limit dostu)
     new_entries = []
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        futures = {text: pool.submit(_fetch_translation_remote, text, lang) for text in missing}
-        for text, fut in futures.items():
-            translated = fut.result()
-            if translated:
-                result[text] = translated
-                new_entries.append((text, lang, translated))
+    still_missing: List[str] = []
+    chunk_size = 20
+    chunks = [missing[i : i + chunk_size] for i in range(0, len(missing), chunk_size)]
+
+    if len(chunks) == 1:
+        chunk_res = _translate_chunk_clients5(chunks[0], lang)
+        for text in chunks[0]:
+            tr_val = chunk_res.get(text)
+            if tr_val:
+                result[text] = tr_val
+                _MEM_TRANSLATION_CACHE[(text, lang)] = tr_val
+                new_entries.append((text, lang, tr_val))
+            else:
+                still_missing.append(text)
+    else:
+        with ThreadPoolExecutor(max_workers=min(4, len(chunks))) as pool:
+            futs = [(ch, pool.submit(_translate_chunk_clients5, ch, lang)) for ch in chunks]
+            for ch, fut in futs:
+                chunk_res = fut.result()
+                for text in ch:
+                    tr_val = chunk_res.get(text)
+                    if tr_val:
+                        result[text] = tr_val
+                        _MEM_TRANSLATION_CACHE[(text, lang)] = tr_val
+                        new_entries.append((text, lang, tr_val))
+                    else:
+                        still_missing.append(text)
+
+    # 4) Toplu istekte çevrilemeyen kaldıysa tekil yedek sağlayıcıları dene
+    if still_missing:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            futures = {text: pool.submit(_fetch_translation_remote, text, lang) for text in still_missing}
+            for text, fut in futures.items():
+                translated = fut.result()
+                if translated:
+                    result[text] = translated
+                    _MEM_TRANSLATION_CACHE[(text, lang)] = translated
+                    new_entries.append((text, lang, translated))
 
     if new_entries:
-        with get_db_connection() as conn:
-            conn.executemany(
-                """
-                INSERT OR REPLACE INTO translation_cache (source_text, target_lang, translated_text)
-                VALUES (?, ?, ?)
-                """,
-                new_entries,
-            )
-            conn.commit()
+        try:
+            with get_db_connection() as conn:
+                conn.executemany(
+                    """
+                    INSERT OR REPLACE INTO translation_cache (source_text, target_lang, translated_text)
+                    VALUES (?, ?, ?)
+                    """,
+                    new_entries,
+                )
+                conn.commit()
+        except Exception:
+            pass
 
     return result
 

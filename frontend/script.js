@@ -1269,11 +1269,12 @@ if (classSelection && testSection && resultSection) {
       return { error: window.t("alertNoQuestions") };
     }
     const periodName = localizedPeriodName(payload.period || (writtenExamStatus && writtenExamStatus.active_period));
+    const readyQuestions = await ensureTranslatedQuestions(data, lang);
     return {
       levelKey: payload.exam_key || gradeLevel,
       levelLabel: `📝 ${periodName} • ${gradeLabel}`,
       baseLevel: gradeLevel,
-      rawQuestions: data,
+      rawQuestions: readyQuestions,
     };
   }
 
@@ -1780,11 +1781,12 @@ if (classSelection && testSection && resultSection) {
     if (!Array.isArray(data) || data.length === 0) {
       return { error: window.t("alertNoQuestions") };
     }
+    const readyQuestions = await ensureTranslatedQuestions(data, lang);
     return {
       levelKey: level,
       levelLabel: levelLabel || level.toUpperCase(),
       baseLevel: level,
-      rawQuestions: data,
+      rawQuestions: readyQuestions,
     };
   }
 
@@ -2544,6 +2546,73 @@ if (classSelection && testSection && resultSection) {
     }
   }
 
+  // === Tarayıcı tarafı yedek çeviri (sunucu çevirisi rate-limit yaşarsa otomatik devreye girer) ===
+  const CLIENT_GOOGLE_LANG_MAP = { en: "en", de: "de", ar: "ar", zh: "zh-CN", ku: "ku" };
+  const CLIENT_WORD_RE = /[a-zA-ZçğıöşüÇĞİÖŞÜ]{2,}/;
+
+  async function translateBatchInBrowser(texts, targetLang) {
+    const tl = CLIENT_GOOGLE_LANG_MAP[targetLang];
+    const unique = [...new Set(texts.filter((s) => typeof s === "string" && CLIENT_WORD_RE.test(s)))];
+    const map = {};
+    if (!tl || !unique.length) return map;
+
+    for (let i = 0; i < unique.length; i += 20) {
+      const chunk = unique.slice(i, i + 20);
+      try {
+        const params = new URLSearchParams();
+        chunk.forEach((t) => params.append("q", t));
+        const r = await fetch(
+          `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=tr&tl=${encodeURIComponent(tl)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: params.toString(),
+          }
+        );
+        if (!r.ok) continue;
+        const arr = await r.json();
+        if (Array.isArray(arr) && arr.length === chunk.length) {
+          chunk.forEach((src, idx) => {
+            const raw = Array.isArray(arr[idx]) ? arr[idx][0] : arr[idx];
+            if (typeof raw === "string" && raw.trim()) {
+              map[src] = raw.replace(/\u200b/g, "").trim();
+            }
+          });
+        }
+      } catch {
+        // sessiz devam et
+      }
+    }
+    return map;
+  }
+
+  async function ensureTranslatedQuestions(list, targetLang) {
+    if (!targetLang || targetLang === "tr" || !Array.isArray(list) || !list.length) return list;
+    const untranslated = [];
+    list.forEach((q) => {
+      if (q.question_tr && q.question === q.question_tr && CLIENT_WORD_RE.test(q.question_tr)) {
+        untranslated.push(q.question_tr);
+      }
+      if (q.answer_tr && q.answer === q.answer_tr && CLIENT_WORD_RE.test(q.answer_tr)) {
+        untranslated.push(q.answer_tr);
+      }
+      (q.options_tr || []).forEach((oTr, idx) => {
+        if (oTr && q.options[idx] === oTr && CLIENT_WORD_RE.test(oTr) && oTr.trim().length > 2) {
+          untranslated.push(oTr);
+        }
+      });
+    });
+    if (!untranslated.length) return list;
+    const tmap = await translateBatchInBrowser(untranslated, targetLang);
+    if (!Object.keys(tmap).length) return list;
+    return list.map((q) => ({
+      ...q,
+      question: tmap[q.question_tr] || q.question,
+      answer: tmap[q.answer_tr] || q.answer,
+      options: (q.options || []).map((o, idx) => tmap[(q.options_tr || [])[idx]] || o),
+    }));
+  }
+
   // === Dil değiştiğinde alt altıgenleri, aktif soruları/şıkları ve sonuç tablosunu güncelle ===
   window.addEventListener("languagechange-app", async (e) => {
     const newLang = (e.detail && e.detail.lang) || "tr";
@@ -2590,7 +2659,7 @@ if (classSelection && testSection && resultSection) {
       const translated = await res.json();
       if (mySeq !== translateReqSeq) return;
 
-      questions = translated.map((q) => ({
+      let mapped = translated.map((q) => ({
         question: q.question,
         answer: String(q.answer),
         options: Array.isArray(q.options) ? q.options.map(String) : [],
@@ -2602,6 +2671,9 @@ if (classSelection && testSection && resultSection) {
         penalty_divisor: q.penalty_divisor,
         difficulty: q.difficulty || "orta",
       }));
+      mapped = await ensureTranslatedQuestions(mapped, newLang);
+      if (mySeq !== translateReqSeq) return;
+      questions = mapped;
 
       userAnswers = userAnswers.map((a, idx) => {
         const match = questions[idx];
@@ -2616,6 +2688,11 @@ if (classSelection && testSection && resultSection) {
       });
     } catch (err) {
       console.error("Soru çevirisi başarısız:", err);
+      const fallbackList = await ensureTranslatedQuestions(
+        questions.map((q) => ({ ...q, question: q.question_tr, answer: q.answer_tr, options: [...q.options_tr] })),
+        newLang
+      );
+      if (mySeq === translateReqSeq) questions = fallbackList;
     }
 
     if (inTest && mySeq === translateReqSeq) {
