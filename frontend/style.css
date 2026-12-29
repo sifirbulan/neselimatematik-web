@@ -1637,9 +1637,27 @@ footer a:hover {
   100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
 
+.result-level-hero {
+  max-width: 680px;
+  padding: 20px 24px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #f0f7ff 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 12px 28px rgba(15, 45, 82, 0.09);
+}
+
+.result-level-hero #levelResult {
+  color: var(--nes-navy);
+}
+
+.result-level-hero #advice {
+  color: #334155;
+  font-size: 1.02rem;
+}
+
 .group-button {
   display: inline-block;
-  margin: 16px auto 0;
+  margin: 10px auto 0;
   padding: 13px 28px;
   font-size: 1.08rem;
   font-weight: 600;
