@@ -184,7 +184,13 @@ const TRANSLATIONS = {
     pwaGuidePcTitle: "💻 Bilgisayar (PC / Mac — Chrome, Edge)",
     pwaGuidePcStep1: "1. Adres çubuğunun sağındaki Yükle (⊕ / 🖥️⬇️) simgesine tıkla (veya tarayıcı menüsünden \"Uygulamayı yükle\" seç).",
     pwaGuidePcStep2: "2. Açılan pencerede \"Yükle\" butonuna tıkla.",
-    pwaGuidePcStep3: "3. Masaüstüne ve Başlat menüsüne kısayol eklenir; ayrı bir program gibi çalışır!"
+    pwaGuidePcStep3: "3. Masaüstüne ve Başlat menüsüne kısayol eklenir; ayrı bir program gibi çalışır!",
+    examReadyTitle: "Sınava hazırlıklı mısın?",
+    examReadyDesc: "Evet dediğinde 3-2-1 geri sayımı başlayacak ve sorular hemen açılacak.",
+    examReadyYes: "Evet, Hazırım! 🚀",
+    examReadyNo: "Vazgeç",
+    examCountdownReady: "Hazırlan...",
+    examCountdownGo: "Başlıyoruz! 🚀"
   },
   en: {
     pageTitle: "Joyful Math",
@@ -370,7 +376,13 @@ const TRANSLATIONS = {
     pwaGuidePcTitle: "💻 Computer (PC / Mac — Chrome, Edge)",
     pwaGuidePcStep1: "1. Click the Install icon (⊕ / 🖥️⬇️) on the right side of the address bar, or open the menu → \"Install app\".",
     pwaGuidePcStep2: "2. Click \"Install\" in the confirmation popup.",
-    pwaGuidePcStep3: "3. A shortcut is added to your desktop and app menu and runs like a standalone program!"
+    pwaGuidePcStep3: "3. A shortcut is added to your desktop and app menu and runs like a standalone program!",
+    examReadyTitle: "Are you ready for the exam?",
+    examReadyDesc: "Tap Yes to start the 3-2-1 countdown and jump straight into the questions.",
+    examReadyYes: "Yes, I'm Ready! 🚀",
+    examReadyNo: "Cancel",
+    examCountdownReady: "Get ready...",
+    examCountdownGo: "Go! 🚀"
   },
   ku: {
     pageTitle: "Matematîka Kêfxweş",
@@ -556,7 +568,13 @@ const TRANSLATIONS = {
     pwaGuidePcTitle: "💻 Komputer (PC / Mac — Chrome, Edge)",
     pwaGuidePcStep1: "1. Li rastê rêzika navnîşanê li îkona sazkirinê (⊕ / 🖥️⬇️) bitikîne an ji menûyê \"Sepanê saz bike\" hilbijêre.",
     pwaGuidePcStep2: "2. Di pencereyê de li \"Saz bike\" bitikîne.",
-    pwaGuidePcStep3: "3. Kurterê li ser maseyê çêdibe û wekî bernameyeke serbixwe dixebite!"
+    pwaGuidePcStep3: "3. Kurterê li ser maseyê çêdibe û wekî bernameyeke serbixwe dixebite!",
+    examReadyTitle: "Tu ji bo ezmûnê amade yî?",
+    examReadyDesc: "Dema tu bibêjî Erê, jimartina 3-2-1 dest pê dike û pirs yekser vedibin.",
+    examReadyYes: "Erê, Ez Amade Me! 🚀",
+    examReadyNo: "Betal Bike",
+    examCountdownReady: "Amade be...",
+    examCountdownGo: "Dest pê bike! 🚀"
   },
   de: {
     pageTitle: "Fröhliche Mathematik",
@@ -742,7 +760,13 @@ const TRANSLATIONS = {
     pwaGuidePcTitle: "💻 Computer (PC / Mac — Chrome, Edge)",
     pwaGuidePcStep1: "1. Klicke rechts in der Adressleiste auf das Installieren-Symbol (⊕ / 🖥️⬇️) oder wähle im Menü „App installieren“.",
     pwaGuidePcStep2: "2. Klicke im Dialog auf „Installieren“.",
-    pwaGuidePcStep3: "3. Eine Verknüpfung wird auf dem Desktop angelegt und startet wie ein eigenes Programm!"
+    pwaGuidePcStep3: "3. Eine Verknüpfung wird auf dem Desktop angelegt und startet wie ein eigenes Programm!",
+    examReadyTitle: "Bist du bereit für den Test?",
+    examReadyDesc: "Wenn du auf „Ja“ klickst, startet ein 3-2-1-Countdown und die Fragen beginnen sofort.",
+    examReadyYes: "Ja, ich bin bereit! 🚀",
+    examReadyNo: "Abbrechen",
+    examCountdownReady: "Mach dich bereit...",
+    examCountdownGo: "Los geht's! 🚀"
   },
   ar: {
     pageTitle: "الرياضيات المرحة",
@@ -928,7 +952,13 @@ const TRANSLATIONS = {
     pwaGuidePcTitle: "💻 الكمبيوتر (PC / Mac — Chrome, Edge)",
     pwaGuidePcStep1: "1. اضغط أيقونة التثبيت (⊕ / 🖥️⬇️) في شريط العنوان أو اختر «تثبيت التطبيق» من القائمة.",
     pwaGuidePcStep2: "2. اضغط «تثبيت» في النافذة المنبثقة.",
-    pwaGuidePcStep3: "3. سيظهر اختصار على سطح المكتب ويعمل التطبيق كبرنامج مستقل!"
+    pwaGuidePcStep3: "3. سيظهر اختصار على سطح المكتب ويعمل التطبيق كبرنامج مستقل!",
+    examReadyTitle: "هل أنت مستعد للاختبار؟",
+    examReadyDesc: "عند الضغط على «نعم» سيبدأ العد التنازلي 3-2-1 وتظهر الأسئلة فورًا.",
+    examReadyYes: "نعم، أنا مستعد! 🚀",
+    examReadyNo: "إلغاء",
+    examCountdownReady: "استعد...",
+    examCountdownGo: "ابدأ! 🚀"
   },
   zh: {
     pageTitle: "快乐数学",
@@ -1114,7 +1144,13 @@ const TRANSLATIONS = {
     pwaGuidePcTitle: "💻 电脑 (PC / Mac — Chrome, Edge)",
     pwaGuidePcStep1: "1. 点击地址栏右侧的安装图标 (⊕ / 🖥️⬇️)，或在菜单中选择“安装应用”。",
     pwaGuidePcStep2: "2. 在弹窗中点击“安装”。",
-    pwaGuidePcStep3: "3. 应用将出现在桌面和应用菜单中，可独立窗口运行！"
+    pwaGuidePcStep3: "3. 应用将出现在桌面和应用菜单中，可独立窗口运行！",
+    examReadyTitle: "你准备好参加考试了吗？",
+    examReadyDesc: "点击“准备好了”后将开始 3-2-1 倒计时并立即进入题目。",
+    examReadyYes: "是的，准备好了！🚀",
+    examReadyNo: "取消",
+    examCountdownReady: "准备好...",
+    examCountdownGo: "开始！🚀"
   }
 };
 

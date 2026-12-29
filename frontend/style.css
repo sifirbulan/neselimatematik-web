@@ -2740,5 +2740,215 @@ footer {
   }
 }
 
+/* === SINAV ANINDA EKRANDA DİREKT SORU VE CEVAP ODAĞI === */
+body.in-exam .whatsapp-float,
+body.in-exam .written-float-wrap,
+body.in-exam .pwa-install-banner {
+  display: none !important;
+}
+
+#test-section .container {
+  padding: 18px 18px 22px;
+}
+
+.question-focus-block {
+  padding-top: 2px;
+}
+
+#question-number {
+  font-size: 1.12rem;
+}
+
+#question-text {
+  font-size: 1.18rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 576px) {
+  #test-section .container {
+    padding: 14px 12px 18px;
+    border-radius: 14px;
+  }
+  .test-top-meta .badge {
+    font-size: 0.7rem;
+    padding: 5px 9px !important;
+  }
+  #question-number {
+    font-size: 1rem;
+  }
+  #question-text {
+    font-size: 1.05rem;
+    margin-bottom: 12px !important;
+  }
+}
+
+/* === SINAVA HAZIRLIK UYARISI & 3-2-1 GERİ SAYIM === */
+.exam-ready-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(56, 189, 248, 0.25), transparent 55%),
+    rgba(7, 26, 48, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: fadeOverlayIn 0.22s ease forwards;
+}
+
+@keyframes fadeOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.exam-ready-card {
+  width: 100%;
+  max-width: 410px;
+  background: linear-gradient(160deg, #0f2d52 0%, #091d36 100%);
+  border: 1.5px solid rgba(147, 197, 253, 0.42);
+  border-radius: 26px;
+  padding: 28px 24px 26px;
+  text-align: center;
+  color: #ffffff;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.52),
+    0 0 36px rgba(56, 189, 248, 0.24);
+  animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.exam-ready-badge {
+  display: inline-block;
+  background: rgba(253, 224, 71, 0.16);
+  color: #fde68a;
+  border: 1px solid rgba(253, 224, 71, 0.48);
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.exam-ready-icon {
+  font-size: 2.8rem;
+  line-height: 1;
+  margin-bottom: 10px;
+  filter: drop-shadow(0 4px 12px rgba(253, 224, 71, 0.35));
+}
+
+.exam-ready-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0 0 8px;
+  color: #ffffff;
+}
+
+.exam-ready-desc {
+  font-size: 0.92rem;
+  color: rgba(226, 239, 255, 0.88);
+  margin: 0 0 22px;
+  line-height: 1.45;
+}
+
+.exam-ready-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn-ready-yes {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+  border: none;
+  padding: 12px 24px;
+  font-size: 1.04rem;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.45);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-ready-yes:hover,
+.btn-ready-yes:focus-visible {
+  background: linear-gradient(135deg, #34d399, #10b981);
+  color: #ffffff;
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 12px 28px rgba(16, 185, 129, 0.58);
+}
+
+.btn-ready-no {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(226, 239, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  padding: 9px 20px;
+  font-size: 0.9rem;
+}
+
+.btn-ready-no:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.exam-countdown-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #ffffff;
+}
+
+.countdown-ring {
+  width: 172px;
+  height: 172px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(15, 45, 82, 0.85) 70%);
+  border: 4px solid #fde047;
+  box-shadow:
+    0 0 42px rgba(253, 224, 71, 0.52),
+    0 0 70px rgba(56, 189, 248, 0.35),
+    inset 0 0 28px rgba(253, 224, 71, 0.22);
+  margin-bottom: 18px;
+}
+
+.countdown-number {
+  font-size: 5.2rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #fde047;
+  text-shadow: 0 4px 24px rgba(253, 224, 71, 0.65);
+}
+
+.countdown-number.pop {
+  animation: countdownPop 0.75s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+}
+
+@keyframes countdownPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.countdown-label {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #e0f2fe;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+
 
 

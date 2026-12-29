@@ -307,6 +307,17 @@ const writtenSubGrade = document.getElementById("writtenSubGrade");
 const writtenSubSubmitBtn = document.getElementById("writtenSubSubmitBtn");
 const writtenSubFeedback = document.getElementById("writtenSubFeedback");
 
+// Sınava Hazırlık Onayı & 3-2-1 Geri Sayım DOM elemanları
+const examReadyOverlay = document.getElementById("examReadyOverlay");
+const examReadyCard = document.getElementById("examReadyCard");
+const examReadyLevelBadge = document.getElementById("examReadyLevelBadge");
+const examReadyYesBtn = document.getElementById("examReadyYesBtn");
+const examReadyNoBtn = document.getElementById("examReadyNoBtn");
+const examCountdownStage = document.getElementById("examCountdownStage");
+const examCountdownBadge = document.getElementById("examCountdownBadge");
+const examCountdownNumber = document.getElementById("examCountdownNumber");
+const examCountdownLabel = document.getElementById("examCountdownLabel");
+
 if (classSelection && testSection && resultSection) {
   let questions = [];
   let currentQuestionIndex = 0;
@@ -1210,7 +1221,12 @@ if (classSelection && testSection && resultSection) {
             return;
           }
           playDaisyChime(idx);
-          await startWrittenExamTest(item.value, item.label, btn);
+          const displayLabel = `📝 ${pName} • ${item.label}`;
+          promptExamReadyAndRun(
+            displayLabel,
+            () => fetchWrittenExamPayload(item.value, item.label),
+            (res) => launchLoadedExam(res)
+          );
         });
         row.appendChild(btn);
       });
@@ -1226,85 +1242,37 @@ if (classSelection && testSection && resultSection) {
 
   function openWrittenExamGradesPanel() {
     finishIntroImmediately();
+    document.body.classList.remove("in-exam");
     testSection.classList.add("hidden");
     resultSection.classList.add("hidden");
     classSelection.classList.remove("hidden");
     renderWrittenExamGrades();
   }
 
-  async function startWrittenExamTest(gradeLevel, gradeLabel, triggerBtn = null) {
+  async function fetchWrittenExamPayload(gradeLevel, gradeLabel) {
     const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
-    const labelSpan = triggerBtn ? triggerBtn.querySelector(".daisy-label") : null;
-    const origBtnText = labelSpan ? labelSpan.textContent : "";
-
-    if (triggerBtn) triggerBtn.disabled = true;
-    if (labelSpan && lang !== "tr") labelSpan.textContent = "⏳";
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/written-exams/questions/${encodeURIComponent(gradeLevel)}?lang=${encodeURIComponent(lang)}`,
-        { headers: getAuthHeaders() }
-      );
-      if (response.status === 403) {
-        const errData = await response.json().catch(() => ({}));
-        alert(errData.detail || window.t("writtenExamLockedToast"));
-        await refreshWrittenExamStatus();
-        return;
-      }
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const payload = await response.json();
-      const data = Array.isArray(payload.questions) ? payload.questions : [];
-      if (!data.length) {
-        alert(window.t("alertNoQuestions"));
-        return;
-      }
-
-      const periodName = localizedPeriodName(payload.period || (writtenExamStatus && writtenExamStatus.active_period));
-      selectedLevel = payload.exam_key || gradeLevel;
-      selectedLevelLabel = `📝 ${periodName} • ${gradeLabel}`;
-
-      questions = data.map((q) => {
-        const opts = Array.isArray(q.options) ? q.options.map(String) : [];
-        const optsTr = Array.isArray(q.options_tr) ? q.options_tr.map(String) : opts;
-        const aKey = q.answer_key || (optsTr.indexOf(String(q.answer_tr || q.answer)) >= 0 ? LETTERS[optsTr.indexOf(String(q.answer_tr || q.answer))] : "A");
-        return {
-          question: q.question,
-          answer: String(q.answer),
-          options: opts,
-          answer_key: aKey,
-          question_tr: q.question_tr || q.question,
-          answer_tr: String(q.answer_tr || q.answer),
-          options_tr: optsTr,
-          option_count: q.option_count || opts.length,
-          penalty_divisor: typeof q.penalty_divisor === "number" ? q.penalty_divisor : (gradeLevel.startsWith("ilkokul_") ? 0 : gradeLevel.startsWith("ortaokul_") ? 3 : 4),
-          difficulty: q.difficulty || "orta",
-        };
-      });
-
-      penaltyDivisor = questions[0].penalty_divisor;
-      currentQuestionIndex = 0;
-      correctAnswers = 0;
-      wrongAnswers = 0;
-      blankAnswers = 0;
-      userAnswers = [];
-      testStartTime = Date.now();
-      elapsedSeconds = 0;
-      isTransitioning = false;
-
-      if (activeLevelBadge) activeLevelBadge.textContent = selectedLevelLabel;
-      if (penaltyRuleBadge) penaltyRuleBadge.textContent = penaltyRuleText(penaltyDivisor);
-
-      classSelection.classList.add("hidden");
-      resultSection.classList.add("hidden");
-      testSection.classList.remove("hidden");
-      showQuestion();
-    } catch (error) {
-      console.error("Yazılı soruları yüklenemedi:", error);
-      alert(window.t("alertServerError"));
-    } finally {
-      if (triggerBtn) triggerBtn.disabled = false;
-      if (labelSpan && origBtnText) labelSpan.textContent = origBtnText;
+    const response = await fetch(
+      `${API_BASE_URL}/written-exams/questions/${encodeURIComponent(gradeLevel)}?lang=${encodeURIComponent(lang)}`,
+      { headers: getAuthHeaders() }
+    );
+    if (response.status === 403) {
+      const errData = await response.json().catch(() => ({}));
+      await refreshWrittenExamStatus();
+      return { error: errData.detail || window.t("writtenExamLockedToast") };
     }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    const data = Array.isArray(payload.questions) ? payload.questions : [];
+    if (!data.length) {
+      return { error: window.t("alertNoQuestions") };
+    }
+    const periodName = localizedPeriodName(payload.period || (writtenExamStatus && writtenExamStatus.active_period));
+    return {
+      levelKey: payload.exam_key || gradeLevel,
+      levelLabel: `📝 ${periodName} • ${gradeLabel}`,
+      baseLevel: gradeLevel,
+      rawQuestions: data,
+    };
   }
 
   const handleOpenWrittenFloat = () => {
@@ -1568,7 +1536,7 @@ if (classSelection && testSection && resultSection) {
         </span>
         ${isDone ? `<span class="hex-lock-badge">${escapeHtml(window.t("authCompletedBadge"))}</span>` : ""}
       `;
-      btn.addEventListener("click", async () => {
+      btn.addEventListener("click", () => {
         // Sınavlara giriş engeli yok; yalnızca giriş yapmış kullanıcı aynı sınava ikinci kez giremez
         if (currentUser && completedLevels.has(item.value)) {
           const prev = userAttempts.find((a) => a.level === item.value);
@@ -1580,7 +1548,11 @@ if (classSelection && testSection && resultSection) {
         selectedLevel = item.value;
         selectedLevelLabel = item.label;
         if (gradeSelect) gradeSelect.value = item.value;
-        await startLevelTest(item.value, btn);
+        promptExamReadyAndRun(
+          `${item.emoji} ${item.label}`,
+          () => fetchLevelExamPayload(item.value, item.label),
+          (res) => launchLoadedExam(res)
+        );
       });
       subDaisyGrid.appendChild(btn);
     });
@@ -1611,6 +1583,7 @@ if (classSelection && testSection && resultSection) {
 
   if (backToCategoriesBtn) {
     backToCategoriesBtn.addEventListener("click", () => {
+      document.body.classList.remove("in-exam");
       testSection.classList.add("hidden");
       resultSection.classList.add("hidden");
       classSelection.classList.remove("hidden");
@@ -1621,90 +1594,228 @@ if (classSelection && testSection && resultSection) {
   }
 
   if (startTestBtn && gradeSelect) {
-    startTestBtn.addEventListener("click", async () => {
+    startTestBtn.addEventListener("click", () => {
       selectedLevel = gradeSelect.value;
       if (!selectedLevel) {
         alert(window.t("alertSelectLevel"));
         return;
       }
-      await startLevelTest(selectedLevel);
+      promptExamReadyAndRun(
+        selectedLevel.toUpperCase(),
+        () => fetchLevelExamPayload(selectedLevel, selectedLevel.toUpperCase()),
+        (res) => launchLoadedExam(res)
+      );
     });
   }
 
   runIntroSequence(false);
 
-  async function startLevelTest(level, triggerBtn = null) {
-    const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
-    const labelSpan = triggerBtn ? triggerBtn.querySelector(".daisy-label") : null;
-    const origBtnText = labelSpan ? labelSpan.textContent : "";
+  // === Sınava Hazırlık Uyarısı + 3-2-1 Geri Sayım ===
+  let readyAction = null;
+  let countdownActive = false;
 
-    if (triggerBtn) triggerBtn.disabled = true;
-    if (startTestBtn) startTestBtn.disabled = true;
-    if (labelSpan && lang !== "tr") labelSpan.textContent = "⏳";
-
+  function playCountdownBeep(step) {
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/get-questions/${encodeURIComponent(level)}?lang=${encodeURIComponent(lang)}`,
-        { headers: getAuthHeaders() }
-      );
-      if (response.status === 403) {
-        const errData = await response.json().catch(() => ({}));
-        alert(errData.detail || window.t("authAlreadyTaken"));
-        completedLevels.add(level);
-        if (activeCategory) renderSubDaisy(activeCategory);
-        return;
-      }
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-
-      if (!Array.isArray(data) || data.length === 0) {
-        alert(window.t("alertNoQuestions"));
-        return;
-      }
-
-      questions = data.map((q) => {
-        const opts = Array.isArray(q.options) ? q.options.map(String) : [];
-        const optsTr = Array.isArray(q.options_tr) ? q.options_tr.map(String) : opts;
-        const aKey = q.answer_key || (optsTr.indexOf(String(q.answer_tr || q.answer)) >= 0 ? LETTERS[optsTr.indexOf(String(q.answer_tr || q.answer))] : "A");
-        return {
-          question: q.question,
-          answer: String(q.answer),
-          options: opts,
-          answer_key: aKey,
-          question_tr: q.question_tr || q.question,
-          answer_tr: String(q.answer_tr || q.answer),
-          options_tr: optsTr,
-          option_count: q.option_count || opts.length,
-          penalty_divisor: typeof q.penalty_divisor === "number" ? q.penalty_divisor : (level.startsWith("ilkokul_") ? 0 : level.startsWith("ortaokul_") ? 3 : 4),
-          difficulty: q.difficulty || "orta",
-        };
-      });
-
-      penaltyDivisor = questions[0].penalty_divisor;
-      currentQuestionIndex = 0;
-      correctAnswers = 0;
-      wrongAnswers = 0;
-      blankAnswers = 0;
-      userAnswers = [];
-      testStartTime = Date.now();
-      elapsedSeconds = 0;
-      isTransitioning = false;
-
-      if (activeLevelBadge) activeLevelBadge.textContent = selectedLevelLabel || level.toUpperCase();
-      if (penaltyRuleBadge) penaltyRuleBadge.textContent = penaltyRuleText(penaltyDivisor);
-
-      classSelection.classList.add("hidden");
-      resultSection.classList.add("hidden");
-      testSection.classList.remove("hidden");
-      showQuestion();
-    } catch (error) {
-      console.error("Soru yüklenemedi:", error);
-      alert(window.t("alertServerError"));
-    } finally {
-      if (triggerBtn) triggerBtn.disabled = false;
-      if (startTestBtn) startTestBtn.disabled = false;
-      if (labelSpan && origBtnText) labelSpan.textContent = origBtnText;
+      const ctx = unlockAudio();
+      if (!ctx || ctx.state !== "running") return;
+      const freqMap = { 3: 440, 2: 523.25, 1: 659.25, go: 880 };
+      const freq = freqMap[step] || 523.25;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = step === "go" ? "triangle" : "sine";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      gain.gain.setValueAtTime(step === "go" ? 0.14 : 0.1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (step === "go" ? 0.28 : 0.18));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + (step === "go" ? 0.3 : 0.2));
+    } catch {
+      // sessiz devam et
     }
+  }
+
+  function closeExamReadyOverlay() {
+    countdownActive = false;
+    readyAction = null;
+    if (examReadyOverlay) examReadyOverlay.classList.add("hidden");
+    if (examReadyCard) examReadyCard.classList.remove("hidden");
+    if (examCountdownStage) examCountdownStage.classList.add("hidden");
+    if (examReadyYesBtn) examReadyYesBtn.disabled = false;
+    if (examReadyNoBtn) examReadyNoBtn.disabled = false;
+  }
+
+  function sleepMs(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  async function runThreeTwoOneCountdown() {
+    const steps = [3, 2, 1];
+    if (examCountdownLabel) examCountdownLabel.textContent = window.t("examCountdownReady");
+    for (const num of steps) {
+      if (!countdownActive) return false;
+      if (examCountdownNumber) {
+        examCountdownNumber.textContent = String(num);
+        examCountdownNumber.classList.remove("pop");
+        void examCountdownNumber.offsetWidth;
+        examCountdownNumber.classList.add("pop");
+      }
+      playCountdownBeep(num);
+      await sleepMs(850);
+    }
+    if (!countdownActive) return false;
+    if (examCountdownNumber) {
+      examCountdownNumber.textContent = "🚀";
+      examCountdownNumber.classList.remove("pop");
+      void examCountdownNumber.offsetWidth;
+      examCountdownNumber.classList.add("pop");
+    }
+    if (examCountdownLabel) examCountdownLabel.textContent = window.t("examCountdownGo");
+    playCountdownBeep("go");
+    await sleepMs(380);
+    return countdownActive;
+  }
+
+  function promptExamReadyAndRun(displayLabel, fetchPayloadFn, onReadyPayload) {
+    if (countdownActive) return;
+    if (!examReadyOverlay || !examReadyCard || !examCountdownStage) {
+      fetchPayloadFn().then((res) => onReadyPayload(res)).catch(() => alert(window.t("alertServerError")));
+      return;
+    }
+    readyAction = { fetchPayloadFn, onReadyPayload };
+    if (examReadyLevelBadge) examReadyLevelBadge.textContent = displayLabel;
+    if (examCountdownBadge) examCountdownBadge.textContent = displayLabel;
+    examReadyCard.classList.remove("hidden");
+    examCountdownStage.classList.add("hidden");
+    if (examReadyYesBtn) examReadyYesBtn.disabled = false;
+    if (examReadyNoBtn) examReadyNoBtn.disabled = false;
+    examReadyOverlay.classList.remove("hidden");
+  }
+
+  if (examReadyNoBtn) {
+    examReadyNoBtn.addEventListener("click", () => {
+      if (!countdownActive) closeExamReadyOverlay();
+    });
+  }
+
+  if (examReadyOverlay) {
+    examReadyOverlay.addEventListener("click", (e) => {
+      if (e.target === examReadyOverlay && !countdownActive) {
+        closeExamReadyOverlay();
+      }
+    });
+  }
+
+  if (examReadyYesBtn) {
+    examReadyYesBtn.addEventListener("click", async () => {
+      if (!readyAction || countdownActive) return;
+      unlockAudio();
+      countdownActive = true;
+      const { fetchPayloadFn, onReadyPayload } = readyAction;
+      if (examReadyYesBtn) examReadyYesBtn.disabled = true;
+      if (examReadyNoBtn) examReadyNoBtn.disabled = true;
+      if (examReadyCard) examReadyCard.classList.add("hidden");
+      if (examCountdownStage) examCountdownStage.classList.remove("hidden");
+
+      try {
+        // Soruları arka planda paralel olarak çekerken 3-2-1 geri sayımını çalıştır
+        const [finished, payload] = await Promise.all([
+          runThreeTwoOneCountdown(),
+          fetchPayloadFn().catch((err) => ({ fatalError: err })),
+        ]);
+        closeExamReadyOverlay();
+        if (!finished) return;
+        if (!payload || payload.fatalError) {
+          console.error("Soru yüklenemedi:", payload && payload.fatalError);
+          alert(window.t("alertServerError"));
+          return;
+        }
+        if (payload.error) {
+          alert(payload.error);
+          return;
+        }
+        onReadyPayload(payload);
+      } catch (err) {
+        console.error("Sınav başlatılamadı:", err);
+        closeExamReadyOverlay();
+        alert(window.t("alertServerError"));
+      }
+    });
+  }
+
+  async function fetchLevelExamPayload(level, levelLabel) {
+    const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
+    const response = await fetch(
+      `${API_BASE_URL}/get-questions/${encodeURIComponent(level)}?lang=${encodeURIComponent(lang)}`,
+      { headers: getAuthHeaders() }
+    );
+    if (response.status === 403) {
+      const errData = await response.json().catch(() => ({}));
+      completedLevels.add(level);
+      if (activeCategory && activeCategory !== "yazili") renderSubDaisy(activeCategory);
+      return { error: errData.detail || window.t("authAlreadyTaken") };
+    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    if (!Array.isArray(data) || data.length === 0) {
+      return { error: window.t("alertNoQuestions") };
+    }
+    return {
+      levelKey: level,
+      levelLabel: levelLabel || level.toUpperCase(),
+      baseLevel: level,
+      rawQuestions: data,
+    };
+  }
+
+  function scrollToQuestionFocus() {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (testSection) {
+      testSection.scrollIntoView({ behavior: "instant", block: "start" });
+    }
+  }
+
+  function launchLoadedExam(payload) {
+    const { levelKey, levelLabel, baseLevel, rawQuestions } = payload;
+    selectedLevel = levelKey;
+    selectedLevelLabel = levelLabel;
+
+    questions = rawQuestions.map((q) => {
+      const opts = Array.isArray(q.options) ? q.options.map(String) : [];
+      const optsTr = Array.isArray(q.options_tr) ? q.options_tr.map(String) : opts;
+      const aKey = q.answer_key || (optsTr.indexOf(String(q.answer_tr || q.answer)) >= 0 ? LETTERS[optsTr.indexOf(String(q.answer_tr || q.answer))] : "A");
+      return {
+        question: q.question,
+        answer: String(q.answer),
+        options: opts,
+        answer_key: aKey,
+        question_tr: q.question_tr || q.question,
+        answer_tr: String(q.answer_tr || q.answer),
+        options_tr: optsTr,
+        option_count: q.option_count || opts.length,
+        penalty_divisor: typeof q.penalty_divisor === "number" ? q.penalty_divisor : (baseLevel.startsWith("ilkokul_") ? 0 : baseLevel.startsWith("ortaokul_") ? 3 : 4),
+        difficulty: q.difficulty || "orta",
+      };
+    });
+
+    penaltyDivisor = questions[0].penalty_divisor;
+    currentQuestionIndex = 0;
+    correctAnswers = 0;
+    wrongAnswers = 0;
+    blankAnswers = 0;
+    userAnswers = [];
+    testStartTime = Date.now();
+    elapsedSeconds = 0;
+    isTransitioning = false;
+
+    if (activeLevelBadge) activeLevelBadge.textContent = selectedLevelLabel || levelKey.toUpperCase();
+    if (penaltyRuleBadge) penaltyRuleBadge.textContent = penaltyRuleText(penaltyDivisor);
+
+    document.body.classList.add("in-exam");
+    classSelection.classList.add("hidden");
+    resultSection.classList.add("hidden");
+    testSection.classList.remove("hidden");
+    showQuestion();
   }
 
   function showQuestion(preserveFeedback = false) {
@@ -1741,9 +1852,12 @@ if (classSelection && testSection && resultSection) {
     if (skipQuestionBtn) skipQuestionBtn.disabled = false;
     if (!preserveFeedback) {
       resultBox.textContent = "";
-      resultBox.className = "mt-3 fw-bold";
+      resultBox.className = "mt-2 mb-1 fw-bold";
       clearScratchpad();
-      requestAnimationFrame(syncCanvasSize);
+      requestAnimationFrame(() => {
+        scrollToQuestionFocus();
+        syncCanvasSize();
+      });
     }
   }
 
@@ -2352,8 +2466,10 @@ if (classSelection && testSection && resultSection) {
       lastGroupLink = "zirve.html";
     }
 
+    document.body.classList.remove("in-exam");
     testSection.classList.add("hidden");
     resultSection.classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "instant" });
 
     progressBar.style.width = `${lastScore}%`;
     progressBar.setAttribute("aria-valuenow", String(lastScore));
