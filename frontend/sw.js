@@ -1,4 +1,4 @@
-const CACHE_NAME = "neseli-matematik-v21";
+const CACHE_NAME = "neseli-matematik-v22";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -18,7 +18,8 @@ const PRECACHE_ASSETS = [
   "./tatli.html",
   "./zirve.html",
   "./gruplar.html",
-  "./gizlilik.html"
+  "./gizlilik.html",
+  "./kurumsal.html"
 ];
 
 self.addEventListener("install", (event) => {

@@ -327,6 +327,60 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS organizations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                code TEXT NOT NULL UNIQUE,
+                name TEXT NOT NULL,
+                segment TEXT NOT NULL DEFAULT 'okul',
+                contact_name TEXT,
+                contact_email TEXT,
+                contact_phone TEXT,
+                pdf_brand_title TEXT,
+                student_limit INTEGER NOT NULL DEFAULT 100,
+                expires_at TEXT,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS corporate_inquiries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                org_name TEXT NOT NULL,
+                segment TEXT NOT NULL,
+                contact_name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                student_count INTEGER DEFAULT 50,
+                package_interest TEXT,
+                notes TEXT,
+                demo_code TEXT,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS org_exam_results (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                org_code TEXT NOT NULL,
+                student_name TEXT NOT NULL,
+                level TEXT NOT NULL,
+                level_label TEXT,
+                group_name TEXT,
+                score_pct INTEGER,
+                net_score REAL,
+                correct_count INTEGER,
+                wrong_count INTEGER,
+                blank_count INTEGER,
+                pdf_url TEXT,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
         conn.commit()
 
 
@@ -498,6 +552,7 @@ class RegisterRequest(BaseModel):
     group_name: Optional[str] = Field(default=None, max_length=80)
     consent_given: bool = Field(default=True)
     use_ai_advisor: bool = Field(default=True)
+    org_code: Optional[str] = Field(default=None, max_length=40)
     exam_report: Optional[ExamReportPayload] = None
 
 
@@ -930,14 +985,37 @@ def my_exam_attempts(user: dict = Depends(require_user)):
     }
 
 
+def _get_active_organization(code: Optional[str]) -> Optional[Dict[str, Any]]:
+    clean = (code or "").strip().upper()
+    if not clean:
+        return None
+    now_iso = datetime.now(timezone.utc).isoformat()
+    try:
+        with get_db_connection() as conn:
+            row = conn.execute(
+                "SELECT * FROM organizations WHERE code = ? AND is_active = 1",
+                (clean,),
+            ).fetchone()
+        if not row:
+            return None
+        org = dict(row)
+        if org.get("expires_at") and org["expires_at"] < now_iso:
+            return None
+        return org
+    except Exception:
+        return None
+
+
 def _count_user_attempts(user_id: int) -> int:
     with get_db_connection() as conn:
         row = conn.execute("SELECT COUNT(*) AS cnt FROM exam_attempts WHERE user_id = ?", (user_id,)).fetchone()
         return int(row["cnt"] if row else 0)
 
 
-def _enforce_exam_paywall_if_needed(user: Optional[dict]) -> bool:
-    """Üye Pro ise True döner; Pro değilse ve PAYWALL_ENFORCED açıksa 1 ücretsiz sınavdan sonra 402 döner."""
+def _enforce_exam_paywall_if_needed(user: Optional[dict], org_code: Optional[str] = None) -> bool:
+    """Üye Pro ise veya geçerli kurumsal koda sahipse True döner; değilse 1 ücretsiz sınav sonrası 402 döner."""
+    if _get_active_organization(org_code):
+        return True
     if not user:
         return False
     is_pro = len(_get_user_active_entitlements(user["id"])) > 0
@@ -1320,14 +1398,15 @@ def get_questions(
     level: str,
     lang: str = Query(default="tr"),
     user: Optional[dict] = Depends(get_optional_user),
+    x_org_code: Optional[str] = Header(default=None),
 ):
     data = load_questions()
 
     if level not in data:
         raise HTTPException(status_code=404, detail="Bu seviye için soru bulunamadı.")
 
-    # 2. sınavdan itibaren (ücretsiz 1 sınav hakkı sonrası) Pro kontrolü
-    is_pro = _enforce_exam_paywall_if_needed(user)
+    # 2. sınavdan itibaren (ücretsiz 1 sınav hakkı sonrası) Pro veya Kurumsal Lisans kontrolü
+    is_pro = _enforce_exam_paywall_if_needed(user, x_org_code)
 
     # Giriş yapmış ve Pro olmayan öğrenci bu sınava daha önce girdiyse backend seviyesinde engelle
     if user and not is_pro:
@@ -1486,6 +1565,7 @@ def _encode_stateless_report_token(report_dict: Dict[str, Any]) -> Optional[str]
         "pd": int(report_dict.get("penalty_divisor", 0) or 0),
         "d": int(report_dict.get("duration_sec", 0) or 0),
         "dt": str(report_dict.get("created_at_label") or "")[:24],
+        "on": str(report_dict.get("org_name") or "")[:60],
         "a": compact_answers,
     }
     try:
@@ -1571,6 +1651,7 @@ def _decode_stateless_report_token(token: str) -> Optional[Dict[str, Any]]:
         "penalty_divisor": int(p.get("pd", 0) or 0),
         "duration_sec": int(p.get("d", 0) or 0),
         "created_at_label": p.get("dt") or "",
+        "org_name": p.get("on") or "",
         "answers": answers,
     }
 
@@ -1578,6 +1659,8 @@ def _decode_stateless_report_token(token: str) -> Optional[Dict[str, Any]]:
 def _build_report_dict_from_registration(data: RegisterRequest) -> Dict[str, Any]:
     er = data.exam_report
     rules = get_level_rules(data.level)
+    org = _get_active_organization(data.org_code)
+    org_brand = (org.get("pdf_brand_title") or org.get("name") or "") if org else ""
     answers_list: List[Dict[str, Any]] = []
     if er and er.answers:
         for item in er.answers[:120]:
@@ -1611,6 +1694,8 @@ def _build_report_dict_from_registration(data: RegisterRequest) -> Dict[str, Any
     now_tr = datetime.now(timezone(timedelta(hours=3)))
     return {
         "student_name": data.name.strip(),
+        "org_name": org_brand,
+        "org_code": org["code"] if org else "",
         "email": data.email.strip(),
         "phone": data.phone.strip(),
         "support": data.support.strip(),
@@ -1830,6 +1915,32 @@ def register_student(data: RegisterRequest, request: Request):
         origin = _request_origin(request) or get_backend_url()
         pdf_url = f"{origin}/reports/{pdf_token}.pdf"
         pdf_download_url = f"{pdf_url}?download=1"
+
+        if report_dict.get("org_code"):
+            with get_db_connection() as conn:
+                conn.execute(
+                    """
+                    INSERT INTO org_exam_results (
+                        org_code, student_name, level, level_label, group_name, score_pct,
+                        net_score, correct_count, wrong_count, blank_count, pdf_url, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        report_dict["org_code"],
+                        report_dict["student_name"],
+                        report_dict["level"],
+                        report_dict["level_label"],
+                        report_dict["group_name"],
+                        report_dict["score_pct"],
+                        report_dict["net_score"],
+                        report_dict["correct_count"],
+                        report_dict["wrong_count"],
+                        report_dict["blank_count"],
+                        pdf_url,
+                        created_at,
+                    ),
+                )
+                conn.commit()
 
         if is_smtp_configured():
             net_str = f"{report_dict['net_score']:.2f}".rstrip("0").rstrip(".")
@@ -2525,6 +2636,7 @@ def get_written_exam_questions(
     level: str,
     lang: str = Query(default="tr"),
     user: Optional[dict] = Depends(get_optional_user),
+    x_org_code: Optional[str] = Header(default=None),
 ):
     status_info = get_written_exam_status()
     if not status_info["is_active"] or not status_info["active_period"]:
@@ -2537,7 +2649,7 @@ def get_written_exam_questions(
     period = status_info["active_period"]
     exam_key = f"yazili_{period['cycle_key']}_{clean_level}"
 
-    is_pro = _enforce_exam_paywall_if_needed(user)
+    is_pro = _enforce_exam_paywall_if_needed(user, x_org_code)
 
     if user and not is_pro:
         prev = has_attempted_level(user["id"], exam_key)
@@ -3351,6 +3463,288 @@ def admin_create_pro_code(payload: AdminCreateProCodeRequest):
     }
 
 
+# === Kurumsal (B2B) Okul, Kurs ve Şirket İK Altyapısı ===
+class CorporateInquiryRequest(BaseModel):
+    org_name: str = Field(..., min_length=2, max_length=140)
+    segment: str = Field(default="okul", max_length=40)
+    contact_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=4, max_length=160)
+    phone: str = Field(..., min_length=7, max_length=40)
+    student_count: int = Field(default=50, ge=1, le=50000)
+    package_interest: Optional[str] = Field(default="", max_length=80)
+    notes: Optional[str] = Field(default="", max_length=800)
+
+
+class AdminCreateOrgRequest(BaseModel):
+    code: Optional[str] = Field(default=None, max_length=40)
+    name: str = Field(..., min_length=2, max_length=140)
+    segment: str = Field(default="okul", max_length=40)
+    pdf_brand_title: Optional[str] = Field(default=None, max_length=140)
+    contact_name: Optional[str] = Field(default="", max_length=120)
+    contact_email: Optional[str] = Field(default="", max_length=160)
+    contact_phone: Optional[str] = Field(default="", max_length=40)
+    student_limit: int = Field(default=100, ge=1, le=50000)
+    days: int = Field(default=365, ge=1, le=3650)
+
+
+@app.get("/corporate/org/{code}")
+def get_corporate_organization_info(code: str):
+    org = _get_active_organization(code)
+    if not org:
+        raise HTTPException(status_code=404, detail="Kurumsal kod geçersiz veya süresi dolmuş.")
+    return {
+        "active": True,
+        "code": org["code"],
+        "name": org["name"],
+        "pdf_brand_title": org.get("pdf_brand_title") or org["name"],
+        "segment": org.get("segment") or "okul",
+        "expires_at": org.get("expires_at"),
+    }
+
+
+@app.get("/corporate/sample-pdf")
+def get_corporate_sample_pdf(
+    org_name: str = Query(default="Örnek Kurum Koleji", min_length=2, max_length=120),
+    download: bool = Query(default=False),
+):
+    brand = org_name.strip()[:120]
+    sample_report = {
+        "student_name": "Elif Yılmaz (Örnek Öğrenci)",
+        "org_name": brand,
+        "level": "ortaokul_8",
+        "level_label": "8. Sınıf (LGS)",
+        "group_name": "Zirve Grubu",
+        "support": "Kurumsal Takip",
+        "correct_count": 16,
+        "wrong_count": 3,
+        "blank_count": 1,
+        "total_questions": 20,
+        "net_score": 15.0,
+        "score_pct": 75,
+        "penalty_divisor": 3,
+        "duration_sec": 840,
+        "difficulty_stats": {
+            "kolay": {"total": 10, "correct": 9},
+            "orta": {"total": 6, "correct": 5},
+            "zor": {"total": 4, "correct": 2},
+        },
+        "advice": [
+            f"{brand} öğrencisi genel olarak Zirve Grubu seviyesinde; temel ve orta düzey sorularda yüksek doğruluk sağlıyor.",
+            "Zor / yeni nesil problemlerde başarı %50 (2/4). Haftalık 20 yeni nesil soru rutini ile %85+ hedeflenebilir.",
+            "3 yanlış 1 doğruyu götürdüğü için 3 yanlış toplam 1 net kaybına yol açtı.",
+        ],
+        "answers": [
+            {"difficulty": "kolay", "question": "√144 + 2³ işleminin sonucu kaçtır?", "chosen_letter": "B", "chosen_text": "20", "correct_letter": "B", "correct_answer": "20", "status": "correct"},
+            {"difficulty": "orta", "question": "3x - 7 = 14 denkleminde x kaçtır?", "chosen_letter": "C", "chosen_text": "7", "correct_letter": "C", "correct_answer": "7", "status": "correct"},
+            {"difficulty": "zor", "question": "Kenar uzunlukları 12 cm ve 18 cm olan dikdörtgen eş karelere bölünürse en az kaç kare elde edilir?", "chosen_letter": "A", "chosen_text": "4", "correct_letter": "D", "correct_answer": "6", "status": "wrong"},
+        ],
+    }
+    pdf_bytes = generate_exam_result_pdf(sample_report, include_contact=False)
+    filename = build_safe_pdf_filename(brand, "kurumsal-ornek")
+    disp = "attachment" if download else "inline"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'{disp}; filename="{filename}"',
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex, nofollow",
+        },
+    )
+
+
+@app.post("/corporate/inquiry")
+def submit_corporate_inquiry(payload: CorporateInquiryRequest, request: Request):
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    expires_iso = (now + timedelta(days=14)).isoformat()
+    pilot_code = f"PILOT-{secrets.token_hex(3).upper()}"
+    org_name = payload.org_name.strip()
+    segment = (payload.segment or "okul").strip().lower()[:40]
+
+    try:
+        with get_db_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO organizations (
+                    code, name, segment, contact_name, contact_email, contact_phone,
+                    pdf_brand_title, student_limit, expires_at, is_active, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 30, ?, 1, ?)
+                """,
+                (
+                    pilot_code,
+                    org_name,
+                    segment,
+                    payload.contact_name.strip(),
+                    payload.email.strip(),
+                    payload.phone.strip(),
+                    org_name,
+                    expires_iso,
+                    now_iso,
+                ),
+            )
+            cursor = conn.execute(
+                """
+                INSERT INTO corporate_inquiries (
+                    org_name, segment, contact_name, email, phone, student_count,
+                    package_interest, notes, demo_code, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    org_name,
+                    segment,
+                    payload.contact_name.strip(),
+                    payload.email.strip(),
+                    payload.phone.strip(),
+                    payload.student_count,
+                    (payload.package_interest or "").strip(),
+                    (payload.notes or "").strip(),
+                    pilot_code,
+                    now_iso,
+                ),
+            )
+            conn.commit()
+            inq_id = cursor.lastrowid
+    except Exception:
+        raise HTTPException(status_code=500, detail="Kurumsal talep kaydedilemedi.")
+
+    origin = _request_origin(request) or get_backend_url()
+    pilot_test_url = f"{origin}/index.html?kurum={urllib.parse.quote(pilot_code)}"
+    sample_pdf_url = f"{origin}/corporate/sample-pdf?org_name={urllib.parse.quote(org_name)}&download=1"
+
+    wa_number = os.getenv("EXPERT_WHATSAPP_NUMBER", "905057074171").strip() or "905057074171"
+    wa_text = (
+        f"🏢 KURUMSAL PİLOT & TEKLİF TALEBİ\n"
+        f"Kurum: {org_name} ({segment})\n"
+        f"Yetkili: {payload.contact_name.strip()}\n"
+        f"E-posta: {payload.email.strip()} | Tel: {payload.phone.strip()}\n"
+        f"Öğrenci/Çalışan Sayısı: {payload.student_count}\n"
+        f"Paket İlgisi: {payload.package_interest or '-'}\n"
+        f"14 Günlük Pilot Kodu: {pilot_code}\n"
+        f"Not: {payload.notes or '-'}"
+    )
+    wa_url = f"https://wa.me/{wa_number}?text={urllib.parse.quote(wa_text)}"
+
+    if is_smtp_configured():
+        expert_to = (
+            os.getenv("EXPERT_EMAIL", "").strip()
+            or os.getenv("SMTP_FROM", "").strip()
+            or os.getenv("SMTP_USER", "").strip()
+        )
+        if expert_to:
+            send_email_notification(
+                expert_to,
+                f"Neş'eli Matematik • Kurumsal Pilot Talebi ({org_name})",
+                wa_text + f"\n\nPilot Test Linki: {pilot_test_url}\n",
+            )
+
+    return {
+        "status": "ok",
+        "id": inq_id,
+        "org_name": org_name,
+        "pilot_code": pilot_code,
+        "pilot_expires_at": expires_iso,
+        "pilot_test_url": pilot_test_url,
+        "sample_pdf_url": sample_pdf_url,
+        "whatsapp_url": wa_url,
+        "message": "14 günlük ücretsiz kurumsal pilot kodunuz oluşturuldu!",
+    }
+
+
+@app.post("/corporate/admin/create-org", dependencies=[Depends(require_admin_key)])
+def admin_create_organization(payload: AdminCreateOrgRequest):
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    expires_iso = (now + timedelta(days=payload.days)).isoformat()
+    code = (payload.code or f"KURUM-{secrets.token_hex(3).upper()}").strip().upper()
+    brand = (payload.pdf_brand_title or payload.name).strip()
+    with get_db_connection() as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO organizations (
+                code, name, segment, contact_name, contact_email, contact_phone,
+                pdf_brand_title, student_limit, expires_at, is_active, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+            """,
+            (
+                code,
+                payload.name.strip(),
+                payload.segment.strip().lower(),
+                (payload.contact_name or "").strip(),
+                (payload.contact_email or "").strip(),
+                (payload.contact_phone or "").strip(),
+                brand,
+                payload.student_limit,
+                expires_iso,
+                now_iso,
+            ),
+        )
+        conn.commit()
+    return {
+        "status": "ok",
+        "code": code,
+        "name": payload.name.strip(),
+        "pdf_brand_title": brand,
+        "student_limit": payload.student_limit,
+        "expires_at": expires_iso,
+    }
+
+
+@app.get("/corporate/admin/inquiries", dependencies=[Depends(require_admin_key)])
+def admin_list_corporate_inquiries():
+    with get_db_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, org_name, segment, contact_name, student_count,
+                   package_interest, notes, demo_code, created_at
+            FROM corporate_inquiries
+            ORDER BY id DESC
+            LIMIT 100
+            """
+        ).fetchall()
+    return {"count": len(rows), "inquiries": [dict(r) for r in rows]}
+
+
+@app.get("/corporate/admin/org/{code}/results", dependencies=[Depends(require_admin_key)])
+def admin_get_org_results(code: str, format: str = Query(default="json")):
+    clean = code.strip().upper()
+    with get_db_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT student_name, level, level_label, group_name, score_pct, net_score,
+                   correct_count, wrong_count, blank_count, pdf_url, created_at
+            FROM org_exam_results
+            WHERE org_code = ?
+            ORDER BY id DESC
+            LIMIT 500
+            """,
+            (clean,),
+        ).fetchall()
+    items = [dict(r) for r in rows]
+
+    if format.strip().lower() == "csv":
+        import csv
+        import io
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["Öğrenci", "Seviye", "Grup", "Başarı (%)", "Net", "Doğru", "Yanlış", "Boş", "PDF Rapor", "Tarih"])
+        for it in items:
+            writer.writerow([
+                it["student_name"], it["level_label"] or it["level"], it["group_name"],
+                it["score_pct"], it["net_score"], it["correct_count"], it["wrong_count"],
+                it["blank_count"], it["pdf_url"], it["created_at"],
+            ])
+        csv_bytes = ("\ufeff" + buf.getvalue()).encode("utf-8")
+        return Response(
+            content=csv_bytes,
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="kurum-{clean}-sonuclar.csv"'},
+        )
+
+    avg_score = round(sum(int(i["score_pct"] or 0) for i in items) / len(items), 1) if items else 0.0
+    return {"org_code": clean, "count": len(items), "average_score_pct": avg_score, "results": items}
+
+
 @app.get("/api/health")
 def api_health():
     return {
@@ -3382,6 +3776,12 @@ def api_health():
             "/billing/google-play/verify",
             "/billing/redeem-code",
             "/billing/admin/create-code",
+            "/corporate/org/{code}",
+            "/corporate/sample-pdf",
+            "/corporate/inquiry",
+            "/corporate/admin/create-org",
+            "/corporate/admin/inquiries",
+            "/corporate/admin/org/{code}/results",
             "/get-questions/{level}?lang={tr|en|ku|de|ar|zh}",
             "/translate-questions/",
             "/check-answer/",

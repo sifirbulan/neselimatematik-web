@@ -73,6 +73,10 @@
       </select>
     </div>
   </header>
+  <div id="orgLicenseBar" class="d-none text-center py-1 px-3 small fw-semibold text-white" style="background: linear-gradient(90deg, #15803D, #0F766E);">
+    <span id="orgLicenseText"></span>
+    <button id="orgLicenseClearBtn" type="button" class="btn btn-link btn-sm text-white text-decoration-underline py-0 ms-2">Çıkış</button>
+  </div>
 
   <!-- === FANTASTİK KUŞ + NEŞ İKON GİRİŞ & TEKNOLOJİK 4 PAPATYA ALANI === -->
   <section id="class-selection" class="nes-showcase">
@@ -345,6 +349,7 @@
     <p class="mb-2 d-flex justify-content-center align-items-center flex-wrap gap-3">
       <a id="whatsappLink" href="https://wa.me/905057074171" target="_blank" rel="noopener noreferrer" class="text-white fw-semibold text-decoration-underline" data-translate="whatsappContact">💬 Bize WhatsApp’tan Ulaş</a>
       <button id="footerProBtn" type="button" class="btn btn-link text-white fw-semibold text-decoration-underline p-0">👑 Neş'eli Pro Paketleri</button>
+      <a href="kurumsal.html" class="text-white fw-semibold text-decoration-underline">🏢 Kurumsal (Okul / Şirket)</a>
       <a href="gizlilik.html" class="text-white-50 small text-decoration-underline">Gizlilik Politikası &amp; KVKK</a>
     </p>
     <p class="mb-0 small opacity-75" data-translate="footerCopy">© 2026 Neş'eli Matematik | Her seviyeye uygun öğrenme dünyası</p>
@@ -564,11 +569,12 @@
           <div id="proPlansGrid" class="pro-plans-grid mb-4"></div>
 
           <div class="p-3 rounded-3 border bg-light">
-            <h6 class="fw-bold small text-nes mb-2">🎟️ Pro Erişim Kodun Var mı?</h6>
+            <h6 class="fw-bold small text-nes mb-2">🎟️ Pro Erişim Kodu veya Kurum Kodun Var mı?</h6>
             <form id="proCodeForm" class="d-flex gap-2">
-              <input type="text" id="proCodeInput" class="form-control form-control-sm text-uppercase" placeholder="Örn: NES-1A2B3C" maxlength="40" required>
+              <input type="text" id="proCodeInput" class="form-control form-control-sm text-uppercase" placeholder="Örn: NES-1A2B3C veya PILOT-9F3A" maxlength="40" required>
               <button type="submit" id="proCodeSubmitBtn" class="btn btn-sm btn-nes text-white fw-bold px-3">Aktifleştir</button>
             </form>
+            <div class="mt-2 small text-muted">Okul, kurs veya şirket İK toplu lisansları için <a href="kurumsal.html" class="fw-bold text-decoration-underline">Kurumsal Sayfasını İncele →</a></div>
           </div>
           <p class="small text-muted mt-3 mb-0">Ödemeler Google Play güvencesiyle işlenir; dilediğin zaman tek dokunuşla iptal edebilirsin. <a href="gizlilik.html" class="text-decoration-underline">Gizlilik &amp; İade Koşulları</a></p>
         </div>

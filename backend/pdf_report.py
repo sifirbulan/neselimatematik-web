@@ -220,6 +220,7 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
     pdf.add_page()
 
     student_name = clean_pdf_text(report_data.get("student_name") or "Öğrenci")
+    org_name = clean_pdf_text(report_data.get("org_name") or "")
     level_label = clean_pdf_text(report_data.get("level_label") or report_data.get("level") or "-")
     group_name = clean_pdf_text(report_data.get("group_name") or "-")
     support = clean_pdf_text(report_data.get("support") or "-")
@@ -264,14 +265,15 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
             logo_offset = 0.0
 
     pdf.set_xy(12 + logo_offset, header_y + 0.5)
-    pdf.set_font(ff, "B", 16)
+    pdf.set_font(ff, "B", 15 if org_name else 16)
     pdf.set_text_color(*NAVY)
-    pdf.cell(95, 7, "Neş'eli Matematik", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.cell(102, 7, org_name if org_name else "Neş'eli Matematik", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     pdf.set_xy(12 + logo_offset, header_y + 7.5)
-    pdf.set_font(ff, "", 9.5)
+    pdf.set_font(ff, "", 9.2)
     pdf.set_text_color(*SLATE)
-    pdf.cell(95, 5, "Detaylı Sınav Sonuç ve Analiz Raporu")
+    subtitle_txt = "Kurumsal Sınav Analiz Raporu • Neş'eli Matematik Altyapısı" if org_name else "Detaylı Sınav Sonuç ve Analiz Raporu"
+    pdf.cell(105, 5, subtitle_txt)
 
     pdf.set_xy(126, header_y + 0.5)
     pdf.set_font(ff, "", 8.5)

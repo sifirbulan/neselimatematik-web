@@ -509,8 +509,15 @@ if (classSelection && testSection && resultSection) {
   let authModal = null;
   let historyModal = null;
 
+  const ORG_CODE_KEY = "nes_org_code";
+  let activeOrg = null;
+
   function getAuthHeaders(extra = {}) {
-    return authToken ? { ...extra, Authorization: `Bearer ${authToken}` } : { ...extra };
+    const headers = { ...extra };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
+    const orgCode = (activeOrg && activeOrg.code) || localStorage.getItem(ORG_CODE_KEY) || "";
+    if (orgCode) headers["X-Org-Code"] = orgCode;
+    return headers;
   }
 
   function showAuthAlert(el, msg) {
@@ -1209,9 +1216,78 @@ if (classSelection && testSection && resultSection) {
     }
   }
 
+  const orgLicenseBar = document.getElementById("orgLicenseBar");
+  const orgLicenseText = document.getElementById("orgLicenseText");
+  const orgLicenseClearBtn = document.getElementById("orgLicenseClearBtn");
+
+  function renderOrgLicenseBar() {
+    if (!orgLicenseBar || !orgLicenseText) return;
+    if (activeOrg && activeOrg.code) {
+      orgLicenseText.textContent = `🏢 ${activeOrg.name} • Kurumsal Lisans Aktif (${activeOrg.code}) — Sınırsız Sınav & Markalı PDF`;
+      orgLicenseBar.classList.remove("d-none");
+    } else {
+      orgLicenseBar.classList.add("d-none");
+      orgLicenseText.textContent = "";
+    }
+  }
+
+  async function validateAndApplyOrgCode(rawCode, saveToStorage = true) {
+    const clean = String(rawCode || "").trim().toUpperCase();
+    if (!clean) return false;
+    try {
+      const res = await fetch(`${API_BASE_URL}/corporate/org/${encodeURIComponent(clean)}`);
+      if (!res.ok) {
+        if (localStorage.getItem(ORG_CODE_KEY) === clean) {
+          localStorage.removeItem(ORG_CODE_KEY);
+        }
+        activeOrg = null;
+        renderOrgLicenseBar();
+        return false;
+      }
+      const data = await res.json();
+      activeOrg = {
+        code: data.code,
+        name: data.name,
+        pdf_brand_title: data.pdf_brand_title || data.name,
+      };
+      if (saveToStorage) localStorage.setItem(ORG_CODE_KEY, activeOrg.code);
+      renderOrgLicenseBar();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function initOrgLicenseFromUrlOrStorage() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlOrg = (params.get("kurum") || params.get("org") || "").trim();
+      if (urlOrg) {
+        const ok = await validateAndApplyOrgCode(urlOrg, true);
+        params.delete("kurum");
+        params.delete("org");
+        const nextQuery = params.toString();
+        history.replaceState(null, "", window.location.pathname + (nextQuery ? `?${nextQuery}` : "") + window.location.hash);
+        if (ok) return;
+      }
+      const saved = localStorage.getItem(ORG_CODE_KEY);
+      if (saved) await validateAndApplyOrgCode(saved, false);
+    } catch {
+      // sessiz devam et
+    }
+  }
+
+  if (orgLicenseClearBtn) {
+    orgLicenseClearBtn.addEventListener("click", () => {
+      activeOrg = null;
+      localStorage.removeItem(ORG_CODE_KEY);
+      renderOrgLicenseBar();
+    });
+  }
+
   function shouldGateForProExam() {
     if (!billingState.paywallEnforced) return false;
-    if (billingState.isPro) return false;
+    if (billingState.isPro || (activeOrg && activeOrg.code)) return false;
     return getUsedFreeExamCount() >= 1;
   }
 
@@ -1237,16 +1313,23 @@ if (classSelection && testSection && resultSection) {
   if (proCodeForm) {
     proCodeForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!currentUser || !authToken) {
-        if (proPlansModal) proPlansModal.hide();
-        openAuthDialog("", "login");
-        return;
-      }
       const code = (proCodeInput && proCodeInput.value.trim()) || "";
       if (!code) return;
       if (proCodeSubmitBtn) proCodeSubmitBtn.disabled = true;
       showProFeedback("");
       try {
+        // Önce kurumsal kod mu diye kontrol et (giriş yapmadan da çalışır!)
+        const isOrg = await validateAndApplyOrgCode(code, true);
+        if (isOrg && activeOrg) {
+          if (proCodeInput) proCodeInput.value = "";
+          showProFeedback(`🏢 ${activeOrg.name} kurumsal lisansı aktifleştirildi! Sınırsız sınav ve markalı PDF açıldı.`, false);
+          return;
+        }
+        if (!currentUser || !authToken) {
+          if (proPlansModal) proPlansModal.hide();
+          openAuthDialog("", "login");
+          return;
+        }
         const res = await fetch(`${API_BASE_URL}/billing/redeem-code`, {
           method: "POST",
           headers: getAuthHeaders({ "Content-Type": "application/json" }),
@@ -1270,6 +1353,7 @@ if (classSelection && testSection && resultSection) {
   }
 
   async function restoreSessionAndProviders() {
+    initOrgLicenseFromUrlOrStorage();
     loadBillingPlans();
     // OAuth yönlendirme dönüşü: URL fragment (#auth_token=... veya #auth_error=...)
     if (window.location.hash && (window.location.hash.includes("auth_token=") || window.location.hash.includes("auth_error="))) {
@@ -3712,6 +3796,7 @@ if (classSelection && testSection && resultSection) {
             group_name: lastGroupName,
             consent_given: kvkkConsentCheck ? Boolean(kvkkConsentCheck.checked) : true,
             use_ai_advisor: true,
+            org_code: (activeOrg && activeOrg.code) || localStorage.getItem(ORG_CODE_KEY) || null,
             exam_report: examReportPayload,
           }),
         });
