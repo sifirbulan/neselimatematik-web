@@ -2946,6 +2946,16 @@ footer {
   color: #ffffff;
 }
 
+.top-mini-bar .btn-notif-bell {
+  margin: 0;
+  width: 32px;
+  min-width: 32px;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* === ZAMANI GELİNCE GÖRÜNEN SABİT YAZILI HAFTASI İKONU (WHATSAPP GİBİ) === */
 .written-float-wrap {
   position: fixed;

@@ -11,13 +11,21 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 def run_checks():
     checks = [
         ["python3", "-m", "py_compile", os.path.join(REPO_ROOT, "backend", "main.py")],
+        ["python3", "-m", "py_compile", os.path.join(REPO_ROOT, "backend", "pdf_report.py")],
+        ["python3", "-m", "py_compile", os.path.join(REPO_ROOT, "backend", "ai_advisor.py")],
+        ["python3", "-m", "py_compile", os.path.join(REPO_ROOT, "backend", "web_push.py")],
         ["node", "--check", os.path.join(REPO_ROOT, "frontend", "script.js")],
+        ["node", "--check", os.path.join(REPO_ROOT, "frontend", "translations.js")],
         ["node", "--check", os.path.join(REPO_ROOT, "frontend", "sw.js")],
     ]
     for cmd in checks:
         proc = subprocess.run(cmd, capture_output=True, text=True)
         if proc.returncode != 0:
             return f"Sözdizimi hatası ({' '.join(cmd)}): {(proc.stderr or proc.stdout).strip()}"
+
+    vendor_dir = os.path.join(REPO_ROOT, "vendor")
+    if os.path.isdir(vendor_dir) and not os.path.isdir(os.path.join(vendor_dir, "pysqlite3")):
+        return "vendor/ içinde pysqlite3 eksik (Cloud Run python313 için pysqlite3-binary gereklidir)."
 
     diff = subprocess.run(
         ["git", "-C", REPO_ROOT, "diff", "--name-only"],

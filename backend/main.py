@@ -2016,14 +2016,16 @@ def advisor_chat(payload: AdvisorChatRequest):
     }
 
 
-@app.get("/advisor/leads")
-def list_advisor_leads(
-    stage: Optional[str] = Query(default=None),
-    x_admin_key: Optional[str] = Header(default=None),
-):
+def require_admin_key(x_admin_key: Optional[str] = Header(default=None)) -> None:
     expected_key = os.getenv("ADMIN_NOTIFY_KEY", "").strip()
     if not expected_key or not x_admin_key or not hmac.compare_digest(x_admin_key.strip(), expected_key):
         raise HTTPException(status_code=403, detail="Yönetici anahtarı geçersiz veya tanımlı değil.")
+
+
+@app.get("/advisor/leads", dependencies=[Depends(require_admin_key)])
+def list_advisor_leads(
+    stage: Optional[str] = Query(default=None),
+):
 
     with get_db_connection() as conn:
         if stage:
@@ -2587,12 +2589,9 @@ def subscribe_written_exam_notifications(
     }
 
 
-@app.post("/written-exams/notify-all")
-def notify_all_students_written_exam(x_admin_key: Optional[str] = Header(default=None)):
-    """Kayıtlı tüm öğrenci ve abonelere mevcut yazılı haftası durum e-postasını gönderir."""
-    expected_key = os.getenv("ADMIN_NOTIFY_KEY", "").strip()
-    if expected_key and x_admin_key != expected_key:
-        raise HTTPException(status_code=403, detail="Yetkisiz erişim (X-Admin-Key geçersiz).")
+@app.post("/written-exams/notify-all", dependencies=[Depends(require_admin_key)])
+def notify_all_students_written_exam():
+    """Kayıtlı tüm öğrenci ve abonelere mevcut yazılı haftası durum e-postasını ve Web Push bildirimini gönderir."""
 
     status_info = get_written_exam_status()
     p_key = (
@@ -2930,15 +2929,10 @@ def send_member_self_test_push(user: dict = Depends(require_user)):
     }
 
 
-@app.post("/notifications/push/send")
+@app.post("/notifications/push/send", dependencies=[Depends(require_admin_key)])
 def admin_broadcast_screen_notification(
     payload: AdminPushBroadcastRequest,
-    x_admin_key: Optional[str] = Header(default=None),
 ):
-    expected_key = os.getenv("ADMIN_NOTIFY_KEY", "").strip()
-    if not expected_key or not x_admin_key or not hmac.compare_digest(x_admin_key.strip(), expected_key):
-        raise HTTPException(status_code=403, detail="Yönetici anahtarı geçersiz veya tanımlı değil.")
-
     if not payload.bypass_quiet_hours and not is_within_tr_notification_window():
         raise HTTPException(
             status_code=409,
