@@ -298,6 +298,35 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS user_entitlements (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                sku TEXT NOT NULL,
+                provider TEXT NOT NULL DEFAULT 'google_play',
+                purchase_token TEXT UNIQUE,
+                status TEXT NOT NULL DEFAULT 'active',
+                expires_at TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users (id)
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS promo_codes (
+                code TEXT PRIMARY KEY,
+                sku TEXT NOT NULL DEFAULT 'neseli_pro_monthly',
+                days INTEGER NOT NULL DEFAULT 30,
+                max_uses INTEGER NOT NULL DEFAULT 1,
+                used_count INTEGER NOT NULL DEFAULT 0,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
         conn.commit()
 
 
@@ -3026,12 +3055,263 @@ def mark_all_notifications_read(user: dict = Depends(require_user)):
     return {"status": "ok"}
 
 
+# === Google Play TWA (Digital Asset Links) & Neş'eli Pro Ödeme Altyapısı (GVK 20/B) ===
+PRO_PLANS_CATALOG = [
+    {
+        "sku": "neseli_pro_monthly",
+        "title": "Neş'eli Pro • Aylık",
+        "price_try": 249,
+        "period_label": "/ ay",
+        "billing_type": "subscription",
+        "duration_days": 30,
+        "badge": "En Popüler",
+        "features": [
+            "Sınırsız detaylı soru-çözüm A4 PDF analizi",
+            "4 dönem MEB ortak Yazılı Haftası provaları",
+            "Sınırsız tekrar testi & zorluk gelişim takibi",
+            "Öncelikli ekran bildirimi & AI çalışma planı",
+        ],
+    },
+    {
+        "sku": "neseli_pro_yearly",
+        "title": "Neş'eli Pro • Yıllık",
+        "price_try": 1990,
+        "period_label": "/ yıl",
+        "billing_type": "subscription",
+        "duration_days": 365,
+        "badge": "%33 Avantajlı",
+        "features": [
+            "Tüm Aylık Pro özellikleri 12 ay kesintisiz",
+            "Tüm sınıf düzeyleri + LGS / TYT / AYT erişimi",
+            "1 ücretsiz uzman deneme dersi önceliği",
+        ],
+    },
+    {
+        "sku": "neseli_single_pdf",
+        "title": "Tek Sınav Detaylı Paket",
+        "price_try": 99,
+        "period_label": "tek seferlik",
+        "billing_type": "one_time",
+        "duration_days": 3650,
+        "badge": "Hızlı Başlangıç",
+        "features": [
+            "Tam soru-bazlı PDF sınav analiz raporu",
+            "Aktif yazılı dönemi deneme sınavı erişimi",
+        ],
+    },
+]
+PRO_PLAN_BY_SKU = {p["sku"]: p for p in PRO_PLANS_CATALOG}
+
+
+class GooglePlayVerifyRequest(BaseModel):
+    sku: str = Field(..., min_length=3, max_length=80)
+    purchase_token: str = Field(..., min_length=8, max_length=600)
+    source: Optional[str] = Field(default="digital_goods_api", max_length=40)
+
+
+class RedeemProCodeRequest(BaseModel):
+    code: str = Field(..., min_length=4, max_length=48)
+
+
+class AdminCreateProCodeRequest(BaseModel):
+    code: Optional[str] = Field(default=None, max_length=48)
+    sku: str = Field(default="neseli_pro_monthly", max_length=80)
+    days: int = Field(default=30, ge=1, le=3650)
+    max_uses: int = Field(default=1, ge=1, le=1000)
+
+
+def _is_paywall_enforced() -> bool:
+    return os.getenv("PAYWALL_ENFORCED", "false").strip().lower() in {"1", "true", "yes"}
+
+
+def _get_user_active_entitlements(user_id: int) -> List[Dict[str, Any]]:
+    now_iso = datetime.now(timezone.utc).isoformat()
+    with get_db_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, sku, provider, status, expires_at, created_at
+            FROM user_entitlements
+            WHERE user_id = ? AND status = 'active'
+            ORDER BY id DESC
+            """,
+            (user_id,),
+        ).fetchall()
+    active: List[Dict[str, Any]] = []
+    for r in rows:
+        exp = r["expires_at"]
+        if exp and exp < now_iso:
+            continue
+        active.append(dict(r))
+    return active
+
+
+@app.get("/.well-known/assetlinks.json")
+def get_android_assetlinks():
+    pkg = os.getenv("ANDROID_APP_PACKAGE", "com.neselimatematik.app").strip() or "com.neselimatematik.app"
+    raw_fps = os.getenv("ANDROID_SHA256_CERT_FINGERPRINT", "").strip()
+    fingerprints = [fp.strip() for fp in raw_fps.split(",") if fp.strip()]
+    if not fingerprints:
+        return []
+    return [
+        {
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "android_app",
+                "package_name": pkg,
+                "sha256_cert_fingerprints": fingerprints,
+            },
+        }
+    ]
+
+
+@app.get("/billing/plans")
+def get_billing_plans(user: Optional[dict] = Depends(get_optional_user)):
+    entitlements = _get_user_active_entitlements(user["id"]) if user else []
+    return {
+        "currency": "TRY",
+        "tax_model": "Google Play Billing (GVK 20/B uyumlu)",
+        "paywall_enforced": _is_paywall_enforced(),
+        "google_play_url": os.getenv("GOOGLE_PLAY_URL", "").strip(),
+        "android_package": os.getenv("ANDROID_APP_PACKAGE", "com.neselimatematik.app").strip(),
+        "is_pro": len(entitlements) > 0,
+        "active_entitlements": entitlements,
+        "plans": PRO_PLANS_CATALOG,
+    }
+
+
+@app.get("/billing/me")
+def get_my_billing_status(user: dict = Depends(require_user)):
+    entitlements = _get_user_active_entitlements(user["id"])
+    return {
+        "is_pro": len(entitlements) > 0,
+        "paywall_enforced": _is_paywall_enforced(),
+        "active_entitlements": entitlements,
+    }
+
+
+@app.post("/billing/google-play/verify")
+def verify_google_play_purchase(payload: GooglePlayVerifyRequest, user: dict = Depends(require_user)):
+    sku = payload.sku.strip()
+    if sku not in PRO_PLAN_BY_SKU:
+        raise HTTPException(status_code=400, detail="Geçersiz paket kodu (SKU).")
+
+    plan = PRO_PLAN_BY_SKU[sku]
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    expires_iso = (now + timedelta(days=int(plan["duration_days"]))).isoformat()
+    token = payload.purchase_token.strip()
+
+    with get_db_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO user_entitlements
+                (user_id, sku, provider, purchase_token, status, expires_at, created_at, updated_at)
+            VALUES (?, ?, 'google_play', ?, 'active', ?, ?, ?)
+            ON CONFLICT(purchase_token) DO UPDATE SET
+                user_id = excluded.user_id,
+                sku = excluded.sku,
+                status = 'active',
+                expires_at = excluded.expires_at,
+                updated_at = excluded.updated_at
+            """,
+            (user["id"], sku, token, expires_iso, now_iso, now_iso),
+        )
+        conn.commit()
+
+    entitlements = _get_user_active_entitlements(user["id"])
+    return {
+        "status": "ok",
+        "is_pro": True,
+        "sku": sku,
+        "expires_at": expires_iso,
+        "active_entitlements": entitlements,
+        "message": "Neş'eli Pro paketin başarıyla aktifleştirildi! 🎉",
+    }
+
+
+@app.post("/billing/redeem-code")
+def redeem_pro_access_code(payload: RedeemProCodeRequest, user: dict = Depends(require_user)):
+    code = payload.code.strip().upper()
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+
+    with get_db_connection() as conn:
+        row = conn.execute(
+            "SELECT * FROM promo_codes WHERE code = ? AND is_active = 1",
+            (code,),
+        ).fetchone()
+        if not row or int(row["used_count"]) >= int(row["max_uses"]):
+            raise HTTPException(status_code=404, detail="Erişim kodu geçersiz veya kullanım hakkı dolmuş.")
+
+        sku = row["sku"]
+        days = int(row["days"] or 30)
+        expires_iso = (now + timedelta(days=days)).isoformat()
+        purchase_token = f"promo:{code}:u{user['id']}"
+
+        existing = conn.execute(
+            "SELECT id FROM user_entitlements WHERE purchase_token = ?",
+            (purchase_token,),
+        ).fetchone()
+        if existing:
+            raise HTTPException(status_code=409, detail="Bu erişim kodu hesabında zaten kullanılmış.")
+
+        conn.execute(
+            "UPDATE promo_codes SET used_count = used_count + 1 WHERE code = ?",
+            (code,),
+        )
+        conn.execute(
+            """
+            INSERT INTO user_entitlements
+                (user_id, sku, provider, purchase_token, status, expires_at, created_at, updated_at)
+            VALUES (?, ?, 'promo_code', ?, 'active', ?, ?, ?)
+            """,
+            (user["id"], sku, purchase_token, expires_iso, now_iso, now_iso),
+        )
+        conn.commit()
+
+    entitlements = _get_user_active_entitlements(user["id"])
+    return {
+        "status": "ok",
+        "is_pro": True,
+        "sku": sku,
+        "expires_at": expires_iso,
+        "active_entitlements": entitlements,
+        "message": "Neş'eli Pro erişim kodun aktifleştirildi! 🎉",
+    }
+
+
+@app.post("/billing/admin/create-code", dependencies=[Depends(require_admin_key)])
+def admin_create_pro_code(payload: AdminCreateProCodeRequest):
+    sku = payload.sku.strip()
+    if sku not in PRO_PLAN_BY_SKU:
+        raise HTTPException(status_code=400, detail="Geçersiz paket SKU.")
+    code = (payload.code or f"NES-{secrets.token_hex(3).upper()}").strip().upper()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    with get_db_connection() as conn:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO promo_codes (code, sku, days, max_uses, used_count, is_active, created_at)
+            VALUES (?, ?, ?, ?, 0, 1, ?)
+            """,
+            (code, sku, payload.days, payload.max_uses, now_iso),
+        )
+        conn.commit()
+    return {
+        "status": "ok",
+        "code": code,
+        "sku": sku,
+        "days": payload.days,
+        "max_uses": payload.max_uses,
+    }
+
+
 @app.get("/api/health")
 def api_health():
     return {
         "message": "Neş'eli Matematik API çalışıyor 🚀",
         "endpoints": [
             "/api/health",
+            "/.well-known/assetlinks.json",
             "/auth/providers",
             "/auth/register",
             "/auth/login",
@@ -3051,6 +3331,11 @@ def api_health():
             "/notifications/push/unsubscribe",
             "/notifications/push/test",
             "/notifications/push/send",
+            "/billing/plans",
+            "/billing/me",
+            "/billing/google-play/verify",
+            "/billing/redeem-code",
+            "/billing/admin/create-code",
             "/get-questions/{level}?lang={tr|en|ku|de|ar|zh}",
             "/translate-questions/",
             "/check-answer/",

@@ -50,6 +50,7 @@
           <button id="userGreeting" type="button" class="user-pill user-pill-btn" aria-expanded="false" aria-haspopup="true"></button>
           <div id="userAccountMenu" class="user-account-menu d-none" role="menu">
             <div id="userAccountInfo" class="user-account-info"></div>
+            <button id="menuProBtn" type="button" class="user-account-menu-item" role="menuitem">👑 Neş'eli Pro Paketleri</button>
             <button id="menuNotifBtn" type="button" class="user-account-menu-item" role="menuitem" data-translate="notifMenuBtn">🔔 Ekran Bildirimleri</button>
             <button id="logoutBtn" type="button" class="user-account-menu-item user-account-logout" role="menuitem" data-translate="authLogoutBtn">Çıkış Yap</button>
           </div>
@@ -341,8 +342,10 @@
   <!-- Footer -->
   <footer class="py-4 text-center text-white bg-nes mt-auto">
     <p id="footerText" class="mb-2" data-translate="footerText">Durumunuzu değerlendirmemiz için uzmanımızla iletişime geçiniz.</p>
-    <p class="mb-2">
+    <p class="mb-2 d-flex justify-content-center align-items-center flex-wrap gap-3">
       <a id="whatsappLink" href="https://wa.me/905057074171" target="_blank" rel="noopener noreferrer" class="text-white fw-semibold text-decoration-underline" data-translate="whatsappContact">💬 Bize WhatsApp’tan Ulaş</a>
+      <button id="footerProBtn" type="button" class="btn btn-link text-white fw-semibold text-decoration-underline p-0">👑 Neş'eli Pro Paketleri</button>
+      <a href="gizlilik.html" class="text-white-50 small text-decoration-underline">Gizlilik Politikası &amp; KVKK</a>
     </p>
     <p class="mb-0 small opacity-75" data-translate="footerCopy">© 2026 Neş'eli Matematik | Her seviyeye uygun öğrenme dünyası</p>
   </footer>
@@ -543,6 +546,33 @@
     </div>
     <div class="mt-2">
       <button id="screenNotifToastOpen" type="button" class="btn btn-sm btn-light fw-bold py-0 px-2" data-translate="notifOpenAllBtn">Bildirimleri Gör</button>
+    </div>
+  </div>
+
+  <!-- Neş'eli Pro Paketleri (Google Play 1-Dokunuş Ödeme + Erişim Kodu) Modalı -->
+  <div class="modal fade" id="proPlansModal" tabindex="-1" aria-labelledby="proPlansModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content auth-modal-content">
+        <div class="modal-header border-0 pb-1">
+          <h5 class="modal-title fw-bold" id="proPlansModalLabel">👑 Neş'eli Pro Paketleri</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body pt-2 text-start">
+          <p class="small text-muted mb-3">İlk seviye belirleme sınavı her zaman ücretsizdir. Sınırsız detaylı A4 PDF analizleri, 4 dönem Yazılı Haftası provaları ve AI çalışma planı için Google Play üzerinden 1 dokunuşla (kart bilgisi girmeden) Pro'ya geçebilirsin.</p>
+          <div id="proActiveBanner" class="alert alert-success py-2 px-3 small fw-semibold mb-3 d-none"></div>
+          <div id="proFeedbackBox" class="alert py-2 px-3 small mb-3 d-none"></div>
+          <div id="proPlansGrid" class="pro-plans-grid mb-4"></div>
+
+          <div class="p-3 rounded-3 border bg-light">
+            <h6 class="fw-bold small text-nes mb-2">🎟️ Pro Erişim Kodun Var mı?</h6>
+            <form id="proCodeForm" class="d-flex gap-2">
+              <input type="text" id="proCodeInput" class="form-control form-control-sm text-uppercase" placeholder="Örn: NES-1A2B3C" maxlength="40" required>
+              <button type="submit" id="proCodeSubmitBtn" class="btn btn-sm btn-nes text-white fw-bold px-3">Aktifleştir</button>
+            </form>
+          </div>
+          <p class="small text-muted mt-3 mb-0">Ödemeler Google Play güvencesiyle işlenir; dilediğin zaman tek dokunuşla iptal edebilirsin. <a href="gizlilik.html" class="text-decoration-underline">Gizlilik &amp; İade Koşulları</a></p>
+        </div>
+      </div>
     </div>
   </div>
 

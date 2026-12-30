@@ -1042,6 +1042,197 @@ if (classSelection && testSection && resultSection) {
   if (screenNotifToastClose) screenNotifToastClose.addEventListener("click", hideScreenNotifToast);
   if (screenNotifToastOpen) screenNotifToastOpen.addEventListener("click", openNotificationsCenter);
 
+  // === Neş'eli Pro Paketleri & Google Play Digital Goods API (1-Dokunuş Ödeme) ===
+  const menuProBtn = document.getElementById("menuProBtn");
+  const footerProBtn = document.getElementById("footerProBtn");
+  const proPlansModalEl = document.getElementById("proPlansModal");
+  const proActiveBanner = document.getElementById("proActiveBanner");
+  const proFeedbackBox = document.getElementById("proFeedbackBox");
+  const proPlansGrid = document.getElementById("proPlansGrid");
+  const proCodeForm = document.getElementById("proCodeForm");
+  const proCodeInput = document.getElementById("proCodeInput");
+  const proCodeSubmitBtn = document.getElementById("proCodeSubmitBtn");
+
+  let proPlansModal = null;
+  let billingState = {
+    isPro: false,
+    paywallEnforced: false,
+    googlePlayUrl: "",
+    plans: [],
+    digitalGoodsReady: false,
+  };
+
+  function showProFeedback(msg, isError = false) {
+    if (!proFeedbackBox) return;
+    if (!msg) {
+      proFeedbackBox.classList.add("d-none");
+      proFeedbackBox.textContent = "";
+      return;
+    }
+    proFeedbackBox.textContent = msg;
+    proFeedbackBox.className = `alert py-2 px-3 small mb-3 ${isError ? "alert-danger" : "alert-success"}`;
+  }
+
+  async function detectGooglePlayDigitalGoods() {
+    if (typeof window.getDigitalGoodsService !== "function") return null;
+    try {
+      const svc = await window.getDigitalGoodsService("https://play.google.com/billing");
+      return svc || null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function purchaseWithGooglePlay(sku) {
+    if (!currentUser || !authToken) {
+      if (proPlansModal) proPlansModal.hide();
+      openAuthDialog("", "login");
+      return;
+    }
+    showProFeedback("");
+    const dgService = await detectGooglePlayDigitalGoods();
+    if (dgService && typeof window.PaymentRequest === "function") {
+      try {
+        const request = new PaymentRequest(
+          [{ supportedMethods: "https://play.google.com/billing", data: { sku } }],
+          { total: { label: "Neş'eli Pro", amount: { currency: "TRY", value: "0" } } }
+        );
+        const paymentResp = await request.show();
+        const details = paymentResp.details || {};
+        const token = details.purchaseToken || details.token || "";
+        if (!token) throw new Error("Satın alma anahtarı alınamadı.");
+
+        const verifyRes = await fetch(`${API_BASE_URL}/billing/google-play/verify`, {
+          method: "POST",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ sku, purchase_token: token, source: "digital_goods_api" }),
+        });
+        if (!verifyRes.ok) throw new Error("Satın alma doğrulanamadı.");
+        await paymentResp.complete("success");
+        const data = await verifyRes.json();
+        billingState.isPro = Boolean(data.is_pro);
+        showProFeedback(data.message || "Neş'eli Pro aktifleştirildi! 🎉", false);
+        await loadBillingPlans();
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        showProFeedback("Google Play ödemesi tamamlanamadı. Lütfen tekrar dene.", true);
+      }
+      return;
+    }
+
+    if (billingState.googlePlayUrl) {
+      window.open(billingState.googlePlayUrl, "_blank", "noopener,noreferrer");
+      showProFeedback("Google Play sayfası açıldı. Uygulama içinden 1 dokunuşla abone olabilirsin.", false);
+    } else {
+      showProFeedback("Google Play uygulaması yayına alındığında bu butonla kart girmeden 1 dokunuşla ödeme yapılabilecek. Şimdilik erişim kodun varsa aşağıdan aktifleştirebilirsin.", false);
+    }
+  }
+
+  function renderProPlansModal() {
+    if (proActiveBanner) {
+      if (billingState.isPro) {
+        proActiveBanner.textContent = "✅ Hesabında aktif Neş'eli Pro erişimi bulunuyor!";
+        proActiveBanner.classList.remove("d-none");
+      } else {
+        proActiveBanner.classList.add("d-none");
+      }
+    }
+    if (!proPlansGrid) return;
+    const plans = Array.isArray(billingState.plans) ? billingState.plans : [];
+    proPlansGrid.innerHTML = plans
+      .map((p, idx) => {
+        const featured = idx === 0 ? " is-featured" : "";
+        const ctaLabel = billingState.digitalGoodsReady
+          ? "Google Play ile 1 Dokunuşla Al"
+          : (billingState.googlePlayUrl ? "Google Play'den Abone Ol" : "Google Play ile Satın Al");
+        return `
+          <div class="pro-plan-card${featured}">
+            <div>
+              ${p.badge ? `<span class="pro-plan-badge">${escapeHtml(p.badge)}</span>` : ""}
+              <h6 class="fw-bold text-nes mb-1">${escapeHtml(p.title)}</h6>
+              <div class="pro-plan-price">${escapeHtml(String(p.price_try))} ₺ <span class="pro-plan-period">${escapeHtml(p.period_label || "")}</span></div>
+              <ul class="pro-plan-features">
+                ${(p.features || []).map((f) => `<li>${escapeHtml(f)}</li>`).join("")}
+              </ul>
+            </div>
+            <button type="button" class="btn btn-sm ${idx === 0 ? "btn-nes text-white" : "btn-outline-primary"} fw-bold w-100 pro-buy-btn" data-sku="${escapeHtml(p.sku)}">
+              ${escapeHtml(ctaLabel)}
+            </button>
+          </div>
+        `;
+      })
+      .join("");
+
+    proPlansGrid.querySelectorAll(".pro-buy-btn").forEach((btn) => {
+      btn.addEventListener("click", () => purchaseWithGooglePlay(btn.getAttribute("data-sku")));
+    });
+  }
+
+  async function loadBillingPlans() {
+    try {
+      const dg = await detectGooglePlayDigitalGoods();
+      billingState.digitalGoodsReady = Boolean(dg);
+      const res = await fetch(`${API_BASE_URL}/billing/plans`, { headers: getAuthHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      billingState.isPro = Boolean(data.is_pro);
+      billingState.paywallEnforced = Boolean(data.paywall_enforced);
+      billingState.googlePlayUrl = data.google_play_url || "";
+      billingState.plans = Array.isArray(data.plans) ? data.plans : [];
+      renderProPlansModal();
+    } catch {
+      // sessiz devam et
+    }
+  }
+
+  async function openProPlansModal() {
+    closeUserAccountMenu();
+    showProFeedback("");
+    await loadBillingPlans();
+    if (proPlansModalEl && typeof bootstrap !== "undefined") {
+      if (!proPlansModal) proPlansModal = new bootstrap.Modal(proPlansModalEl);
+      proPlansModal.show();
+    }
+  }
+
+  if (menuProBtn) menuProBtn.addEventListener("click", openProPlansModal);
+  if (footerProBtn) footerProBtn.addEventListener("click", openProPlansModal);
+
+  if (proCodeForm) {
+    proCodeForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser || !authToken) {
+        if (proPlansModal) proPlansModal.hide();
+        openAuthDialog("", "login");
+        return;
+      }
+      const code = (proCodeInput && proCodeInput.value.trim()) || "";
+      if (!code) return;
+      if (proCodeSubmitBtn) proCodeSubmitBtn.disabled = true;
+      showProFeedback("");
+      try {
+        const res = await fetch(`${API_BASE_URL}/billing/redeem-code`, {
+          method: "POST",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ code }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showProFeedback(data.detail || "Kod aktifleştirilemedi.", true);
+          return;
+        }
+        if (proCodeInput) proCodeInput.value = "";
+        billingState.isPro = true;
+        showProFeedback(data.message || "Neş'eli Pro aktifleştirildi! 🎉", false);
+        await loadBillingPlans();
+      } catch {
+        showProFeedback("Sunucuya ulaşılamadı.", true);
+      } finally {
+        if (proCodeSubmitBtn) proCodeSubmitBtn.disabled = false;
+      }
+    });
+  }
+
   async function restoreSessionAndProviders() {
     // OAuth yönlendirme dönüşü: URL fragment (#auth_token=... veya #auth_error=...)
     if (window.location.hash && (window.location.hash.includes("auth_token=") || window.location.hash.includes("auth_error="))) {

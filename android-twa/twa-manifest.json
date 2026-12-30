@@ -1,0 +1,51 @@
+{
+  "packageId": "com.neselimatematik.app",
+  "host": "neselimatematik-510643818590.europe-west2.run.app",
+  "name": "Neş'eli Matematik",
+  "launcherName": "Neş'eli Mat",
+  "display": "standalone",
+  "themeColor": "#153A63",
+  "themeColorDark": "#071A30",
+  "navigationColor": "#071A30",
+  "navigationColorDark": "#071A30",
+  "navigationDividerColor": "#153A63",
+  "navigationDividerColorDark": "#153A63",
+  "backgroundColor": "#071A30",
+  "enableNotifications": true,
+  "startUrl": "/index.html",
+  "iconUrl": "https://neselimatematik-510643818590.europe-west2.run.app/icons/icon-512.png",
+  "maskableIconUrl": "https://neselimatematik-510643818590.europe-west2.run.app/icons/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "neselimatematik"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Seviye Testi Başlat",
+      "shortName": "Seviye Testi",
+      "url": "https://neselimatematik-510643818590.europe-west2.run.app/index.html",
+      "chosenIconUrl": "https://neselimatematik-510643818590.europe-west2.run.app/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://neselimatematik-510643818590.europe-west2.run.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "playBilling": {
+      "enabled": true
+    }
+  },
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://neselimatematik-510643818590.europe-west2.run.app/",
+  "minSdkVersion": 23,
+  "orientation": "default",
+  "fingerprints": []
+}

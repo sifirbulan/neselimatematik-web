@@ -1639,6 +1639,69 @@ body {
   }
 }
 
+/* === NEŞ'ELİ PRO PAKET KARTLARI (GOOGLE PLAY BILLING) === */
+.pro-plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .pro-plans-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pro-plan-card {
+  border: 1.5px solid #D9E4F0;
+  border-radius: 14px;
+  padding: 16px;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.pro-plan-card.is-featured {
+  border-color: #2B6296;
+  background: linear-gradient(180deg, #EFF6FF, #ffffff);
+  box-shadow: 0 10px 24px rgba(21, 58, 99, 0.14);
+}
+
+.pro-plan-badge {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #B31217;
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+
+.pro-plan-price {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #153A63;
+  line-height: 1.1;
+}
+
+.pro-plan-period {
+  font-size: 0.8rem;
+  color: #64748B;
+  font-weight: 600;
+}
+
+.pro-plan-features {
+  margin: 12px 0 14px;
+  padding-left: 16px;
+  font-size: 0.82rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
 .post-exam-auth-banner {
   max-width: 720px;
   display: flex;
