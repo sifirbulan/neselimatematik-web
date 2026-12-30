@@ -1,7 +1,7 @@
 ---
 name: meb-soru-uretimi
 description: >-
-  MEBİ, MEB (TYMM & ÖDSGM), OGM Materyal ve ÖSYM kaynaklarını inceleyerek
+  MEBİ, MEB (ÖDSGM), OGM Materyal ve ÖSYM kaynaklarını inceleyerek
   güncel müfredata uygun, telif güvenli ve özgün matematik soruları üretip
   backend/questions.json dosyasına eklemek gerektiğinde kullanılır.
 ---
@@ -12,8 +12,8 @@ description: >-
 
 1. **Resmî Kaynak Taraması (`mufredat-arastirmaci`):**
    - Hedef sınıf/sınav için ilgili resmî kaynağı incele:
-     - İlkokul 1–4 ve Ortaokul 5–8: `tymm.meb.gov.tr`, `odsgm.meb.gov.tr`, `mebi.eba.gov.tr`
-     - Lise 9–12: `ogmmateryal.eba.gov.tr`, `mebi.eba.gov.tr`, `tymm.meb.gov.tr`
+     - İlkokul 1–4 ve Ortaokul 5–8: `odsgm.meb.gov.tr`, `mebi.eba.gov.tr`
+     - Lise 9–12: `ogmmateryal.eba.gov.tr`, `mebi.eba.gov.tr`
      - TYT / AYT / KPSS / DGS / ALES: `osym.gov.tr`, `mebi.eba.gov.tr`
    - Konu-soru dağılım tablosu ve öğrenme çıktılarını listele.
 2. **Özgün Soru Yazımı (`soru-yazari`):**

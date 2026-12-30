@@ -1,6 +1,6 @@
 # Neş'eli Matematik — Proje Amacı, Hedefleri ve Stratejisi
 
-Bu belge, **Neş'eli Matematik** (`neselimatematik-web`) projesinin varoluş amacını, ölçülebilir hedeflerini, ürün/büyüme stratejisini ve **MEBİ, MEB (TYMM & ÖDSGM), OGM Materyal, ÖSYM** gibi resmî kaynakları izleyerek güncel ve özgün soru üretme ilkelerini tanımlar.
+Bu belge, **Neş'eli Matematik** (`neselimatematik-web`) projesinin varoluş amacını, ölçülebilir hedeflerini, ürün/büyüme stratejisini ve **MEBİ, MEB (ÖDSGM), OGM Materyal, ÖSYM** gibi resmî kaynakları izleyerek güncel ve özgün soru üretme ilkelerini tanımlar.
 
 ---
 
@@ -13,7 +13,7 @@ Bu belge, **Neş'eli Matematik** (`neselimatematik-web`) projesinin varoluş ama
 ## 2. Projenin Hedefleri
 
 - **Pedagojik Hedef:** 17 farklı sınıf ve sınav düzeyinde (İlkokul 1–4, Ortaokul 5–8, Lise 9–12, TYT, AYT, KPSS, DGS, ALES) öğrencinin güçlü ve eksik yönlerini objektif biçimde ortaya çıkarmak; gerçek sınav kurallarına (İlkokulda cezasız, Ortaokulda 3 yanlış 1 doğru, Lise ve merkezi sınavlarda 4 yanlış 1 doğru) alışmasını sağlamak.
-- **Müfredat Güncelliği Hedefi:** MEB'in **Türkiye Yüzyılı Maarif Modeli (TYMM)** öğrenme çıktıları, ortak yazılı senaryoları ve ÖSYM sınav eğilimleriyle uyumlu, sürekli güncellenen özgün bir soru bankası sürdürmek.
+- **Müfredat Güncelliği Hedefi:** Güncel MEB öğretim programları, ortak yazılı senaryoları ve ÖSYM sınav eğilimleriyle uyumlu, sürekli güncellenen özgün bir soru bankası sürdürmek.
 - **Erişilebilirlik Hedefi:** Yalnızca Türkçe değil; **Kürtçe, İngilizce, Almanca, Arapça (RTL) ve Çince** dillerinde de sorunsuz çalışan, telefon, tablet ve bilgisayara uygulama gibi kurulabilen (**PWA**) kapsayıcı bir öğrenme platformu sunmak.
 - **Süreklilik Hedefi:** Yıl içindeki **4 Yazılı Haftası** döneminde (**15 Ekim, 15 Aralık, 15 Mart, 15 Nisan**) öğrencileri platforma geri çekerek tek seferlik bir seviye testinden yıl boyu kullanılan bir sınav hazırlık alışkanlığına dönüşmek.
 - **Dönüşüm ve Rehberlik Hedefi:** Sınav sonunda anında Seviye/Grup sonucu ve indirilebilir PDF analiz sunarak öğrenci ve velide güven oluşturmak; desteğe ihtiyaç duyan öğrencileri kayıt formu ve WhatsApp üzerinden uzman eğitim rehberliğine yönlendirmek.
@@ -49,15 +49,15 @@ Bu belge, **Neş'eli Matematik** (`neselimatematik-web`) projesinin varoluş ama
 
 | Kademe / Sınav | Takip Edilecek Resmî Kaynaklar | İnceleme Odakları |
 | :--- | :--- | :--- |
-| **İlkokul (1–4) & Ortaokul (5–8)** | **TYMM** (`tymm.meb.gov.tr`), **ÖDSGM** (`odsgm.meb.gov.tr`), **MEBİ** (`mebi.eba.gov.tr`) | Türkiye Yüzyılı Maarif Modeli öğrenme çıktıları, 5–7. sınıf *"Yazılıya Hazırlanıyorum"* senaryoları, 8. sınıf LGS örnek soruları |
-| **Lise (9–12)** | **OGM Materyal** (`ogmmateryal.eba.gov.tr`), **MEBİ**, **TYMM** | 9–11. sınıf yazılı örnek senaryoları, kazanım kavrama testleri, güncel ders kitapları ve destekleme etkinlikleri |
+| **İlkokul (1–4) & Ortaokul (5–8)** | **ÖDSGM** (`odsgm.meb.gov.tr`), **MEBİ** (`mebi.eba.gov.tr`) | Güncel MEB öğrenme çıktıları, 5–7. sınıf *"Yazılıya Hazırlanıyorum"* senaryoları, 8. sınıf LGS örnek soruları |
+| **Lise (9–12)** | **OGM Materyal** (`ogmmateryal.eba.gov.tr`), **MEBİ** | 9–11. sınıf yazılı örnek senaryoları, kazanım kavrama testleri, güncel ders kitapları ve destekleme etkinlikleri |
 | **Merkezi Sınavlar (TYT, AYT, KPSS, DGS, ALES)** | **ÖSYM** (`osym.gov.tr`), **MEBİ YKS Denemeleri** | Son yılların çıkmış soru dağılımları, yeni nesil problem dili, zorluk eşiği ve konu ağırlıkları |
 
 ### 4.2. Özgün ve Telif Güvenli Soru Üretim Süreci (5 Adım)
 
 1. **Kopyalama Değil, Kazanım ve Senaryo Eşleme:**
    Resmî kaynaklardaki sorular birebir kopyalanmaz. Bunun yerine **MEB konu-soru dağılım tabloları**, **öğrenme çıktıları** ve **yazılı senaryoları** incelenerek aynı bilişsel beceriyi ölçen **%100 özgün** sorular yazılır.
-2. **Türkiye Yüzyılı Maarif Modeli'ne Uyum:**
+2. **Güncel MEB Müfredatına Uyum:**
    Sadece işlem hızı değil; **günlük yaşam bağlamı, tablo/grafik okuma, akıl yürütme ve kavramsal beceri** ölçen sorular sınıf düzeyine uygun oranda havuza dahil edilir.
 3. **Standart Kalibrasyon ve Etiketleme:**
    Her soru `kolay / orta / zor` zorluk dağılımına göre dengelenir; ünite ve kazanım eşlemesi gözetilerek öğrencinin eksik konularını net biçimde ortaya çıkarır.
@@ -69,7 +69,7 @@ Bu belge, **Neş'eli Matematik** (`neselimatematik-web`) projesinin varoluş ama
 ### 4.3. Dönemsel Güncelleme Takvimi
 
 - **4 Yazılı Haftası Öncesi (Ekim, Aralık, Mart, Nisan başı):** MEB'in o dönem için yayımladığı ortak yazılı konu-soru dağılım tabloları incelenir ve Yazılı Haftası soru havuzu güncel müfredat kapsamına göre yenilenir.
-- **Dönem Sonları (Ocak ve Haziran):** Türkiye Yüzyılı Maarif Modeli'ne yeni geçen veya müfredat değişikliği yaşayan sınıfların seviye belirleme havuzları gözden geçirilir.
+- **Dönem Sonları (Ocak ve Haziran):** Müfredat değişikliği yaşayan sınıfların seviye belirleme havuzları gözden geçirilir.
 - **Merkezi Sınavlar Sonrası (Yaz Dönemi):** Yılın LGS, TYT, AYT, KPSS, DGS ve ALES soru eğilimleri analiz edilerek `backend/questions.json` soru bankası tazelenir.
 
 ### 4.4. Stratejik Konumlandırma (MEBİ / OGM Materyal ile Farkımız)
@@ -86,8 +86,8 @@ MEBİ ve OGM Materyal kapsamlı devlet eğitim platformlarıdır. **Neş'eli Mat
 ## 5. Otomasyon Mimarisi (5 Agent · 7 Skill · 5 Hook · 5 Bot)
 
 ### 5.1. Agent'lar (5 Adet — `AGENTS.md`)
-1. `mufredat-arastirmaci`: MEBİ, MEB (TYMM & ÖDSGM), OGM Materyal ve ÖSYM kaynaklarını tarayarak güncel kazanım, konu-soru dağılımı ve yazılı senaryolarını çıkarır.
-2. `soru-yazari`: Telif güvenli, %100 özgün, TYMM uyumlu, kolay/orta/zor dengeli ve 6 dile çeviriye uygun sade Türkçe sorular üretir.
+1. `mufredat-arastirmaci`: MEBİ, MEB (ÖDSGM), OGM Materyal ve ÖSYM kaynaklarını tarayarak güncel kazanım, konu-soru dağılımı ve yazılı senaryolarını çıkarır.
+2. `soru-yazari`: Telif güvenli, %100 özgün, güncel MEB müfredatına uyumlu, kolay/orta/zor dengeli ve 6 dile çeviriye uygun sade Türkçe sorular üretir.
 3. `matematik-denetci`: Matematiksel doğruluğu, tek doğru cevap garantisini, çeldirici kalitesini ve 6 dil çeviri tutarlılığını denetler.
 4. `yayin-ve-arayuz-uzmani`: Önyüz/arkayüz geliştirmelerini yapar, `frontend/sw.js` sürümünü günceller, Cloud Run'a yayınlar ve canlı uç noktaları doğrular.
 5. `ogrenci-iletisim-uzmani`: Kayıtlı öğrencileri sınıf, puan, seviye grubu ve takviye talebine göre segmentler; onaylı mesaj şablonları ve veli/öğrenci arama akışları hazırlar.
@@ -109,7 +109,7 @@ MEBİ ve OGM Materyal kapsamlı devlet eğitim platformlarıdır. **Neş'eli Mat
 5. `kvkk-veri-koruma`
 
 ### 5.4. Bot'lar (5 Adet — `.agents/bots.json`)
-1. `meb-takip-botu` (Haftalık MEBİ/TYMM/ÖDSGM/OGM taraması)
+1. `meb-takip-botu` (Haftalık MEBİ/ÖDSGM/OGM taraması)
 2. `yazili-bildirim-botu` (4 yazılı haftası başlangıcı bildirim akışı)
 3. `canli-saglik-botu` (Günlük Cloud Run + 5 dil çeviri sağlık kontrolü)
 4. `ogrenci-mesaj-botu` (Sınav sonu / yazılı haftası / takip WhatsApp-SMS-E-posta akışı)

@@ -1,6 +1,6 @@
 # Neş'eli Matematik — Kurumsal (B2B) Strateji, Fiyatlandırma ve Teknik Yol Haritası
 
-Bu belge, Neş'eli Matematik'in mevcut güçlü altyapısını (3.108 TYMM/ÖSYM sorusu, 6 dil, otomatik A4 PDF karne, 4 dönem yazılı haftası, AI Danışman, ekran bildirimi) **kurumsal müşterilere (okullar, kurslar, şirket İK'ları)** yüksek kâr marjıyla satmak için piyasa standartlarına uygun en verimli planı sunar.
+Bu belge, Neş'eli Matematik'in mevcut güçlü altyapısını (3.108 MEB/ÖSYM sorusu, 6 dil, otomatik A4 PDF karne, 4 dönem yazılı haftası, AI Danışman, ekran bildirimi) **kurumsal müşterilere (okullar, kurslar, şirket İK'ları)** yüksek kâr marjıyla satmak için piyasa standartlarına uygun en verimli planı sunar.
 
 ---
 

@@ -5,12 +5,11 @@
     {
       "name": "meb-takip-botu",
       "schedule": "0 10 * * 1",
-      "description": "Haftalık olarak MEBİ, TYMM, ÖDSGM ve OGM Materyal sayfalarında yeni yazılı senaryosu, müfredat değişikliği veya örnek soru yayımlanıp yayımlanmadığını kontrol eder ve özet rapor üretir.",
+      "description": "Haftalık olarak MEBİ, ÖDSGM ve OGM Materyal sayfalarında yeni yazılı senaryosu, müfredat değişikliği veya örnek soru yayımlanıp yayımlanmadığını kontrol eder ve özet rapor üretir.",
       "agent": "mufredat-arastirmaci",
       "skill": "meb-soru-uretimi",
       "sources": [
         "https://mebi.eba.gov.tr/",
-        "https://tymm.meb.gov.tr/",
         "https://odsgm.meb.gov.tr/",
         "https://ogmmateryal.eba.gov.tr/",
         "https://www.osym.gov.tr/"

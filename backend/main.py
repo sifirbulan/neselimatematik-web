@@ -32,13 +32,11 @@ try:
     from backend.pdf_report import build_safe_pdf_filename, generate_exam_result_pdf
     from backend.ai_advisor import build_initial_greeting, is_gemini_configured, run_advisor_turn
     from backend.web_push import is_within_tr_notification_window, resolve_vapid_keys, send_web_push_message
-    from backend.tymm_engine import classify_question_tymm
     from backend.firestore_sync import get_sync_status, restore_sqlite_from_firestore, sync_sqlite_to_firestore
 except ImportError:
     from pdf_report import build_safe_pdf_filename, generate_exam_result_pdf
     from ai_advisor import build_initial_greeting, is_gemini_configured, run_advisor_turn
     from web_push import is_within_tr_notification_window, resolve_vapid_keys, send_web_push_message
-    from tymm_engine import classify_question_tymm
     from firestore_sync import get_sync_status, restore_sqlite_from_firestore, sync_sqlite_to_firestore
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")
@@ -547,7 +545,6 @@ class ExamReportAnswerItem(BaseModel):
     correct_answer_tr: Optional[str] = Field(default=None, max_length=300)
     status: str = Field(default="blank", max_length=16)
     scratch_note: Optional[str] = Field(default="", max_length=400)
-    tymm_skill_code: Optional[str] = Field(default=None, max_length=12)
 
 
 class ExamReportPayload(BaseModel):
@@ -1397,7 +1394,6 @@ def translate_question_list(
         if pen_div is None:
             pen_div = rules["penalty_divisor"] if rules else 4
         diff_tag = q.get("difficulty") or ""
-        tymm_meta = classify_question_tymm(q_tr, diff_tag or "orta", level)
         normalized_items.append(
             {
                 "question_tr": q_tr,
@@ -1407,7 +1403,6 @@ def translate_question_list(
                 "option_count": opt_cnt,
                 "penalty_divisor": pen_div,
                 "difficulty": diff_tag,
-                **tymm_meta,
             }
         )
 
@@ -1424,11 +1419,6 @@ def translate_question_list(
                 "option_count": item["option_count"],
                 "penalty_divisor": item["penalty_divisor"],
                 "difficulty": item["difficulty"],
-                "tymm_skill_code": item["tymm_skill_code"],
-                "tymm_skill_short": item["tymm_skill_short"],
-                "tymm_skill_name": item["tymm_skill_name"],
-                "tymm_skill_color": item["tymm_skill_color"],
-                "tymm_theme": item["tymm_theme"],
             }
             for item in normalized_items
         ]
@@ -1452,11 +1442,6 @@ def translate_question_list(
             "option_count": item["option_count"],
             "penalty_divisor": item["penalty_divisor"],
             "difficulty": item["difficulty"],
-            "tymm_skill_code": item["tymm_skill_code"],
-            "tymm_skill_short": item["tymm_skill_short"],
-            "tymm_skill_name": item["tymm_skill_name"],
-            "tymm_skill_color": item["tymm_skill_color"],
-            "tymm_theme": item["tymm_theme"],
         }
         for item in normalized_items
     ]
@@ -1764,7 +1749,6 @@ def _build_report_dict_from_registration(data: RegisterRequest) -> Dict[str, Any
                 "correct_answer_tr": item.correct_answer_tr or item.correct_answer or "",
                 "status": (item.status or "blank").lower(),
                 "scratch_note": item.scratch_note or "",
-                "tymm_skill_code": (item.tymm_skill_code or "").strip().upper(),
             })
 
     correct_c = er.correct_count if er else 0
@@ -3640,13 +3624,13 @@ def get_corporate_sample_pdf(
     pdf_lang = "en" if safe_lang == "zh" else safe_lang
 
     sample_answers = [
-        {"difficulty": "kolay", "tymm_skill_code": "MAB1", "question": "3x - 7 = 14 denkleminde x değeri kaçtır?", "chosen_letter": "C", "chosen_text": "7", "correct_letter": "C", "correct_answer": "7", "status": "correct"},
-        {"difficulty": "orta", "tymm_skill_code": "MAB2", "question": "Bir okul kütüphanesindeki 180 kitabın 2/5'i ödünç verildiğinde kütüphanede kaç kitap kalır?", "chosen_letter": "B", "chosen_text": "108", "correct_letter": "B", "correct_answer": "108", "status": "correct"},
-        {"difficulty": "kolay", "tymm_skill_code": "MAB3", "question": "Çevresi 48 cm olan bir karenin alanı kaç santimetrekaredir?", "chosen_letter": "A", "chosen_text": "144", "correct_letter": "A", "correct_answer": "144", "status": "correct"},
-        {"difficulty": "orta", "tymm_skill_code": "MAB4", "question": "Bir mağazada 400 TL'lik ürüne %25 indirim yapılırsa yeni satış fiyatı kaç TL olur?", "chosen_letter": "D", "chosen_text": "300", "correct_letter": "D", "correct_answer": "300", "status": "correct"},
-        {"difficulty": "zor", "tymm_skill_code": "MAB5", "question": "Kenar uzunlukları 12 cm ve 18 cm olan dikdörtgen eş karelere bölünürse (EBOB algoritmasıyla) en az kaç kare elde edilir?", "chosen_letter": "A", "chosen_text": "4", "correct_letter": "D", "correct_answer": "6", "status": "wrong"},
+        {"difficulty": "kolay", "question": "3x - 7 = 14 denkleminde x değeri kaçtır?", "chosen_letter": "C", "chosen_text": "7", "correct_letter": "C", "correct_answer": "7", "status": "correct"},
+        {"difficulty": "orta", "question": "Bir okul kütüphanesindeki 180 kitabın 2/5'i ödünç verildiğinde kütüphanede kaç kitap kalır?", "chosen_letter": "B", "chosen_text": "108", "correct_letter": "B", "correct_answer": "108", "status": "correct"},
+        {"difficulty": "kolay", "question": "Çevresi 48 cm olan bir karenin alanı kaç santimetrekaredir?", "chosen_letter": "A", "chosen_text": "144", "correct_letter": "A", "correct_answer": "144", "status": "correct"},
+        {"difficulty": "orta", "question": "Bir mağazada 400 TL'lik ürüne %25 indirim yapılırsa yeni satış fiyatı kaç TL olur?", "chosen_letter": "D", "chosen_text": "300", "correct_letter": "D", "correct_answer": "300", "status": "correct"},
+        {"difficulty": "zor", "question": "Kenar uzunlukları 12 cm ve 18 cm olan dikdörtgen eş karelere bölünürse en az kaç kare elde edilir?", "chosen_letter": "A", "chosen_text": "4", "correct_letter": "D", "correct_answer": "6", "status": "wrong"},
     ]
-    level_label = "7. Sınıf • 2026–2027 TYMM"
+    level_label = "8. Sınıf (LGS)"
     group_name = "Zirve Grubu"
     if pdf_lang != "tr":
         q_texts = [a["question"] for a in sample_answers] + [level_label, group_name]
@@ -3661,7 +3645,7 @@ def get_corporate_sample_pdf(
         "student_name": "Elif Yılmaz",
         "org_name": brand,
         "lang": pdf_lang,
-        "level": "ortaokul_7",
+        "level": "ortaokul_8",
         "level_label": level_label,
         "group_name": group_name,
         "support": "Kurumsal Takip",
@@ -3679,8 +3663,8 @@ def get_corporate_sample_pdf(
             "zor": {"total": 4, "correct": 2},
         },
         "advice": [
-            f"{brand} öğrencisi genel olarak Zirve Grubu seviyesinde; MEB Türkiye Yüzyılı Maarif Modeli (TYMM) MAB1–MAB5 alan becerilerinde güçlü temel sergiliyor.",
-            "Zor / yeni nesil problemlerde başarı %50 (2/4). Günlük yaşam bağlamlı haftalık 20 beceri sorusu ile %85+ hedeflenebilir.",
+            f"{brand} öğrencisi genel olarak Zirve Grubu seviyesinde; temel ve orta düzey sorularda yüksek doğruluk sağlıyor.",
+            "Zor / yeni nesil problemlerde başarı %50 (2/4). Haftalık 20 yeni nesil soru rutini ile %85+ hedeflenebilir.",
             "3 yanlış 1 doğruyu götürdüğü için 3 yanlış toplam 1 net kaybına yol açtı.",
         ],
         "answers": sample_answers,

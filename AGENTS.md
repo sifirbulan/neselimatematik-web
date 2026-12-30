@@ -4,7 +4,7 @@ Bu dosya, `neselimatematik-web` deposunda çalışan tüm ajanlar ve beceriler i
 
 ## Temel Proje Kuralları
 
-1. **Telif ve Müfredat Kuralı:** MEBİ, MEB (TYMM & ÖDSGM), OGM Materyal ve ÖSYM kaynaklarındaki sorular asla birebir kopyalanmaz. Yalnızca öğrenme çıktıları, konu-soru dağılım tabloları ve sınav senaryoları referans alınarak **%100 özgün** sorular yazılır.
+1. **Telif ve Müfredat Kuralı:** MEBİ, MEB (ÖDSGM), OGM Materyal ve ÖSYM kaynaklarındaki sorular asla birebir kopyalanmaz. Yalnızca öğrenme çıktıları, konu-soru dağılım tabloları ve sınav senaryoları referans alınarak **%100 özgün** sorular yazılır.
 2. **Soru Bankası Şeması (`backend/questions.json`):**
    - Her soruda `question`, `options`, `answer`, `difficulty` (`kolay` | `orta` | `zor`) alanları eksiksiz olmalı ve `answer` birebir `options` içinde yer almalıdır.
    - İlkokul (`1–4`): 3 şık; Ortaokul (`5–8`): 4 şık; Lise (`9–12`) ve merkezi sınavlar (`tyt`, `ayt`, `kpss`, `dgs`, `ales`): 5 şık kuralı korunur.
@@ -16,8 +16,8 @@ Bu dosya, `neselimatematik-web` deposunda çalışan tüm ajanlar ve beceriler i
 
 ## 5 Uzman Agent Rolü
 
-- **`mufredat-arastirmaci`**: MEBİ, TYMM, ÖDSGM, OGM Materyal ve ÖSYM kaynaklarını tarar; sınıf/dönem bazlı kazanım listesi ve yazılı senaryosu çıkarır.
-- **`soru-yazari`**: Çıkarılan kazanımlara göre %100 özgün, TYMM uyumlu, kolay/orta/zor dengeli sorular üretir.
+- **`mufredat-arastirmaci`**: MEBİ, ÖDSGM, OGM Materyal ve ÖSYM kaynaklarını tarar; sınıf/dönem bazlı kazanım listesi ve yazılı senaryosu çıkarır.
+- **`soru-yazari`**: Çıkarılan kazanımlara göre %100 özgün, güncel MEB müfredatına uyumlu, kolay/orta/zor dengeli sorular üretir.
 - **`matematik-denetci`**: Çözüm doğruluğunu, tek doğru cevap garantisini, çeldirici kalitesini ve 6 dildeki çeviri tutarlılığını doğrular.
 - **`yayin-ve-arayuz-uzmani`**: Önyüz/arkayüz güncellemelerini uygular, `sw.js` sürümünü artırır, Cloud Run'a yayınlar ve canlı uç noktaları test eder.
 - **`ogrenci-iletisim-uzmani`**: Kayıtlı öğrencileri sınıf, puan, grup ve takviye talebine göre segmentler; KVKK/İYS uyumlu mesaj şablonları ve arama akışları yönetir.

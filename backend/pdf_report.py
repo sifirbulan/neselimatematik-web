@@ -7,11 +7,6 @@ from fpdf import FPDF
 from fpdf.enums import Align, XPos, YPos
 from fpdf.fonts import FontFace
 
-try:
-    from backend.tymm_engine import classify_question_tymm, compute_tymm_profile
-except ImportError:
-    from tymm_engine import classify_question_tymm, compute_tymm_profile
-
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR.parent / "frontend"
 FONTS_DIR = BASE_DIR / "fonts"
@@ -268,16 +263,6 @@ def generate_exam_result_pdf(
         created_at_str = datetime.now(TR_TZ).strftime("%d.%m.%Y %H:%M")
 
     diff_stats = _compute_difficulty_stats(answers, report_data.get("difficulty_stats"))
-    tymm_profile = (
-        compute_tymm_profile(
-            answers=answers,
-            level=str(report_data.get("level") or ""),
-            duration_sec=duration_sec,
-            score_pct=score_pct,
-        )
-        if answers
-        else {"skills": [], "dispositions": [], "level_badge": "", "level_detail": ""}
-    )
     raw_advice = report_data.get("advice")
     tips = [clean_pdf_text(t) for t in (raw_advice or []) if clean_pdf_text(t)]
     if not tips:
@@ -292,23 +277,13 @@ def generate_exam_result_pdf(
         "Tarih", "Süre", "Takviye Talebi", "Öğrenci", "Seviye", "Seviye Grubu",
         "Başarı Yüzdesi", "E-posta", "WhatsApp / Tel", "Doğru", "Yanlış", "Boş",
         "Net Puan", "Grup", "Zorluk Düzeyine Göre Başarı", "Kolay", "Orta", "Zor",
-        "Türkiye Yüzyılı Maarif Modeli (TYMM) Alan Becerileri Karnesi",
-        "TYMM Bütüncül Eğilim ve Süreç Değerlendirmesi:",
         "Uzman Değerlendirme ve Çalışma Önerileri",
         "Cevap Anahtarı Özeti", "Soru Bazlı Detaylı Analiz",
-        "Zorluk/TYMM", "Soru", "Öğrenci Cevabı", "Doğru Cevap", "Durum",
+        "Zorluk", "Soru", "Öğrenci Cevabı", "Doğru Cevap", "Durum",
     ]
     tmap: Dict[str, str] = {}
     if pdf_lang != "tr" and translate_fn:
         batch_pool: List[str] = list(static_tr_keys)
-        if tymm_profile.get("level_badge"):
-            batch_pool.append(str(tymm_profile["level_badge"]))
-        if tymm_profile.get("level_detail"):
-            batch_pool.append(str(tymm_profile["level_detail"]))
-        for sk in tymm_profile.get("skills") or []:
-            batch_pool.append(str(sk["short"]))
-        for dline in (tymm_profile.get("dispositions") or [])[:4]:
-            batch_pool.append(str(dline))
         for tip in tips[:6]:
             batch_pool.append(str(tip))
         if support and support != "-":
@@ -467,69 +442,6 @@ def generate_exam_result_pdf(
             pdf.cell(37, 5.5, f"%{pct}  ({cor} / {tot})", align="R", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.ln(3)
 
-    # 5B. Türkiye Yüzyılı Maarif Modeli (TYMM) Alan Becerileri Karnesi (MAB1-MAB5)
-    if answers:
-        tymm_skills = tymm_profile.get("skills") or []
-        if tymm_skills:
-            if pdf.get_y() > 222:
-                pdf.add_page()
-            pdf.set_font(ff, "B", 10.5)
-            pdf.set_text_color(*NAVY)
-            pdf.cell(0, 6, tx("Türkiye Yüzyılı Maarif Modeli (TYMM) Alan Becerileri Karnesi"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-
-            pdf.set_font(ff, "", 8)
-            pdf.set_text_color(*SLATE)
-            pdf.cell(0, 4.5, clean_pdf_text(f"{tx(tymm_profile['level_badge'])} • {tx(tymm_profile['level_detail'])}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-            pdf.ln(1.5)
-
-            skill_rgb = {
-                "MAB1": (29, 78, 216),
-                "MAB2": (21, 128, 61),
-                "MAB3": (124, 58, 237),
-                "MAB4": (217, 119, 6),
-                "MAB5": (15, 118, 110),
-            }
-            for sk in tymm_skills:
-                ry = pdf.get_y()
-                if ry > 270:
-                    pdf.add_page()
-                    ry = pdf.get_y()
-                pct = int(sk["pct"])
-                cor = int(sk["correct"])
-                tot = int(sk["total"])
-                col = skill_rgb.get(sk["code"], NAVY)
-
-                pdf.set_xy(12, ry)
-                pdf.set_font(ff, "B", 8.2)
-                pdf.set_text_color(*col)
-                pdf.cell(52, 5.5, clean_pdf_text(f"{sk['code']} • {tx(sk['short'])}"))
-
-                bar_x = 66
-                bar_w = 94
-                pdf.set_fill_color(226, 232, 240)
-                pdf.rect(bar_x, ry + 1.1, bar_w, 3.4, style="F")
-                if pct > 0:
-                    pdf.set_fill_color(*col)
-                    pdf.rect(bar_x, ry + 1.1, max(2.0, bar_w * (pct / 100.0)), 3.4, style="F")
-
-                pdf.set_xy(162, ry)
-                pdf.set_font(ff, "", 8.2)
-                pdf.set_text_color(*SLATE)
-                pdf.cell(36, 5.5, f"%{pct}  ({cor} / {tot})", align="R", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-
-            dispositions = tymm_profile.get("dispositions") or []
-            if dispositions:
-                pdf.ln(1.5)
-                pdf.set_font(ff, "B", 8.5)
-                pdf.set_text_color(*NAVY)
-                pdf.cell(0, 5, tx("TYMM Bütüncül Eğilim ve Süreç Değerlendirmesi:"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-                pdf.set_font(ff, "", 8.2)
-                pdf.set_text_color(30, 58, 95)
-                for disp_line in dispositions[:4]:
-                    pdf.set_x(14)
-                    pdf.multi_cell(182, 4.3, f"- {tx(disp_line)}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-            pdf.ln(3)
-
     # 6. Kişiselleştirilmiş Öneriler
     if tips:
         pdf.set_font(ff, "B", 10.5)
@@ -603,7 +515,7 @@ def generate_exam_result_pdf(
         }
 
         with pdf.table(
-            col_widths=(9, 16, 81, 32, 32, 16),
+            col_widths=(9, 14, 83, 32, 32, 16),
             text_align=(Align.C, Align.C, Align.L, Align.L, Align.L, Align.C),
             headings_style=headings_style,
             line_height=4.4,
@@ -613,21 +525,13 @@ def generate_exam_result_pdf(
             borders_layout="ALL",
         ) as table:
             header_row = table.row()
-            for heading in ("#", tx("Zorluk/TYMM"), tx("Soru"), tx("Öğrenci Cevabı"), tx("Doğru Cevap"), tx("Durum")):
+            for heading in ("#", tx("Zorluk"), tx("Soru"), tx("Öğrenci Cevabı"), tx("Doğru Cevap"), tx("Durum")):
                 header_row.cell(heading)
 
             for idx, ans in enumerate(answers, start=1):
                 status = str(ans.get("status") or "blank").lower()
                 st_label, st_color, st_bg = status_map.get(status, (tx("Boş"), GRAY_TXT, GRAY_BG))
                 diff_lbl = diff_map.get(str(ans.get("difficulty") or "orta").lower(), tx("Orta"))
-                m_code = str(ans.get("tymm_skill_code") or "").strip().upper()
-                if m_code not in ("MAB1", "MAB2", "MAB3", "MAB4", "MAB5"):
-                    m_info = classify_question_tymm(
-                        str(ans.get("question_tr") or ans.get("question") or ""),
-                        str(ans.get("difficulty") or "orta"),
-                        str(report_data.get("level") or ""),
-                    )
-                    m_code = m_info["tymm_skill_code"]
                 q_text = clean_pdf_text(ans.get("question") or "-")
                 scratch_note = clean_pdf_text(ans.get("scratch_note") or "")
                 if scratch_note:
@@ -648,7 +552,7 @@ def generate_exam_result_pdf(
 
                 row = table.row()
                 row.cell(str(idx))
-                row.cell(f"{diff_lbl}\n{m_code}")
+                row.cell(diff_lbl)
                 row.cell(q_text)
                 row.cell(user_disp)
                 row.cell(right_disp)
