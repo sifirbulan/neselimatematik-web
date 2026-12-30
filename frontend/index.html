@@ -50,9 +50,14 @@
           <button id="userGreeting" type="button" class="user-pill user-pill-btn" aria-expanded="false" aria-haspopup="true"></button>
           <div id="userAccountMenu" class="user-account-menu d-none" role="menu">
             <div id="userAccountInfo" class="user-account-info"></div>
+            <button id="menuNotifBtn" type="button" class="user-account-menu-item" role="menuitem" data-translate="notifMenuBtn">🔔 Ekran Bildirimleri</button>
             <button id="logoutBtn" type="button" class="user-account-menu-item user-account-logout" role="menuitem" data-translate="authLogoutBtn">Çıkış Yap</button>
           </div>
         </div>
+        <button id="openNotifBtn" type="button" class="btn btn-sm btn-top-ghost rounded-pill px-2 fw-semibold position-relative" aria-label="Ekran Bildirimleri" title="Ekran Bildirimleri">
+          <span aria-hidden="true">🔔</span>
+          <span id="notifUnreadBadge" class="notif-badge-dot d-none">0</span>
+        </button>
         <button id="openHistoryBtn" type="button" class="btn btn-sm btn-top-ghost rounded-pill px-2 fw-semibold" data-translate="authHistoryBtn">📊 Sınav Geçmişim</button>
       </div>
     </div>
@@ -490,6 +495,54 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Üye Ekran Bildirimleri (Web Push + Bildirim Kutusu) Modalı -->
+  <div class="modal fade" id="notificationsModal" tabindex="-1" aria-labelledby="notificationsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content auth-modal-content">
+        <div class="modal-header border-0 pb-1">
+          <h5 class="modal-title fw-bold" id="notificationsModalLabel" data-translate="notifModalTitle">🔔 Ekran Bildirimleri</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body pt-2 text-start">
+          <div class="push-settings-card mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <strong class="text-nes" data-translate="pushCardTitle">📱 Telefon & Bilgisayar Ekran Bildirimleri</strong>
+              <span id="pushStatusPill" class="push-status-pill" data-translate="pushStatusOff">Kapalı</span>
+            </div>
+            <p class="small text-muted mb-3" data-translate="pushCardDesc">Yazılı haftası açılışları, yeni denemeler ve çalışma hatırlatmalarını uygulama kapalıyken bile ekranında anında gör.</p>
+            <div id="pushIosHint" class="alert alert-info py-2 px-3 small mb-3 d-none" data-translate="pushIosHint">iPhone/iPad'de ekran bildirimi almak için önce Safari Paylaş (⬆️) menüsünden "Ana Ekrana Ekle" seçeneğiyle uygulamayı kur.</div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="enablePushBtn" type="button" class="btn btn-sm btn-nes text-white fw-bold px-3" data-translate="pushEnableBtn">🔔 Ekran Bildirimlerini Aç</button>
+              <button id="testPushBtn" type="button" class="btn btn-sm btn-outline-primary fw-bold px-3 d-none" data-translate="pushTestBtn">⚡ Test Bildirimi Gönder</button>
+              <button id="disablePushBtn" type="button" class="btn btn-sm btn-outline-secondary fw-semibold px-3 d-none" data-translate="pushDisableBtn">🔕 Kapat</button>
+            </div>
+            <div id="pushFeedbackBox" class="alert py-2 px-3 small mt-3 mb-0 d-none"></div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold mb-0 text-nes" data-translate="notifInboxTitle">📬 Gelen Bildirimler</h6>
+            <button id="refreshNotifBtn" type="button" class="btn btn-sm btn-link text-decoration-none p-0 fw-semibold" data-translate="notifRefreshBtn">↻ Yenile</button>
+          </div>
+          <div id="memberNotifList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Canlı Uygulama İçi Ekran Bildirimi (Toast) -->
+  <div id="screenNotifToast" class="screen-notif-toast d-none" role="status" aria-live="polite">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div>
+        <div id="screenNotifToastTitle" class="screen-notif-toast-title"></div>
+        <div id="screenNotifToastBody" class="screen-notif-toast-body"></div>
+      </div>
+      <button id="screenNotifToastClose" type="button" class="btn-close btn-close-white btn-sm flex-shrink-0" aria-label="Close"></button>
+    </div>
+    <div class="mt-2">
+      <button id="screenNotifToastOpen" type="button" class="btn btn-sm btn-light fw-bold py-0 px-2" data-translate="notifOpenAllBtn">Bildirimleri Gör</button>
     </div>
   </div>
 

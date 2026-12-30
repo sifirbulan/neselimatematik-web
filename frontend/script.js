@@ -656,6 +656,7 @@ if (classSelection && testSection && resultSection) {
     updateAuthUI();
     flushPendingAttempt();
     refreshWrittenExamStatus();
+    syncMemberScreenNotifications();
   }
 
   function clearAuthSession() {
@@ -666,7 +667,380 @@ if (classSelection && testSection && resultSection) {
     localStorage.removeItem(AUTH_TOKEN_KEY);
     updateAuthUI();
     refreshWrittenExamStatus();
+    resetMemberScreenNotifications();
   }
+
+  // === Üyelere Ekran Bildirimi (Web Push + Bildirim Merkezi + Canlı Toast) ===
+  const openNotifBtn = document.getElementById("openNotifBtn");
+  const menuNotifBtn = document.getElementById("menuNotifBtn");
+  const notifUnreadBadge = document.getElementById("notifUnreadBadge");
+  const notificationsModalEl = document.getElementById("notificationsModal");
+  const pushStatusPill = document.getElementById("pushStatusPill");
+  const pushIosHint = document.getElementById("pushIosHint");
+  const enablePushBtn = document.getElementById("enablePushBtn");
+  const testPushBtn = document.getElementById("testPushBtn");
+  const disablePushBtn = document.getElementById("disablePushBtn");
+  const pushFeedbackBox = document.getElementById("pushFeedbackBox");
+  const memberNotifList = document.getElementById("memberNotifList");
+  const refreshNotifBtn = document.getElementById("refreshNotifBtn");
+  const screenNotifToast = document.getElementById("screenNotifToast");
+  const screenNotifToastTitle = document.getElementById("screenNotifToastTitle");
+  const screenNotifToastBody = document.getElementById("screenNotifToastBody");
+  const screenNotifToastClose = document.getElementById("screenNotifToastClose");
+  const screenNotifToastOpen = document.getElementById("screenNotifToastOpen");
+
+  const LAST_TOAST_NOTIF_KEY = "nes_last_toast_notif_id";
+  let notificationsModal = null;
+  let memberNotifState = {
+    subscribed: false,
+    deviceCount: 0,
+    notifications: [],
+    unreadCount: 0,
+  };
+  let notifToastTimer = null;
+  let notifPollTimer = null;
+
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  }
+
+  function isIosSafariNotStandalone() {
+    const ua = navigator.userAgent || "";
+    const isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isStandalone =
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true;
+    return isIos && !isStandalone;
+  }
+
+  function showPushFeedback(message, isError = false) {
+    if (!pushFeedbackBox) return;
+    if (!message) {
+      pushFeedbackBox.classList.add("d-none");
+      pushFeedbackBox.textContent = "";
+      return;
+    }
+    pushFeedbackBox.textContent = message;
+    pushFeedbackBox.className = `alert py-2 px-3 small mt-3 mb-0 ${isError ? "alert-danger" : "alert-success"}`;
+  }
+
+  function hideScreenNotifToast() {
+    if (notifToastTimer) {
+      clearTimeout(notifToastTimer);
+      notifToastTimer = null;
+    }
+    if (screenNotifToast) screenNotifToast.classList.add("d-none");
+  }
+
+  function showScreenNotifToast(title, body) {
+    if (!screenNotifToast || !title) return;
+    if (screenNotifToastTitle) screenNotifToastTitle.textContent = title;
+    if (screenNotifToastBody) screenNotifToastBody.textContent = body || "";
+    screenNotifToast.classList.remove("d-none");
+    if (notifToastTimer) clearTimeout(notifToastTimer);
+    notifToastTimer = setTimeout(hideScreenNotifToast, 9000);
+  }
+
+  function renderMemberNotifBadge() {
+    if (!notifUnreadBadge) return;
+    const count = Number(memberNotifState.unreadCount || 0);
+    if (currentUser && count > 0) {
+      notifUnreadBadge.textContent = count > 9 ? "9+" : String(count);
+      notifUnreadBadge.classList.remove("d-none");
+    } else {
+      notifUnreadBadge.classList.add("d-none");
+    }
+  }
+
+  function renderMemberNotifList() {
+    if (!memberNotifList) return;
+    const list = Array.isArray(memberNotifState.notifications) ? memberNotifState.notifications : [];
+    if (!list.length) {
+      memberNotifList.innerHTML = `<p class="small text-muted mb-0">${escapeHtml(window.t("writtenExamInboxEmpty"))}</p>`;
+      return;
+    }
+    memberNotifList.innerHTML = list
+      .map((n) => {
+        const dt = n.created_at ? new Date(n.created_at).toLocaleString("tr-TR") : "";
+        return `
+          <div class="written-inbox-item${n.is_read ? "" : " is-unread"}">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <strong class="small">${escapeHtml(n.title)}</strong>
+              <span class="text-muted" style="font-size:0.72rem;white-space:nowrap;">${escapeHtml(dt)}</span>
+            </div>
+            <div class="small text-secondary mt-1">${escapeHtml(n.message)}</div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  async function renderPushControlsUI() {
+    const pushSupported =
+      "serviceWorker" in navigator &&
+      "PushManager" in window &&
+      "Notification" in window;
+    const perm = "Notification" in window ? Notification.permission : "unsupported";
+    const iosNeedsInstall = isIosSafariNotStandalone();
+
+    if (pushIosHint) {
+      pushIosHint.classList.toggle("d-none", !iosNeedsInstall);
+    }
+
+    let browserHasSub = false;
+    if (pushSupported && perm === "granted") {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration("./sw.js");
+        if (reg && reg.pushManager) {
+          const existing = await reg.pushManager.getSubscription();
+          browserHasSub = Boolean(existing);
+        }
+      } catch {
+        browserHasSub = false;
+      }
+    }
+
+    const isActive = (browserHasSub && memberNotifState.subscribed) || (perm === "granted" && memberNotifState.subscribed);
+
+    if (pushStatusPill) {
+      pushStatusPill.classList.remove("is-active", "is-denied");
+      if (!pushSupported) {
+        pushStatusPill.textContent = window.t("pushStatusUnsupported");
+      } else if (perm === "denied") {
+        pushStatusPill.textContent = window.t("pushStatusDenied");
+        pushStatusPill.classList.add("is-denied");
+      } else if (isActive) {
+        const suffix = memberNotifState.deviceCount > 1 ? ` (${memberNotifState.deviceCount})` : "";
+        pushStatusPill.textContent = `${window.t("pushStatusOn")}${suffix}`;
+        pushStatusPill.classList.add("is-active");
+      } else {
+        pushStatusPill.textContent = window.t("pushStatusOff");
+      }
+    }
+
+    if (enablePushBtn) {
+      enablePushBtn.classList.toggle("d-none", !pushSupported || isActive || perm === "denied");
+    }
+    if (testPushBtn) {
+      testPushBtn.classList.toggle("d-none", !isActive);
+    }
+    if (disablePushBtn) {
+      disablePushBtn.classList.toggle("d-none", !isActive);
+    }
+  }
+
+  async function syncMemberScreenNotifications(showToastForNew = true) {
+    if (!currentUser || !authToken) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/notifications/push/status`, {
+        headers: getAuthHeaders(),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      memberNotifState = {
+        subscribed: Boolean(data.subscribed),
+        deviceCount: Number(data.device_count || 0),
+        notifications: Array.isArray(data.notifications) ? data.notifications : [],
+        unreadCount: Number(data.unread_count || 0),
+      };
+      renderMemberNotifBadge();
+      renderMemberNotifList();
+      await renderPushControlsUI();
+
+      // Yeni okunmamış bildirim varsa canlı ekran toast'u göster
+      if (showToastForNew && memberNotifState.notifications.length) {
+        const newestUnread = memberNotifState.notifications.find((n) => !n.is_read);
+        if (newestUnread) {
+          const lastSeenId = Number(localStorage.getItem(LAST_TOAST_NOTIF_KEY) || "0");
+          const currId = Number(newestUnread.id || 0);
+          if (currId > lastSeenId) {
+            localStorage.setItem(LAST_TOAST_NOTIF_KEY, String(currId));
+            showScreenNotifToast(newestUnread.title, newestUnread.message);
+          }
+        }
+      }
+    } catch {
+      // sessiz devam et
+    }
+
+    if (!notifPollTimer) {
+      notifPollTimer = setInterval(() => {
+        if (currentUser && authToken && document.visibilityState === "visible") {
+          syncMemberScreenNotifications(true);
+        }
+      }, 90000);
+    }
+  }
+
+  function resetMemberScreenNotifications() {
+    if (notifPollTimer) {
+      clearInterval(notifPollTimer);
+      notifPollTimer = null;
+    }
+    memberNotifState = { subscribed: false, deviceCount: 0, notifications: [], unreadCount: 0 };
+    renderMemberNotifBadge();
+    hideScreenNotifToast();
+  }
+
+  async function enableMemberScreenPush() {
+    if (!currentUser || !authToken) {
+      openAuthDialog("", "login");
+      return;
+    }
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      showPushFeedback(window.t("pushUnsupportedMsg"), true);
+      return;
+    }
+    if (isIosSafariNotStandalone()) {
+      showPushFeedback(window.t("pushIosHint"), true);
+      return;
+    }
+
+    if (enablePushBtn) enablePushBtn.disabled = true;
+    showPushFeedback("");
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        showPushFeedback(window.t("pushPermissionDeniedMsg"), true);
+        await renderPushControlsUI();
+        return;
+      }
+
+      let reg = await navigator.serviceWorker.getRegistration("./sw.js");
+      if (!reg) {
+        reg = await navigator.serviceWorker.register("./sw.js");
+      }
+      await navigator.serviceWorker.ready;
+
+      const keyRes = await fetch(`${API_BASE_URL}/notifications/push/vapid-public-key`);
+      if (!keyRes.ok) throw new Error("VAPID anahtarı alınamadı");
+      const keyData = await keyRes.json();
+      if (!keyData.public_key) throw new Error("VAPID public key eksik");
+
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(keyData.public_key),
+        });
+      }
+
+      const subJson = sub.toJSON();
+      const saveRes = await fetch(`${API_BASE_URL}/notifications/push/subscribe`, {
+        method: "POST",
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          endpoint: subJson.endpoint,
+          keys: {
+            p256dh: subJson.keys && subJson.keys.p256dh,
+            auth: subJson.keys && subJson.keys.auth,
+          },
+          lang: window.getCurrentLang ? window.getCurrentLang() : "tr",
+          user_agent: (navigator.userAgent || "").slice(0, 260),
+        }),
+      });
+      if (!saveRes.ok) throw new Error("Abonelik kaydedilemedi");
+
+      showPushFeedback(window.t("pushEnabledSuccess"), false);
+      await syncMemberScreenNotifications(false);
+    } catch (err) {
+      console.error("Web Push etkinleştirme hatası:", err);
+      showPushFeedback(window.t("pushEnableError"), true);
+    } finally {
+      if (enablePushBtn) enablePushBtn.disabled = false;
+    }
+  }
+
+  async function disableMemberScreenPush() {
+    if (!currentUser || !authToken) return;
+    if (disablePushBtn) disablePushBtn.disabled = true;
+    showPushFeedback("");
+    try {
+      let endpoint = "";
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration("./sw.js");
+        if (reg && reg.pushManager) {
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) {
+            endpoint = sub.endpoint || "";
+            await sub.unsubscribe().catch(() => {});
+          }
+        }
+      }
+      await fetch(`${API_BASE_URL}/notifications/push/unsubscribe`, {
+        method: "POST",
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ endpoint: endpoint || null }),
+      });
+      showPushFeedback(window.t("pushDisabledSuccess"), false);
+      await syncMemberScreenNotifications(false);
+    } catch {
+      showPushFeedback(window.t("pushEnableError"), true);
+    } finally {
+      if (disablePushBtn) disablePushBtn.disabled = false;
+    }
+  }
+
+  async function sendMemberTestPush() {
+    if (!currentUser || !authToken) return;
+    if (testPushBtn) testPushBtn.disabled = true;
+    showPushFeedback("");
+    try {
+      const res = await fetch(`${API_BASE_URL}/notifications/push/test`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+      });
+      if (!res.ok) throw new Error("Test gönderilemedi");
+      const data = await res.json();
+      showPushFeedback(window.t("pushTestSentMsg"), false);
+      showScreenNotifToast(data.title, data.body);
+      await syncMemberScreenNotifications(false);
+    } catch {
+      showPushFeedback(window.t("pushEnableError"), true);
+    } finally {
+      if (testPushBtn) testPushBtn.disabled = false;
+    }
+  }
+
+  async function openNotificationsCenter() {
+    closeUserAccountMenu();
+    hideScreenNotifToast();
+    if (!currentUser || !authToken) {
+      openAuthDialog("", "login");
+      return;
+    }
+    showPushFeedback("");
+    await syncMemberScreenNotifications(false);
+    if (notificationsModalEl && typeof bootstrap !== "undefined") {
+      if (!notificationsModal) notificationsModal = new bootstrap.Modal(notificationsModalEl);
+      notificationsModal.show();
+    }
+    if (memberNotifState.unreadCount > 0) {
+      memberNotifState.unreadCount = 0;
+      memberNotifState.notifications = memberNotifState.notifications.map((n) => ({ ...n, is_read: 1 }));
+      renderMemberNotifBadge();
+      fetch(`${API_BASE_URL}/notifications/read-all`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+      }).catch(() => {});
+    }
+  }
+
+  if (openNotifBtn) openNotifBtn.addEventListener("click", openNotificationsCenter);
+  if (menuNotifBtn) menuNotifBtn.addEventListener("click", openNotificationsCenter);
+  if (enablePushBtn) enablePushBtn.addEventListener("click", enableMemberScreenPush);
+  if (disablePushBtn) disablePushBtn.addEventListener("click", disableMemberScreenPush);
+  if (testPushBtn) testPushBtn.addEventListener("click", sendMemberTestPush);
+  if (refreshNotifBtn) refreshNotifBtn.addEventListener("click", () => syncMemberScreenNotifications(false));
+  if (screenNotifToastClose) screenNotifToastClose.addEventListener("click", hideScreenNotifToast);
+  if (screenNotifToastOpen) screenNotifToastOpen.addEventListener("click", openNotificationsCenter);
 
   async function restoreSessionAndProviders() {
     // OAuth yönlendirme dönüşü: URL fragment (#auth_token=... veya #auth_error=...)

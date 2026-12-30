@@ -31,9 +31,11 @@ from pydantic import BaseModel, Field
 try:
     from backend.pdf_report import build_safe_pdf_filename, generate_exam_result_pdf
     from backend.ai_advisor import build_initial_greeting, is_gemini_configured, run_advisor_turn
+    from backend.web_push import is_within_tr_notification_window, resolve_vapid_keys, send_web_push_message
 except ImportError:
     from pdf_report import build_safe_pdf_filename, generate_exam_result_pdf
     from ai_advisor import build_initial_greeting, is_gemini_configured, run_advisor_turn
+    from web_push import is_within_tr_notification_window, resolve_vapid_keys, send_web_push_message
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
@@ -268,6 +270,31 @@ def init_db() -> None:
                 handoff_notified INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS app_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS push_subscriptions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                endpoint TEXT NOT NULL UNIQUE,
+                p256dh TEXT NOT NULL,
+                auth TEXT NOT NULL,
+                user_agent TEXT,
+                lang TEXT NOT NULL DEFAULT 'tr',
+                is_active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY (user_id) REFERENCES users (id)
             )
             """
         )
@@ -2629,6 +2656,24 @@ def notify_all_students_written_exam(x_admin_key: Optional[str] = Header(default
             )
             conn.commit()
 
+    # Aktif yazılı dönemi için Web Push ekran bildirimi abonelerine de gönder
+    push_summary = {"push_sent": 0, "push_failed": 0, "expired_removed": 0}
+    try:
+        with get_db_connection() as conn:
+            sub_rows = conn.execute(
+                "SELECT id, user_id, endpoint, p256dh, auth FROM push_subscriptions WHERE is_active = 1"
+            ).fetchall()
+        if sub_rows:
+            push_summary = _dispatch_web_push_rows(
+                sub_rows,
+                title=status_info["student_title"],
+                body=status_info["student_message"],
+                url="./index.html",
+                tag=f"written-{p_key}",
+            )
+    except Exception:
+        pass
+
     return {
         "status": "ok",
         "period_key": p_key,
@@ -2637,6 +2682,331 @@ def notify_all_students_written_exam(x_admin_key: Optional[str] = Header(default
         "sent": sent_count,
         "failed": failed_count,
         "skipped_already_notified": skipped_count,
+        "push_sent": push_summary["push_sent"],
+        "push_failed": push_summary["push_failed"],
+        "push_expired_removed": push_summary["expired_removed"],
+    }
+
+
+# === Üyelere Ekran Bildirimi (Web Push / VAPID + Uygulama İçi Bildirim Merkezi) ===
+class PushSubscriptionKeys(BaseModel):
+    p256dh: str = Field(..., min_length=10, max_length=256)
+    auth: str = Field(..., min_length=8, max_length=128)
+
+
+class PushSubscribeRequest(BaseModel):
+    endpoint: str = Field(..., min_length=12, max_length=1200)
+    keys: PushSubscriptionKeys
+    lang: Optional[str] = Field(default="tr", max_length=10)
+    user_agent: Optional[str] = Field(default="", max_length=300)
+
+
+class PushUnsubscribeRequest(BaseModel):
+    endpoint: Optional[str] = Field(default=None, max_length=1200)
+
+
+class AdminPushBroadcastRequest(BaseModel):
+    title: str = Field(..., min_length=2, max_length=120)
+    message: str = Field(..., min_length=2, max_length=500)
+    url: Optional[str] = Field(default="./index.html", max_length=400)
+    tag: Optional[str] = Field(default="neseli-broadcast", max_length=64)
+    user_id: Optional[int] = Field(default=None, ge=1)
+    level: Optional[str] = Field(default=None, max_length=60)
+    bypass_quiet_hours: bool = Field(default=False)
+
+
+_VAPID_CACHE: Optional[Dict[str, str]] = None
+
+
+def _load_app_setting(key: str) -> Optional[str]:
+    try:
+        with get_db_connection() as conn:
+            row = conn.execute("SELECT value FROM app_settings WHERE key = ?", (key,)).fetchone()
+            return row["value"] if row else None
+    except Exception:
+        return None
+
+
+def _save_app_setting(key: str, value: str) -> None:
+    with get_db_connection() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO app_settings (key, value) VALUES (?, ?)",
+            (key, value),
+        )
+        conn.commit()
+
+
+def _get_vapid_config() -> Dict[str, str]:
+    global _VAPID_CACHE
+    if _VAPID_CACHE is not None:
+        return _VAPID_CACHE
+    _VAPID_CACHE = resolve_vapid_keys(_load_app_setting, _save_app_setting)
+    return _VAPID_CACHE
+
+
+def _dispatch_web_push_rows(
+    sub_rows: List[Any],
+    title: str,
+    body: str,
+    url: str = "./index.html",
+    tag: str = "neseli-notification",
+) -> Dict[str, int]:
+    if not sub_rows:
+        return {"push_sent": 0, "push_failed": 0, "expired_removed": 0}
+    vapid = _get_vapid_config()
+    priv = vapid.get("private_key", "")
+    subj = vapid.get("subject", "mailto:bilgi@neselimatematik.com")
+
+    def _send_one(row: Any) -> Tuple[int, bool, bool]:
+        ok, expired, _ = send_web_push_message(
+            endpoint=row["endpoint"],
+            p256dh=row["p256dh"],
+            auth=row["auth"],
+            title=title,
+            body=body,
+            url=url,
+            tag=tag,
+            vapid_private_key=priv,
+            vapid_subject=subj,
+        )
+        return int(row["id"]), ok, expired
+
+    sent = 0
+    failed = 0
+    expired_ids: List[int] = []
+    with ThreadPoolExecutor(max_workers=min(6, len(sub_rows))) as pool:
+        for sub_id, ok, expired in pool.map(_send_one, sub_rows):
+            if ok:
+                sent += 1
+            else:
+                failed += 1
+                if expired:
+                    expired_ids.append(sub_id)
+
+    if expired_ids:
+        try:
+            with get_db_connection() as conn:
+                conn.executemany("DELETE FROM push_subscriptions WHERE id = ?", [(sid,) for sid in expired_ids])
+                conn.commit()
+        except Exception:
+            pass
+
+    return {"push_sent": sent, "push_failed": failed, "expired_removed": len(expired_ids)}
+
+
+@app.get("/notifications/push/vapid-public-key")
+def get_push_vapid_public_key():
+    vapid = _get_vapid_config()
+    return {
+        "configured": bool(vapid.get("public_key") and vapid.get("private_key")),
+        "public_key": vapid.get("public_key", ""),
+        "subject": vapid.get("subject", ""),
+    }
+
+
+@app.get("/notifications/push/status")
+def get_member_push_status(user: dict = Depends(require_user)):
+    vapid = _get_vapid_config()
+    status_info = get_written_exam_status()
+    ensure_student_period_notification(user, status_info)
+    notifications = get_user_notifications(user["id"])
+    with get_db_connection() as conn:
+        row = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM push_subscriptions WHERE user_id = ? AND is_active = 1",
+            (user["id"],),
+        ).fetchone()
+        device_count = int(row["cnt"] if row else 0)
+    return {
+        "subscribed": device_count > 0,
+        "device_count": device_count,
+        "vapid_configured": bool(vapid.get("public_key") and vapid.get("private_key")),
+        "notifications": notifications,
+        "unread_count": sum(1 for n in notifications if not n["is_read"]),
+    }
+
+
+@app.post("/notifications/push/subscribe")
+def subscribe_member_push(payload: PushSubscribeRequest, user: dict = Depends(require_user)):
+    endpoint = payload.endpoint.strip()
+    if not (endpoint.startswith("https://") or endpoint.startswith("http://localhost")):
+        raise HTTPException(status_code=400, detail="Geçersiz bildirim uç noktası (HTTPS gereklidir).")
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    lang = (payload.lang or "tr").strip().lower()[:10]
+    ua = (payload.user_agent or "").strip()[:300]
+
+    with get_db_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO push_subscriptions
+                (user_id, endpoint, p256dh, auth, user_agent, lang, is_active, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+            ON CONFLICT(endpoint) DO UPDATE SET
+                user_id = excluded.user_id,
+                p256dh = excluded.p256dh,
+                auth = excluded.auth,
+                user_agent = excluded.user_agent,
+                lang = excluded.lang,
+                is_active = 1,
+                updated_at = excluded.updated_at
+            """,
+            (user["id"], endpoint, payload.keys.p256dh.strip(), payload.keys.auth.strip(), ua, lang, now_iso, now_iso),
+        )
+        row = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM push_subscriptions WHERE user_id = ? AND is_active = 1",
+            (user["id"],),
+        ).fetchone()
+        conn.commit()
+        device_count = int(row["cnt"] if row else 1)
+
+    return {
+        "status": "ok",
+        "subscribed": True,
+        "device_count": device_count,
+        "message": "Ekran bildirimleri bu cihazda etkinleştirildi.",
+    }
+
+
+@app.post("/notifications/push/unsubscribe")
+def unsubscribe_member_push(payload: PushUnsubscribeRequest, user: dict = Depends(require_user)):
+    with get_db_connection() as conn:
+        if payload.endpoint and payload.endpoint.strip():
+            conn.execute(
+                "DELETE FROM push_subscriptions WHERE user_id = ? AND endpoint = ?",
+                (user["id"], payload.endpoint.strip()),
+            )
+        else:
+            conn.execute("DELETE FROM push_subscriptions WHERE user_id = ?", (user["id"],))
+        row = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM push_subscriptions WHERE user_id = ? AND is_active = 1",
+            (user["id"],),
+        ).fetchone()
+        conn.commit()
+        device_count = int(row["cnt"] if row else 0)
+
+    return {
+        "status": "ok",
+        "subscribed": device_count > 0,
+        "device_count": device_count,
+        "message": "Ekran bildirimleri kapatıldı.",
+    }
+
+
+@app.post("/notifications/push/test")
+def send_member_self_test_push(user: dict = Depends(require_user)):
+    now_iso = datetime.now(timezone.utc).isoformat()
+    first_name = (user.get("name") or "Öğrenci").split()[0]
+    title = "Neş'eli Matematik • Ekran Bildirimi Aktif 🔔"
+    body = f"Harika {first_name}! Yazılı haftası, yeni denemeler ve çalışma hatırlatmaları artık ekranına gelecek."
+
+    with get_db_connection() as conn:
+        sub_rows = conn.execute(
+            "SELECT id, user_id, endpoint, p256dh, auth FROM push_subscriptions WHERE user_id = ? AND is_active = 1",
+            (user["id"],),
+        ).fetchall()
+        conn.execute(
+            """
+            INSERT INTO student_notifications
+                (user_id, email, period_key, title, message, channel, status, is_read, created_at)
+            VALUES (?, ?, 'push_test', ?, ?, 'in_app', 'sent', 0, ?)
+            """,
+            (user["id"], user.get("email"), title, body, now_iso),
+        )
+        conn.commit()
+
+    stats = _dispatch_web_push_rows(
+        sub_rows,
+        title=title,
+        body=body,
+        url="./index.html",
+        tag="neseli-self-test",
+    )
+    return {
+        "status": "ok",
+        "title": title,
+        "body": body,
+        "devices_targeted": len(sub_rows),
+        **stats,
+    }
+
+
+@app.post("/notifications/push/send")
+def admin_broadcast_screen_notification(
+    payload: AdminPushBroadcastRequest,
+    x_admin_key: Optional[str] = Header(default=None),
+):
+    expected_key = os.getenv("ADMIN_NOTIFY_KEY", "").strip()
+    if not expected_key or not x_admin_key or not hmac.compare_digest(x_admin_key.strip(), expected_key):
+        raise HTTPException(status_code=403, detail="Yönetici anahtarı geçersiz veya tanımlı değil.")
+
+    if not payload.bypass_quiet_hours and not is_within_tr_notification_window():
+        raise HTTPException(
+            status_code=409,
+            detail="KVKK/İletişim kuralı gereği toplu ekran bildirimleri TR 09:00-20:00 aralığında gönderilir (acil gönderim için bypass_quiet_hours=true kullanın).",
+        )
+
+    title = payload.title.strip()
+    message = payload.message.strip()
+    target_url = (payload.url or "./index.html").strip()
+    tag = (payload.tag or "neseli-broadcast").strip()
+    now_iso = datetime.now(timezone.utc).isoformat()
+    period_key = f"broadcast_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}"
+
+    with get_db_connection() as conn:
+        if payload.user_id:
+            target_users = conn.execute(
+                "SELECT id, email FROM users WHERE id = ?",
+                (payload.user_id,),
+            ).fetchall()
+        elif payload.level and payload.level.strip():
+            target_users = conn.execute(
+                """
+                SELECT DISTINCT u.id, u.email
+                FROM users u
+                INNER JOIN exam_attempts ea ON ea.user_id = u.id
+                WHERE ea.level = ?
+                """,
+                (payload.level.strip(),),
+            ).fetchall()
+        else:
+            target_users = conn.execute("SELECT id, email FROM users").fetchall()
+
+        user_ids = [int(u["id"]) for u in target_users]
+        for u in target_users:
+            conn.execute(
+                """
+                INSERT INTO student_notifications
+                    (user_id, email, period_key, title, message, channel, status, is_read, created_at)
+                VALUES (?, ?, ?, ?, ?, 'in_app', 'sent', 0, ?)
+                """,
+                (u["id"], u["email"], period_key, title, message, now_iso),
+            )
+        conn.commit()
+
+        if user_ids:
+            placeholders = ",".join("?" for _ in user_ids)
+            sub_rows = conn.execute(
+                f"SELECT id, user_id, endpoint, p256dh, auth FROM push_subscriptions WHERE is_active = 1 AND user_id IN ({placeholders})",
+                user_ids,
+            ).fetchall()
+        else:
+            sub_rows = []
+
+    push_stats = _dispatch_web_push_rows(
+        sub_rows,
+        title=title,
+        body=message,
+        url=target_url,
+        tag=tag,
+    )
+
+    return {
+        "status": "ok",
+        "period_key": period_key,
+        "target_users": len(user_ids),
+        "in_app_saved": len(user_ids),
+        "devices_targeted": len(sub_rows),
+        **push_stats,
     }
 
 
@@ -2681,6 +3051,12 @@ def api_health():
             "/written-exams/notify-all",
             "/notifications/my",
             "/notifications/read-all",
+            "/notifications/push/vapid-public-key",
+            "/notifications/push/status",
+            "/notifications/push/subscribe",
+            "/notifications/push/unsubscribe",
+            "/notifications/push/test",
+            "/notifications/push/send",
             "/get-questions/{level}?lang={tr|en|ku|de|ar|zh}",
             "/translate-questions/",
             "/check-answer/",
