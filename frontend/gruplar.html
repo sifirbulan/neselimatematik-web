@@ -105,26 +105,37 @@
       <img src="logo-nav.png" alt="Neş'eli Matematik">
       <span>Neş'eli Matematik — Tüm Gruplar</span>
     </div>
-    <a href="index.html" class="back-btn">← Ana Sayfa</a>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <select id="languageSelect" aria-label="Language" data-no-translate style="background:#0f2847;color:#fff;border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:4px 10px;font-size:0.85rem;">
+        <option value="tr">Türkçe</option>
+        <option value="ku">Kurdî</option>
+        <option value="en">English</option>
+        <option value="de">Deutsch</option>
+        <option value="ar">العربية</option>
+        <option value="zh">中文</option>
+      </select>
+      <a href="index.html" class="back-btn">← Ana Sayfa</a>
+    </div>
   </header>
 
   <main class="groups-grid">
     <div class="group-tile">
-      <a class="group-tile-label" href="sirin.html">🐣 Şirin Grubu ↗</a>
+      <a class="group-tile-label" href="sirin.html" data-translate="groupSirin">🐣 Şirin Grubu ↗</a>
       <iframe src="sirin.html" title="Şirin Grubu"></iframe>
     </div>
     <div class="group-tile">
-      <a class="group-tile-label" href="neseli.html">🎈 Neş'eli Grubu ↗</a>
+      <a class="group-tile-label" href="neseli.html" data-translate="groupNeseli">🎈 Neş'eli Grubu ↗</a>
       <iframe src="neseli.html" title="Neş'eli Grubu"></iframe>
     </div>
     <div class="group-tile">
-      <a class="group-tile-label" href="tatli.html">🍬 Tatlı Grubu ↗</a>
+      <a class="group-tile-label" href="tatli.html" data-translate="groupTatli">🍬 Tatlı Grubu ↗</a>
       <iframe src="tatli.html" title="Tatlı Grubu"></iframe>
     </div>
     <div class="group-tile">
-      <a class="group-tile-label" href="zirve.html">🚀 Zirve Grubu ↗</a>
+      <a class="group-tile-label" href="zirve.html" data-translate="groupZirve">🚀 Zirve Grubu ↗</a>
       <iframe src="zirve.html" title="Zirve Grubu"></iframe>
     </div>
   </main>
+  <script src="translations.js"></script>
 </body>
 </html>

@@ -36,6 +36,21 @@ LESSON_INTENT_KEYWORDS = (
     "price",
     "teacher",
     "expert",
+    "unterricht",
+    "nachhilfe",
+    "probestunde",
+    "lehrer",
+    "waney",
+    "mamoste",
+    "درس",
+    "دروس",
+    "تجريبي",
+    "معلم",
+    "خبير",
+    "课程",
+    "试听",
+    "老师",
+    "一对一",
 )
 
 NURTURE_ONLY_KEYWORDS = (
@@ -49,8 +64,20 @@ NURTURE_ONLY_KEYWORDS = (
     "hayır",
     "hayir",
     "just pdf",
+    "only pdf",
     "later",
     "no thanks",
+    "nur pdf",
+    "nur info",
+    "später",
+    "nein",
+    "tenê pdf",
+    "فقط pdf",
+    "لاحقا",
+    "لا شكرا",
+    "只要pdf",
+    "稍后",
+    "不用了",
 )
 
 GOAL_OPTIONS = [
@@ -184,7 +211,47 @@ def build_handoff_summary(exam_context: Dict[str, Any], slots: Dict[str, Any], m
     return "\n".join(lines)
 
 
-def build_initial_greeting(exam_context: Dict[str, Any]) -> Dict[str, Any]:
+_LANG_LABELS = {
+    "tr": "Turkish",
+    "en": "English",
+    "ku": "Kurdish (Kurmanji)",
+    "de": "German",
+    "ar": "Arabic",
+    "zh": "Simplified Chinese",
+}
+
+
+def _localize_advisor_result(
+    res: Dict[str, Any],
+    lang: str,
+    translate_fn: Optional[Any] = None,
+) -> Dict[str, Any]:
+    safe_lang = (lang or "tr").strip().lower()
+    if safe_lang == "tr" or not translate_fn:
+        return res
+    texts: List[str] = []
+    if res.get("reply"):
+        texts.append(str(res["reply"]))
+    qrs = [str(x) for x in (res.get("quick_replies") or []) if x]
+    texts.extend(qrs)
+    if not texts:
+        return res
+    try:
+        tmap = translate_fn(texts, safe_lang) or {}
+        if res.get("reply"):
+            res["reply"] = tmap.get(res["reply"], res["reply"])
+        if qrs:
+            res["quick_replies"] = [tmap.get(x, x) for x in qrs]
+    except Exception:
+        pass
+    return res
+
+
+def build_initial_greeting(
+    exam_context: Dict[str, Any],
+    lang: str = "tr",
+    translate_fn: Optional[Any] = None,
+) -> Dict[str, Any]:
     name = str(exam_context.get("student_name") or "Öğrenci").strip()
     level_label = str(exam_context.get("level_label") or exam_context.get("level") or "").strip()
     group_name = str(exam_context.get("group_name") or "").strip()
@@ -193,37 +260,42 @@ def build_initial_greeting(exam_context: Dict[str, Any]) -> Dict[str, Any]:
     weak_note = f" Özellikle {weak} küçük destekle hızlı net artışı yakalayabilirsin." if weak else ""
 
     reply = (
-        f"Merhaba {name}! 👋 Ben Neş'eli AI Eğitim Danışmanı.\n"
+        f"Merhaba {name}! 👋 Ben Neş AI Eğitim Danışmanı.\n"
         f"{level_label} sınav sonucunu inceledim: %{score_pct} başarı ({group_name}) ve detaylı PDF raporun hazır.{weak_note}\n\n"
         f"Seni doğru yönlendirebilmem için temel hedefin nedir?"
     )
-    return {
+    res = {
         "reply": reply,
         "stage": "QUALIFYING",
         "ready_for_human": False,
-        "quick_replies": GOAL_OPTIONS,
+        "quick_replies": list(GOAL_OPTIONS),
         "slots": {},
         "handoff_summary": "",
         "provider": "gemini" if is_gemini_configured() else "rule_engine",
     }
+    return _localize_advisor_result(res, lang, translate_fn)
 
 
 def _call_gemini_advisor(
     exam_context: Dict[str, Any],
     messages: List[Dict[str, str]],
     slots: Dict[str, Any],
+    lang: str = "tr",
 ) -> Optional[Dict[str, Any]]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         return None
     model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
     weak = _extract_weak_area(exam_context)
+    safe_lang = (lang or "tr").strip().lower()
+    lang_label = _LANG_LABELS.get(safe_lang, "Turkish")
     system_prompt = (
-        "Sen 'Neş'eli Matematik' platformunun sıcak, güven veren, kısa ve net konuşan Yapay Zeka Eğitim Danışmanısın. "
+        "Sen 'Neş' platformunun sıcak, güven veren, kısa ve net konuşan Yapay Zeka Eğitim Danışmanısın. "
         "Görevin: Öğrencinin/velinin sınav sonucunu yorumlamak, hedefini, ders tercihini (ücretsiz deneme dersi / birebir / küçük grup) "
         "ve uygun gün-saat aralığını öğrenmek. Kullanıcı henüz sadece bilgi istiyorsa gerçek öğretmeni meşgul etme; "
         "yalnızca ders, deneme dersi, paket veya kayıt aşamasına geçtiğinde ready_for_human=true yap. "
-        "Yanıtların en fazla 3-4 kısa cümle olsun, Türkçe ve sade yaz. "
+        f"CRITICAL LANGUAGE RULE: Write 'reply' and 'quick_replies' strictly in {lang_label} (code: {safe_lang}), max 3-4 short sentences. "
+        "NEVER translate the brand word 'Neş' — always keep 'Neş' unchanged in every language. "
         f"Öğrenci Bağlamı: Ad={exam_context.get('student_name')}, Seviye={exam_context.get('level_label')}, "
         f"Grup={exam_context.get('group_name')}, Başarı=%{exam_context.get('score_pct')}, "
         f"Net={exam_context.get('net_score')}, Doğru={exam_context.get('correct_count')}, "
@@ -276,6 +348,8 @@ def run_advisor_turn(
     exam_context: Dict[str, Any],
     messages: List[Dict[str, str]],
     prev_slots: Optional[Dict[str, Any]] = None,
+    lang: str = "tr",
+    translate_fn: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """Gemini API varsa onu kullanır; yoksa akıllı ön-eleme motoruyla kesintisiz yanıt üretir."""
     slots = _detect_slots_from_messages(messages, prev_slots)
@@ -287,7 +361,7 @@ def run_advisor_turn(
     low_last = last_user_msg.lower()
 
     # Önce Gemini dene (anahtar tanımlıysa)
-    gem = _call_gemini_advisor(exam_context, messages, slots)
+    gem = _call_gemini_advisor(exam_context, messages, slots, lang=lang)
     if gem:
         for k in ("goal", "lesson_format", "availability"):
             if gem.get(k) and not slots.get(k):
@@ -313,21 +387,25 @@ def run_advisor_turn(
     name = str(exam_context.get("student_name") or "Öğrenci").strip()
     weak = _extract_weak_area(exam_context)
 
-    if any(k in low_last for k in ("ücret", "ucret", "fiyat", "kaç tl", "kac tl")):
+    if any(k in low_last for k in ("ücret", "ucret", "fiyat", "kaç tl", "kac tl", "price", "cost", "preis", "سعر", "价格")):
         reply = (
             "Ders ücretlerimiz birebir veya küçük grup programına ve haftalık ders saatine göre belirleniyor; "
             "ilk tanışma ve seviye değerlendirme dersimiz tamamen ücretsiz. "
             "Ücretsiz deneme dersi veya program tercihinizi seçerseniz gerçek uzmanımıza özetinizle birlikte hemen aktarabilirim."
         )
-        return {
-            "reply": reply,
-            "stage": "QUALIFYING",
-            "ready_for_human": False,
-            "quick_replies": FORMAT_OPTIONS,
-            "slots": slots,
-            "handoff_summary": "",
-            "provider": "rule_engine",
-        }
+        return _localize_advisor_result(
+            {
+                "reply": reply,
+                "stage": "QUALIFYING",
+                "ready_for_human": False,
+                "quick_replies": list(FORMAT_OPTIONS),
+                "slots": slots,
+                "handoff_summary": "",
+                "provider": "rule_engine",
+            },
+            lang,
+            translate_fn,
+        )
 
     if slots.get("nurture_only") and not slots.get("wants_lesson"):
         reply = (
@@ -335,18 +413,22 @@ def run_advisor_turn(
             "Yazılı haftaları yaklaştığında ücretsiz yeni denemeler için tekrar bekliyoruz. "
             "İstediğin zaman aşağıdan deneme dersi talep edebilirsin."
         )
-        return {
-            "reply": reply,
-            "stage": "NURTURING",
-            "ready_for_human": False,
-            "quick_replies": ["Ücretsiz Deneme Dersi İstiyorum", "Birebir Özel Ders"],
-            "slots": slots,
-            "handoff_summary": "",
-            "provider": "rule_engine",
-        }
+        return _localize_advisor_result(
+            {
+                "reply": reply,
+                "stage": "NURTURING",
+                "ready_for_human": False,
+                "quick_replies": ["Ücretsiz Deneme Dersi İstiyorum", "Birebir Özel Ders"],
+                "slots": slots,
+                "handoff_summary": "",
+                "provider": "rule_engine",
+            },
+            lang,
+            translate_fn,
+        )
 
     # Kullanıcı ders aşamasına geçti ve uygun zamanı da verdiyse (veya direkt uzman/deneme dersi istediyse) -> İNSAN DEVRİ!
-    explicit_handoff = any(k in low_last for k in ("gerçek uzman", "uzmana bağla", "uzmanla görüş", "hemen başla"))
+    explicit_handoff = any(k in low_last for k in ("gerçek uzman", "uzmana bağla", "uzmanla görüş", "hemen başla", "human expert", "real teacher"))
     if (slots.get("wants_lesson") and slots.get("availability")) or explicit_handoff:
         if not slots.get("lesson_format"):
             slots["lesson_format"] = "Ücretsiz Deneme Dersi"
@@ -356,15 +438,19 @@ def run_advisor_turn(
             "Artık ders planlaması ve ücretsiz deneme dersi için gerçek eğitim uzmanımız devreye girebilir. "
             "Aşağıdaki butona dokunduğunda görüşme özetin ve PDF raporun doğrudan uzmanımıza iletilecek."
         )
-        return {
-            "reply": reply,
-            "stage": "LESSON_READY",
-            "ready_for_human": True,
-            "quick_replies": [],
-            "slots": slots,
-            "handoff_summary": summary,
-            "provider": "rule_engine",
-        }
+        return _localize_advisor_result(
+            {
+                "reply": reply,
+                "stage": "LESSON_READY",
+                "ready_for_human": True,
+                "quick_replies": [],
+                "slots": slots,
+                "handoff_summary": summary,
+                "provider": "rule_engine",
+            },
+            lang,
+            translate_fn,
+        )
 
     # Ders istiyor ama henüz uygun gün/saat vermedi -> uygun zamanı sor
     if slots.get("wants_lesson") and not slots.get("availability"):
@@ -373,15 +459,19 @@ def run_advisor_turn(
             f"Süper seçim! {fmt} için {weak or 'eksik konularına'} özel bir çalışma planı çıkarabiliriz. "
             "Gerçek uzmanımıza aktarmadan önce hangi gün/saat aralığı sizin için daha uygun?"
         )
-        return {
-            "reply": reply,
-            "stage": "QUALIFYING",
-            "ready_for_human": False,
-            "quick_replies": SCHEDULE_OPTIONS,
-            "slots": slots,
-            "handoff_summary": "",
-            "provider": "rule_engine",
-        }
+        return _localize_advisor_result(
+            {
+                "reply": reply,
+                "stage": "QUALIFYING",
+                "ready_for_human": False,
+                "quick_replies": list(SCHEDULE_OPTIONS),
+                "slots": slots,
+                "handoff_summary": "",
+                "provider": "rule_engine",
+            },
+            lang,
+            translate_fn,
+        )
 
     # Hedef seçildi ama ders formatı henüz seçilmedi -> ders tercihini sor
     if slots.get("goal") and not slots.get("lesson_format"):
@@ -389,27 +479,35 @@ def run_advisor_turn(
             f"Anladım, hedefiniz: {slots['goal']}. 🎯 "
             "Sınav raporuna göre planlama yapabilmem için hangi seçeneği tercih edersiniz?"
         )
-        return {
-            "reply": reply,
-            "stage": "QUALIFYING",
-            "ready_for_human": False,
-            "quick_replies": FORMAT_OPTIONS,
-            "slots": slots,
-            "handoff_summary": "",
-            "provider": "rule_engine",
-        }
+        return _localize_advisor_result(
+            {
+                "reply": reply,
+                "stage": "QUALIFYING",
+                "ready_for_human": False,
+                "quick_replies": list(FORMAT_OPTIONS),
+                "slots": slots,
+                "handoff_summary": "",
+                "provider": "rule_engine",
+            },
+            lang,
+            translate_fn,
+        )
 
     # Genel serbest soru cevabı -> hedef/ders sorusuna yönlendir
     reply = (
         f"Teşekkürler {name}! {weak or 'Sınav analizine'} göre bireysel bir yol haritası oluşturabiliriz. "
         "Ücretsiz deneme dersi veya ders programı düşünür müsünüz, yoksa şimdilik sadece PDF raporunu mu incelemek istersiniz?"
     )
-    return {
-        "reply": reply,
-        "stage": "QUALIFYING",
-        "ready_for_human": False,
-        "quick_replies": FORMAT_OPTIONS,
-        "slots": slots,
-        "handoff_summary": "",
-        "provider": "rule_engine",
-    }
+    return _localize_advisor_result(
+        {
+            "reply": reply,
+            "stage": "QUALIFYING",
+            "ready_for_human": False,
+            "quick_replies": list(FORMAT_OPTIONS),
+            "slots": slots,
+            "handoff_summary": "",
+            "provider": "rule_engine",
+        },
+        lang,
+        translate_fn,
+    )

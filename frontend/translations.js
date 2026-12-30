@@ -102,6 +102,29 @@ const TRANSLATIONS = {
     footerText: "Durumunuzu değerlendirmemiz için uzmanımızla iletişime geçiniz.",
     footerCopy: "© 2026 Neş'eli Matematik | Her seviyeye uygun öğrenme dünyası",
     footerCorporate: "🏢 Kurumsal (Okul / Kurs / Şirket)",
+    menuPro: "👑 Neş'eli Pro Paketleri",
+    footerPro: "👑 Neş'eli Pro Paketleri",
+    footerPrivacy: "Gizlilik Politikası & KVKK",
+    tymmHeroRibbon: "🇹🇷 2026–2027 MEB Türkiye Yüzyılı Maarif Modeli (TYMM) • MAB1–MAB5 Beceri Ölçümü",
+    proModalTitle: "👑 Neş'eli Pro Paketleri",
+    proModalDesc: "İlk seviye belirleme sınavı her zaman ücretsizdir. Sınırsız detaylı A4 PDF analizleri, 4 dönem Yazılı Haftası provaları ve AI çalışma planı için Google Play üzerinden 1 dokunuşla Pro'ya geçebilirsin.",
+    proCodeTitle: "🎟️ Pro Erişim Kodu veya Kurum Kodun Var mı?",
+    proCodePlaceholder: "Örn: NES-1A2B3C veya PILOT-9F3A",
+    proCodeBtn: "Aktifleştir",
+    proCorpLink: "Kurumsal Sayfasını İncele →",
+    proPrivacyLink: "Gizlilik & İade Koşulları",
+    orgClearBtn: "Çıkış",
+    writtenFloatTag: "YAZILI",
+    tymmPanelTitle: "🇹🇷 Türkiye Yüzyılı Maarif Modeli (TYMM) Alan Becerileri Karnesi",
+    tymmDirectBadge: "2026–2027 TYMM Doğrudan Uygulama",
+    tymmAlignedBadge: "TYMM Beceri Uyumlu Ölçme Modeli",
+    tymmDirectDetail: "Bu sınıf düzeyi MEB Türkiye Yüzyılı Maarif Modeli (TYMM) öğretim programı ile birebir uyumludur.",
+    tymmAlignedDetail: "Sınav müfredatı korunurken sonuçlar MEB TYMM MAB1–MAB5 alan becerileri çerçevesinde analiz edilir.",
+    mab1Name: "Matematiksel Muhakeme",
+    mab2Name: "Matematiksel Problem Çözme",
+    mab3Name: "Matematiksel Temsil",
+    mab4Name: "Veri ile Çalışma ve Karar Verme",
+    mab5Name: "Algoritma ve Stratejik İşlem",
     whatsappExpert: "📱 Uzmanla WhatsApp’tan Görüş",
     backHome: "← Ana Sayfaya Dön",
     goToGroupSuffix: "sayfasına git →",
@@ -232,9 +255,9 @@ const TRANSLATIONS = {
     examCountdownGo: "Başlıyoruz! 🚀"
   },
   en: {
-    pageTitle: "Joyful Math",
-    brandName: "Joyful Math",
-    heroTitle: "💗 Joyful Math",
+    pageTitle: "Neş Math",
+    brandName: "Neş Math",
+    heroTitle: "💗 Neş Math",
     subtitle: "Select your class, start the test, and discover your level!",
     chooseLevelTitle: "Select Your Class / Level",
     daisyHeading: "Select your grade to determine your level",
@@ -331,8 +354,31 @@ const TRANSLATIONS = {
     saveButton: "Save & Chat with AI Advisor 🤖",
     restartTest: "Try Again 🔁",
     footerText: "Contact our expert team for your evaluation.",
-    footerCopy: "© 2026 Joyful Math | A learning world for every level",
+    footerCopy: "© 2026 Neş Math | A learning world for every level",
     footerCorporate: "🏢 Corporate (Schools / Companies)",
+    menuPro: "👑 Neş Pro Plans",
+    footerPro: "👑 Neş Pro Plans",
+    footerPrivacy: "Privacy Policy & Data Protection",
+    tymmHeroRibbon: "🇹🇷 2026–2027 MEB Maarif Model (TYMM) • MAB1–MAB5 Competency Assessment",
+    proModalTitle: "👑 Neş Pro Plans",
+    proModalDesc: "Your first placement exam is always free. Upgrade to Neş Pro in 1 tap via Google Play for unlimited A4 PDF reports, 4-term Written Exam mocks, and AI study plans.",
+    proCodeTitle: "🎟️ Have a Pro Access Code or School Code?",
+    proCodePlaceholder: "e.g. NES-1A2B3C or PILOT-9F3A",
+    proCodeBtn: "Activate",
+    proCorpLink: "Explore Corporate Solutions →",
+    proPrivacyLink: "Privacy & Refund Policy",
+    orgClearBtn: "Leave",
+    writtenFloatTag: "EXAMS",
+    tymmPanelTitle: "🇹🇷 Maarif Model (TYMM) Mathematical Competencies Card",
+    tymmDirectBadge: "2026–2027 Direct TYMM Curriculum",
+    tymmAlignedBadge: "TYMM Skill-Aligned Assessment",
+    tymmDirectDetail: "This grade level directly aligns with the MEB Maarif Model (TYMM) curriculum.",
+    tymmAlignedDetail: "Exam curriculum is preserved while results are analyzed via MEB TYMM MAB1–MAB5 skills.",
+    mab1Name: "Mathematical Reasoning",
+    mab2Name: "Mathematical Problem Solving",
+    mab3Name: "Mathematical Representation",
+    mab4Name: "Data & Decision Making",
+    mab5Name: "Algorithmic & Strategic Computation",
     whatsappExpert: "📱 Chat with an Expert on WhatsApp",
     backHome: "← Back to Home",
     goToGroupSuffix: "page →",
@@ -344,7 +390,7 @@ const TRANSLATIONS = {
     alertFillForm: "Please fill in all fields.",
     alertSaved: "Your info has been saved! Our experts will contact you soon. 📞",
     alertSavedLocalWarning: "Could not save to the database, but WhatsApp was opened.",
-    savePdfHint: "📄 When you submit, your PDF exam report is generated and Neş'eli AI Education Advisor starts pre-assessment; a real expert steps in when you are ready for lessons.",
+    savePdfHint: "📄 When you submit, your PDF exam report is generated and Neş AI Education Advisor starts pre-assessment; a real expert steps in when you are ready for lessons.",
     savePreparingPdf: "Preparing your PDF exam report...",
     alertSavedPdfReady: "Your info has been saved and your PDF report is ready! Complete the short chat with the AI Advisor below to connect with a real expert for lessons.",
     alertSavedPdfEmailSent: "Your info has been saved! Your PDF exam report was emailed to our expert team and your inbox, and added to WhatsApp.",
@@ -353,7 +399,7 @@ const TRANSLATIONS = {
     shareResultPdfNativeBtn: "📎 Share PDF File",
     alertConsentRequired: "Please confirm the consent checkbox to continue.",
     kvkkConsentLabel: "I give explicit consent for my exam results to be reviewed by our AI and human education advisors (with parental consent if under 18).",
-    aiAdvisorTitle: "Neş'eli AI Education Advisor",
+    aiAdvisorTitle: "Neş AI Education Advisor",
     aiStageQualifying: "Pre-Assessment",
     aiStageNurturing: "Info Only",
     aiStageReady: "Lesson Stage • Ready for Expert",
@@ -384,7 +430,7 @@ const TRANSLATIONS = {
     notifRefreshBtn: "↻ Refresh",
     notifOpenAllBtn: "View Notifications",
     groupSirin: "🐣 Cute Group",
-    groupNeseli: "🎈 Joyful Group",
+    groupNeseli: "🎈 Neş Group",
     groupTatli: "🍬 Sweet Group",
     groupZirve: "🚀 Summit Group",
     adviceHeading: "📘 Advice:",
@@ -392,7 +438,7 @@ const TRANSLATIONS = {
     sirinTip1: "🕒 Dedicate 15 minutes every day just to review.",
     sirinTip2: "📘 Set small and steady goals.",
     sirinTip3: "🌟 Start easy and grow to love challenges!",
-    neseliDesc: "You are in the Joyful Group! You are positive and energetic. Making study time enjoyable will unlock your full potential!",
+    neseliDesc: "You are in the Neş Group! You are positive and energetic. Making study time enjoyable will unlock your full potential!",
     neseliTip1: "🎯 Break lessons into short, fun sessions.",
     neseliTip2: "🎧 Review topics with relaxing background music.",
     neseliTip3: "💡 Smile while learning and set a small daily goal!",
@@ -433,14 +479,14 @@ const TRANSLATIONS = {
     writtenExamSubscribedQueued: "✅ Your email has been saved! In-app alerts are active; emails will be sent automatically once SMTP is configured.",
     writtenExamLockedToast: "Exam Week is currently inactive. Check the schedule for the next opening date.",
     pwaBannerBadge: "APP",
-    pwaBannerTitle: "Install Joyful Math like an app on your PC, phone, or tablet!",
+    pwaBannerTitle: "Install Neş Math like an app on your PC, phone, or tablet!",
     pwaBannerSubtitle: "One click to keep it always ready on your home screen or desktop.",
     pwaInstallBtn: "⬇️ Install on Device",
     pwaNavInstallBtn: "📲 Install App",
     pwaLaterBtn: "Later",
-    pwaInstalledMsg: "🎉 Joyful Math has been installed on your device!",
+    pwaInstalledMsg: "🎉 Neş Math has been installed on your device!",
     pwaGuideTitle: "📲 Install as an App on Your Device",
-    pwaGuideIntro: "Install Joyful Math on your computer, phone, or tablet so you can open it anytime like a native app:",
+    pwaGuideIntro: "Install Neş Math on your computer, phone, or tablet so you can open it anytime like a native app:",
     pwaGuideDirectReady: "Your browser supports 1-click install! Click the button below to install right away.",
     pwaGuideDirectBtn: "⬇️ Install Now",
     pwaGuideIosTitle: "📱 iPhone / iPad (Safari)",
@@ -463,9 +509,9 @@ const TRANSLATIONS = {
     examCountdownGo: "Go! 🚀"
   },
   ku: {
-    pageTitle: "Matematîka Kêfxweş",
-    brandName: "Matematîka Kêfxweş",
-    heroTitle: "💗 Matematîka Kêfxweş",
+    pageTitle: "Neş Matematîk",
+    brandName: "Neş Matematîk",
+    heroTitle: "💗 Neş Matematîk",
     subtitle: "Pola xwe hilbijêre, testê dest pê bike û asta xwe bibîne!",
     chooseLevelTitle: "Pola / Asta Xwe Hilbijêre",
     daisyHeading: "Ji bo diyarkirina astê pola xwe hilbijêre",
@@ -562,8 +608,31 @@ const TRANSLATIONS = {
     saveButton: "Tomar Bike û bi Şêwirmendê AI re Biaxive 🤖",
     restartTest: "Dîsa Biceribîne 🔁",
     footerText: "Ji bo nirxandina rewşa xwe bi pisporê me re têkilî daynin.",
-    footerCopy: "© 2026 Matematîka Kêfxweş | Cîhana fêrbûnê ji bo her astê",
+    footerCopy: "© 2026 Neş Matematîk | Cîhana fêrbûnê ji bo her astê",
     footerCorporate: "🏢 Sazî (Dibistan / Kûrs / Şîrket)",
+    menuPro: "👑 Pakêtên Neş Pro",
+    footerPro: "👑 Pakêtên Neş Pro",
+    footerPrivacy: "Siyaseta Nepenîtiyê & KVKK",
+    tymmHeroRibbon: "🇹🇷 2026–2027 Modela Maarîfê (TYMM) • Pîvandina Şiyanên MAB1–MAB5",
+    proModalTitle: "👑 Pakêtên Neş Pro",
+    proModalDesc: "Ezmûna yekem her tim belaş e. Ji bo raporên PDF yên bêsînor, provayên ezmûnên nivîskî û plana AI, bi yek klîkê derbasî Neş Pro bibe.",
+    proCodeTitle: "🎟️ Koda Gihîştina Pro an Koda Saziyê heye?",
+    proCodePlaceholder: "Mînak: NES-1A2B3C an PILOT-9F3A",
+    proCodeBtn: "Çalak bike",
+    proCorpLink: "Rûpela Saziyê Bibîne →",
+    proPrivacyLink: "Şertên Nepenîtiyê & Vegerandinê",
+    orgClearBtn: "Derkeve",
+    writtenFloatTag: "NIVÎSKÎ",
+    tymmPanelTitle: "🇹🇷 Karneya Şiyanên Matematîkê ya Modela Maarîfê (TYMM)",
+    tymmDirectBadge: "2026–2027 Bikaranîna Rasterast a TYMM",
+    tymmAlignedBadge: "Modela Pîvandina Li Gorî Şiyanên TYMM",
+    tymmDirectDetail: "Ev pola rasterast li gorî bernameya MEB TYMM ye.",
+    tymmAlignedDetail: "Mufredata ezmûnê tê parastin û encam bi şiyanên MAB1–MAB5 têne analîzkirin.",
+    mab1Name: "Rêzkirina Mantiqî ya Matematîkî",
+    mab2Name: "Çareserkirina Pirsgirêkên Matematîkî",
+    mab3Name: "Nûnertiya Matematîkî",
+    mab4Name: "Xebata bi Daneyan û Biryardan",
+    mab5Name: "Algorîtma û Hesabkirina Stratejîk",
     whatsappExpert: "📱 Bi Pisporî re li ser WhatsAppê Biaxivin",
     backHome: "← Vegere Malperê",
     goToGroupSuffix: "rûpelê →",
@@ -615,7 +684,7 @@ const TRANSLATIONS = {
     notifRefreshBtn: "↻ Nû Bike",
     notifOpenAllBtn: "Agahdariyan Bibîne",
     groupSirin: "🐣 Koma Şêrîn",
-    groupNeseli: "🎈 Koma Kêfxweş",
+    groupNeseli: "🎈 Koma Neş",
     groupTatli: "🍬 Koma Xweş",
     groupZirve: "🚀 Koma Lûtkeyê",
     adviceHeading: "📘 Şîret:",
@@ -623,7 +692,7 @@ const TRANSLATIONS = {
     sirinTip1: "🕒 Her roj 15 deqîqe ji bo dubarekirinê veqetîne.",
     sirinTip2: "📘 Armancên biçûk û domdar diyar bike.",
     sirinTip3: "🌟 Ji hêsan dest pê bike û ber bi dijwar ve biçe!",
-    neseliDesc: "Tu di Koma Kêfxweş de yî! Tu kesekî pozîtîf û enerjîk î. Heke xwendinê xweş bikî dê potansiyela te derkeve holê!",
+    neseliDesc: "Tu di Koma Neş de yî! Tu kesekî pozîtîf û enerjîk î. Heke xwendinê xweş bikî dê potansiyela te derkeve holê!",
     neseliTip1: "🎯 Dersan li beşên kurt û xweş parve bike.",
     neseliTip2: "🎧 Bi muzîka aram re mijaran dubare bike.",
     neseliTip3: "💡 Dema fêr dibî bikene û her roj armancek biçûk deyne!",
@@ -664,14 +733,14 @@ const TRANSLATIONS = {
     writtenExamSubscribedQueued: "✅ E-nameya te hate tomarkirin! Agahdariya nav malperê çalak e; dema SMTP were sazkirin e-name jî dê bixweber were şandin.",
     writtenExamLockedToast: "Hefteya Nivîskî niha neçalak e. Tu dikarî salnameyê û dîroka bê bibînî.",
     pwaBannerBadge: "SEPAN",
-    pwaBannerTitle: "Matematîka Kêfxweş wekî bernameyê li komputer, telefon an tableta xwe daxîne!",
+    pwaBannerTitle: "Neş Matematîk wekî bernameyê li komputer, telefon an tableta xwe daxîne!",
     pwaBannerSubtitle: "Bi yek tikandinê saz bike û her dem li ser ekrana xwe bigihîje.",
     pwaInstallBtn: "⬇️ Li Cîhazê Saz Bike",
     pwaNavInstallBtn: "📲 Sepanê Daxîne",
     pwaLaterBtn: "Paşê",
-    pwaInstalledMsg: "🎉 Matematîka Kêfxweş li cîhaza te hate sazkirin!",
+    pwaInstalledMsg: "🎉 Neş Matematîk li cîhaza te hate sazkirin!",
     pwaGuideTitle: "📲 Wekî Sepanê li Cîhazê Saz Bike",
-    pwaGuideIntro: "Tu dikarî Matematîka Kêfxweş li komputer, telefon an tableta xwe saz bikî da ku her dem amade be:",
+    pwaGuideIntro: "Tu dikarî Neş Matematîk li komputer, telefon an tableta xwe saz bikî da ku her dem amade be:",
     pwaGuideDirectReady: "Geroka te sazkirina rasterast piştgirî dike! Ji bo sazkirinê li bişkoka jêr bitikîne.",
     pwaGuideDirectBtn: "⬇️ Niha Saz Bike",
     pwaGuideIosTitle: "📱 iPhone / iPad (Safari)",
@@ -694,9 +763,9 @@ const TRANSLATIONS = {
     examCountdownGo: "Dest pê bike! 🚀"
   },
   de: {
-    pageTitle: "Fröhliche Mathematik",
-    brandName: "Fröhliche Mathematik",
-    heroTitle: "💗 Fröhliche Mathematik",
+    pageTitle: "Neş Mathematik",
+    brandName: "Neş Mathematik",
+    heroTitle: "💗 Neş Mathematik",
     subtitle: "Wähle deine Klasse, starte den Test und entdecke dein Niveau!",
     chooseLevelTitle: "Wähle deine Klasse / Stufe",
     daisyHeading: "Wähle deine Klasse, um dein Niveau zu bestimmen",
@@ -793,8 +862,31 @@ const TRANSLATIONS = {
     saveButton: "Speichern & mit KI-Berater chatten 🤖",
     restartTest: "Nochmal versuchen 🔁",
     footerText: "Kontaktieren Sie unseren Experten zur Bewertung.",
-    footerCopy: "© 2026 Fröhliche Mathematik | Lernen für jedes Niveau",
+    footerCopy: "© 2026 Neş Mathematik | Lernen für jedes Niveau",
     footerCorporate: "🏢 Institutionen (Schulen / Firmen)",
+    menuPro: "👑 Neş Pro Pakete",
+    footerPro: "👑 Neş Pro Pakete",
+    footerPrivacy: "Datenschutz & Richtlinien",
+    tymmHeroRibbon: "🇹🇷 2026–2027 MEB Maarif-Modell (TYMM) • MAB1–MAB5 Kompetenzmessung",
+    proModalTitle: "👑 Neş Pro Pakete",
+    proModalDesc: "Der erste Einstufungstest ist immer kostenlos. Wechsle mit 1 Klick über Google Play zu Neş Pro für unbegrenzte A4-PDF-Berichte, Klassenarbeits-Proben und KI-Lernpläne.",
+    proCodeTitle: "🎟️ Hast du einen Pro- oder Schulcode?",
+    proCodePlaceholder: "z. B. NES-1A2B3C oder PILOT-9F3A",
+    proCodeBtn: "Aktivieren",
+    proCorpLink: "Schul- & Firmenlösungen ansehen →",
+    proPrivacyLink: "Datenschutz & Widerruf",
+    orgClearBtn: "Beenden",
+    writtenFloatTag: "KLAUSUR",
+    tymmPanelTitle: "🇹🇷 Maarif-Modell (TYMM) Kompetenz-Zeugnis",
+    tymmDirectBadge: "2026–2027 Direkter TYMM-Lehrplan",
+    tymmAlignedBadge: "TYMM-Kompetenzorientierte Auswertung",
+    tymmDirectDetail: "Diese Klassenstufe entspricht direkt dem MEB Maarif-Modell (TYMM).",
+    tymmAlignedDetail: "Der Prüfungslehrplan bleibt erhalten, die Auswertung erfolgt nach MAB1–MAB5.",
+    mab1Name: "Mathematisches Argumentieren",
+    mab2Name: "Mathematisches Problemlösen",
+    mab3Name: "Mathematisches Darstellen",
+    mab4Name: "Daten & Entscheidungen",
+    mab5Name: "Algorithmisches & Strategisches Rechnen",
     whatsappExpert: "📱 Mit einem Experten auf WhatsApp chatten",
     backHome: "← Zurück zur Startseite",
     goToGroupSuffix: "Seite →",
@@ -815,7 +907,7 @@ const TRANSLATIONS = {
     shareResultPdfNativeBtn: "📎 PDF-Datei teilen",
     alertConsentRequired: "Bitte bestätige das Einwilligungsfeld, um fortzufahren.",
     kvkkConsentLabel: "Ich willige ausdrücklich in die Auswertung meiner Prüfungsergebnisse durch unseren KI- und Fachberater ein (unter 18 Jahren mit Zustimmung der Eltern).",
-    aiAdvisorTitle: "Neş'eli KI-Bildungsberater",
+    aiAdvisorTitle: "Neş KI-Bildungsberater",
     aiStageQualifying: "Vorberatung",
     aiStageNurturing: "Nur Information",
     aiStageReady: "Unterrichtsphase • Bereit für Experten",
@@ -846,7 +938,7 @@ const TRANSLATIONS = {
     notifRefreshBtn: "↻ Aktualisieren",
     notifOpenAllBtn: "Benachrichtigungen ansehen",
     groupSirin: "🐣 Niedliche Gruppe",
-    groupNeseli: "🎈 Fröhliche Gruppe",
+    groupNeseli: "🎈 Neş Gruppe",
     groupTatli: "🍬 Süße Gruppe",
     groupZirve: "🚀 Spitzengruppe",
     adviceHeading: "📘 Tipp:",
@@ -854,7 +946,7 @@ const TRANSLATIONS = {
     sirinTip1: "🕒 Nimm dir jeden Tag 15 Minuten zum Wiederholen.",
     sirinTip2: "📘 Setze dir kleine, beständige Ziele.",
     sirinTip3: "🌟 Starte leicht und wachse mit den Aufgaben!",
-    neseliDesc: "Du bist in der Fröhlichen Gruppe! Mit deiner positiven Energie macht Lernen noch mehr Spaß!",
+    neseliDesc: "Du bist in der Neş Gruppe! Mit deiner positiven Energie macht Lernen noch mehr Spaß!",
     neseliTip1: "🎯 Teile den Stoff in kurze, angenehme Einheiten.",
     neseliTip2: "🎧 Wiederhole Themen mit entspannter Musik.",
     neseliTip3: "💡 Lächle beim Lernen und setze dir Tagesziele!",
@@ -895,14 +987,14 @@ const TRANSLATIONS = {
     writtenExamSubscribedQueued: "✅ Deine E-Mail wurde gespeichert! Die Website-Benachrichtigung ist aktiv; E-Mails werden automatisch versendet, sobald SMTP eingerichtet ist.",
     writtenExamLockedToast: "Die Klassenarbeitswoche ist derzeit nicht aktiv. Sieh dir den Zeitplan für den nächsten Termin an.",
     pwaBannerBadge: "APP",
-    pwaBannerTitle: "Installiere Fröhliche Mathematik wie eine App auf PC, Smartphone oder Tablet!",
+    pwaBannerTitle: "Installiere Neş Mathematik wie eine App auf PC, Smartphone oder Tablet!",
     pwaBannerSubtitle: "Ein Klick genügt – immer direkt auf deinem Startbildschirm verfügbar.",
     pwaInstallBtn: "⬇️ Auf Gerät installieren",
     pwaNavInstallBtn: "📲 App installieren",
     pwaLaterBtn: "Später",
-    pwaInstalledMsg: "🎉 Fröhliche Mathematik wurde auf deinem Gerät installiert!",
+    pwaInstalledMsg: "🎉 Neş Mathematik wurde auf deinem Gerät installiert!",
     pwaGuideTitle: "📲 Als App auf dem Gerät installieren",
-    pwaGuideIntro: "Installiere Fröhliche Mathematik auf Computer, Smartphone oder Tablet für schnellen Zugriff:",
+    pwaGuideIntro: "Installiere Neş Mathematik auf Computer, Smartphone oder Tablet für schnellen Zugriff:",
     pwaGuideDirectReady: "Dein Browser unterstützt die Direktinstallation! Klicke unten zum Starten.",
     pwaGuideDirectBtn: "⬇️ Jetzt installieren",
     pwaGuideIosTitle: "📱 iPhone / iPad (Safari)",
@@ -925,9 +1017,9 @@ const TRANSLATIONS = {
     examCountdownGo: "Los geht's! 🚀"
   },
   ar: {
-    pageTitle: "الرياضيات المرحة",
-    brandName: "الرياضيات المرحة",
-    heroTitle: "💗 الرياضيات المرحة",
+    pageTitle: "Neş للرياضيات",
+    brandName: "Neş للرياضيات",
+    heroTitle: "💗 Neş للرياضيات",
     subtitle: "اختر صفك، ابدأ الاختبار، واكتشف مستواك!",
     chooseLevelTitle: "اختر صفك / مستواك",
     daisyHeading: "حدد صفك لتحديد مستواك",
@@ -1024,8 +1116,31 @@ const TRANSLATIONS = {
     saveButton: "احفظ وتحدث مع مستشار الذكاء الاصطناعي 🤖",
     restartTest: "أعد المحاولة 🔁",
     footerText: "تواصل مع خبيرنا لتقييم مستواك.",
-    footerCopy: "© 2026 الرياضيات المرحة | عالم التعلم لكل المستويات",
+    footerCopy: "© 2026 Neş للرياضيات | عالم التعلم لكل المستويات",
     footerCorporate: "🏢 المؤسسات (المدارس / الشركات)",
+    menuPro: "👑 باقات Neş Pro",
+    footerPro: "👑 باقات Neş Pro",
+    footerPrivacy: "سياسة الخصوصية وحماية البيانات",
+    tymmHeroRibbon: "🇹🇷 نموذج المعارف التركي 2026–2027 (TYMM) • قياس مهارات MAB1–MAB5",
+    proModalTitle: "👑 باقات Neş Pro",
+    proModalDesc: "الاختبار الأول مجاني دائمًا. قم بالترقية إلى Neş Pro بنقرة واحدة عبر Google Play للحصول على تقارير PDF غير محدودة واختبارات فصلية وخطط ذكاء اصطناعي.",
+    proCodeTitle: "🎟️ هل لديك رمز Neş Pro أو رمز مؤسسة؟",
+    proCodePlaceholder: "مثال: NES-1A2B3C أو PILOT-9F3A",
+    proCodeBtn: "تفعيل",
+    proCorpLink: "استكشف حلول المؤسسات →",
+    proPrivacyLink: "الخصوصية وسياسة الاسترداد",
+    orgClearBtn: "خروج",
+    writtenFloatTag: "اختبارات",
+    tymmPanelTitle: "🇹🇷 بطاقة مهارات الرياضيات لنموذج المعارف (TYMM)",
+    tymmDirectBadge: "تطبيق مباشر لنموذج TYMM 2026–2027",
+    tymmAlignedBadge: "تقييم متوافق مع مهارات TYMM",
+    tymmDirectDetail: "يتوافق هذا الصف مباشرة مع منهج نموذج المعارف (TYMM).",
+    tymmAlignedDetail: "يُحافظ على منهج الامتحان مع تحليل النتائج وفق مهارات MAB1–MAB5.",
+    mab1Name: "الاستدلال الرياضي",
+    mab2Name: "حل المشكلات الرياضية",
+    mab3Name: "التمثيل والنمذجة الرياضية",
+    mab4Name: "البيانات واتخاذ القرار",
+    mab5Name: "التفكير الخوارزمي والعمليات الاستراتيجية",
     whatsappExpert: "📱 تحدث مع خبير عبر واتساب",
     backHome: "← العودة إلى الرئيسية",
     goToGroupSuffix: "صفحة ←",
@@ -1085,7 +1200,7 @@ const TRANSLATIONS = {
     sirinTip1: "🕒 خصص 15 دقيقة يوميًا للمراجعة فقط.",
     sirinTip2: "📘 حدد أهدافًا صغيرة ومستمرة.",
     sirinTip3: "🌟 ابدأ بالسهل واستمتع بالتحديات!",
-    neseliDesc: "أنت في المجموعة المرحة! طاقتك الإيجابية تجعل التعلم أكثر متعة وإبداعًا!",
+    neseliDesc: "أنت في مجموعة Neş! طاقتك الإيجابية تجعل التعلم أكثر متعة وإبداعًا!",
     neseliTip1: "🎯 قسّم الدروس إلى أجزاء قصيرة وممتعة.",
     neseliTip2: "🎧 راجع المواضيع مع موسيقى هادئة.",
     neseliTip3: "💡 ابتسم أثناء التعلم وحدد هدفًا يوميًا صغيرًا!",
@@ -1126,14 +1241,14 @@ const TRANSLATIONS = {
     writtenExamSubscribedQueued: "✅ تم حفظ بريدك الإلكتروني! إشعارات الموقع مفعلة، وسيتم إرسال البريد تلقائيًا عند إعداد SMTP.",
     writtenExamLockedToast: "أسبوع الامتحانات غير نشط حاليًا. يمكنك الاطلاع على المواعيد القادمة.",
     pwaBannerBadge: "تطبيق",
-    pwaBannerTitle: "ثبّت «الرياضيات المرحة» كتطبيق على جهازك (الكمبيوتر، الهاتف، الجهاز اللوحي)!",
+    pwaBannerTitle: "ثبّت «Neş للرياضيات» كتطبيق على جهازك (الكمبيوتر، الهاتف، الجهاز اللوحي)!",
     pwaBannerSubtitle: "تثبيت بنقرة واحدة ليظل دائمًا على شاشتك الرئيسية.",
     pwaInstallBtn: "⬇️ تثبيت على الجهاز",
     pwaNavInstallBtn: "📲 تثبيت التطبيق",
     pwaLaterBtn: "لاحقًا",
-    pwaInstalledMsg: "🎉 تم تثبيت الرياضيات المرحة على جهازك بنجاح!",
+    pwaInstalledMsg: "🎉 تم تثبيت Neş للرياضيات على جهازك بنجاح!",
     pwaGuideTitle: "📲 التثبيت كتطبيق على الجهاز",
-    pwaGuideIntro: "يمكنك تثبيت الرياضيات المرحة على الكمبيوتر أو الهاتف أو الجهاز اللوحي لفتحها كبرنامج دائم:",
+    pwaGuideIntro: "يمكنك تثبيت Neş للرياضيات على الكمبيوتر أو الهاتف أو الجهاز اللوحي لفتحها كبرنامج دائم:",
     pwaGuideDirectReady: "متصفحك يدعم التثبيت المباشر بنقرة واحدة! اضغط الزر أدناه الآن.",
     pwaGuideDirectBtn: "⬇️ تثبيت الآن",
     pwaGuideIosTitle: "📱 iPhone / iPad (Safari)",
@@ -1156,9 +1271,9 @@ const TRANSLATIONS = {
     examCountdownGo: "ابدأ! 🚀"
   },
   zh: {
-    pageTitle: "快乐数学",
-    brandName: "快乐数学",
-    heroTitle: "💗 快乐数学",
+    pageTitle: "Neş 数学",
+    brandName: "Neş 数学",
+    heroTitle: "💗 Neş 数学",
     subtitle: "选择你的班级，开始测试，发现你的水平！",
     chooseLevelTitle: "选择你的班级 / 级别",
     daisyHeading: "请选择你的年级以确定水平",
@@ -1255,8 +1370,31 @@ const TRANSLATIONS = {
     saveButton: "保存并与 AI 顾问对话 🤖",
     restartTest: "再试一次 🔁",
     footerText: "联系专家评估您的学习情况。",
-    footerCopy: "© 2026 快乐数学 | 适合每个阶段的学习世界",
+    footerCopy: "© 2026 Neş 数学 | 适合每个阶段的学习世界",
     footerCorporate: "🏢 机构合作（学校 / 培训 / 企业）",
+    menuPro: "👑 Neş Pro 套餐",
+    footerPro: "👑 Neş Pro 套餐",
+    footerPrivacy: "隐私政策与数据保护",
+    tymmHeroRibbon: "🇹🇷 2026–2027 教育模型 (TYMM) • MAB1–MAB5 核心能力测评",
+    proModalTitle: "👑 Neş Pro 套餐",
+    proModalDesc: "首次水平测试永久免费。通过 Google Play 一键升级 Neş Pro，解锁无限次 A4 PDF 报告、四学期期中期末模拟与 AI 学习规划。",
+    proCodeTitle: "🎟️ 拥有 Neş Pro 兑换码或学校机构码？",
+    proCodePlaceholder: "例如：NES-1A2B3C 或 PILOT-9F3A",
+    proCodeBtn: "立即激活",
+    proCorpLink: "查看学校与企业方案 →",
+    proPrivacyLink: "隐私与退款条款",
+    orgClearBtn: "退出",
+    writtenFloatTag: "期中期末",
+    tymmPanelTitle: "🇹🇷 Maarif 模型 (TYMM) 数学核心能力报告",
+    tymmDirectBadge: "2026–2027 TYMM 直接适配年级",
+    tymmAlignedBadge: "TYMM 能力维度测评模型",
+    tymmDirectDetail: "本年级直接对应最新 TYMM 教学大纲。",
+    tymmAlignedDetail: "保留原考试大纲，同时按 MAB1–MAB5 能力模型深度分析。",
+    mab1Name: "数学推理",
+    mab2Name: "数学问题解决",
+    mab3Name: "数学表征与建模",
+    mab4Name: "数据分析与决策",
+    mab5Name: "算法与策略运算",
     whatsappExpert: "📱 在 WhatsApp 上咨询专家",
     backHome: "← 返回首页",
     goToGroupSuffix: "页面 →",
@@ -1277,7 +1415,7 @@ const TRANSLATIONS = {
     shareResultPdfNativeBtn: "📎 分享 PDF 文件",
     alertConsentRequired: "请勾选同意框以继续。",
     kvkkConsentLabel: "我明确同意由我们的 AI 及真人教育顾问评估我的考试成绩并提供咨询（未满 18 岁须经家长同意）。",
-    aiAdvisorTitle: "Neş'eli AI 教育顾问",
+    aiAdvisorTitle: "Neş AI 教育顾问",
     aiStageQualifying: "初步评估",
     aiStageNurturing: "仅了解信息",
     aiStageReady: "课程阶段 • 可转接真人专家",
@@ -1308,7 +1446,7 @@ const TRANSLATIONS = {
     notifRefreshBtn: "↻ 刷新",
     notifOpenAllBtn: "查看通知",
     groupSirin: "🐣 可爱组",
-    groupNeseli: "🎈 快乐组",
+    groupNeseli: "🎈 Neş 组",
     groupTatli: "🍬 甜美组",
     groupZirve: "🚀 巅峰组",
     adviceHeading: "📘 建议：",
@@ -1316,7 +1454,7 @@ const TRANSLATIONS = {
     sirinTip1: "🕒 每天抽出 15 分钟专门复习。",
     sirinTip2: "📘 设定小而稳定的目标。",
     sirinTip3: "🌟 从简单开始，逐步爱上挑战！",
-    neseliDesc: "你在快乐组！你积极又有活力，让学习变得有趣能释放你的潜力！",
+    neseliDesc: "你在 Neş 组！你积极又有活力，让学习变得有趣能释放你的潜力！",
     neseliTip1: "🎯 把课程分成短小有趣的小段。",
     neseliTip2: "🎧 可以在轻松的音乐中复习。",
     neseliTip3: "💡 保持微笑学习，每天设定一个小目标！",
@@ -1357,14 +1495,14 @@ const TRANSLATIONS = {
     writtenExamSubscribedQueued: "✅ 你的邮箱已保存！站内状态通知已开启，SMTP 配置完成后将自动发送邮件。",
     writtenExamLockedToast: "考试周当前未开放，请查看日程了解下次开放时间。",
     pwaBannerBadge: "应用安装",
-    pwaBannerTitle: "将“快乐数学”像应用一样安装到你的电脑、手机或平板！",
+    pwaBannerTitle: "将“Neş 数学”像应用一样安装到你的电脑、手机或平板！",
     pwaBannerSubtitle: "一键安装，随时在桌面直接打开。",
     pwaInstallBtn: "⬇️ 安装到设备",
     pwaNavInstallBtn: "📲 安装应用",
     pwaLaterBtn: "稍后",
-    pwaInstalledMsg: "🎉 快乐数学已成功安装到你的设备！",
+    pwaInstalledMsg: "🎉 Neş 数学已成功安装到你的设备！",
     pwaGuideTitle: "📲 安装到电脑 / 手机 / 平板",
-    pwaGuideIntro: "将快乐数学添加到主屏幕或桌面，随时像独立程序一样一键打开：",
+    pwaGuideIntro: "将 Neş 数学添加到主屏幕或桌面，随时像独立程序一样一键打开：",
     pwaGuideDirectReady: "你的浏览器支持一键安装！点击下方按钮即可立即安装。",
     pwaGuideDirectBtn: "⬇️ 立即安装",
     pwaGuideIosTitle: "📱 iPhone / iPad (Safari)",
@@ -1433,10 +1571,216 @@ function applyLanguage(lang) {
   window.dispatchEvent(new CustomEvent("languagechange-app", { detail: { lang: safeLang } }));
 }
 
+// === Evrensel Otomatik DOM Çevirici (Neş markasını her dilde sabit tutar) ===
+const _DOM_ORIG_TEXT = new WeakMap();
+const _DOM_SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "SVG", "CANVAS", "CODE", "PRE", "TEXTAREA", "OPTION"]);
+let _domTranslateSeq = 0;
+let _domApplying = false;
+let _domObserver = null;
+let _domObserveTimer = null;
+
+function _resolveTranslateApiBase() {
+  return window.location.protocol === "file:" || window.location.port === "5501"
+    ? "http://127.0.0.1:8000"
+    : window.location.origin;
+}
+
+function _loadDomCache(lang) {
+  try {
+    return JSON.parse(sessionStorage.getItem(`nes_dom_tr_v2_${lang}`) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function _saveDomCache(lang, cacheObj) {
+  try {
+    const keys = Object.keys(cacheObj);
+    if (keys.length > 600) {
+      const trimmed = {};
+      keys.slice(-500).forEach((k) => { trimmed[k] = cacheObj[k]; });
+      sessionStorage.setItem(`nes_dom_tr_v2_${lang}`, JSON.stringify(trimmed));
+      return;
+    }
+    sessionStorage.setItem(`nes_dom_tr_v2_${lang}`, JSON.stringify(cacheObj));
+  } catch {
+    // sessiz devam et
+  }
+}
+
+function _shouldTranslateRawText(raw) {
+  const s = String(raw || "").trim();
+  if (s.length < 2) return false;
+  if (!/[a-zA-ZçğıöşüÇĞİÖŞÜ]{2,}/.test(s)) return false;
+  if (/^(Neş|NEŞ|MAB[1-5]|PDF|CSV|KVKK|TRY|TL|OK|Pro|TYMM|LGS|TYT|AYT|KPSS|DGS|ALES|WhatsApp|Google Play)$/i.test(s)) return false;
+  if (/^https?:\/\//i.test(s) || /^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(s)) return false;
+  return true;
+}
+
+const _DOM_SKIP_IDS = new Set([
+  "languageSelect",
+  "question-text",
+  "optionsGrid",
+  "question-analysis",
+  "aiAdvisorMessages",
+  "aiAdvisorQuickReplies",
+  "proPlansGrid",
+]);
+
+function _isInsideSkippedSubtree(el) {
+  let cur = el;
+  while (cur && cur.nodeType === 1) {
+    if (_DOM_SKIP_TAGS.has(cur.tagName)) return true;
+    if (cur.id && _DOM_SKIP_IDS.has(cur.id)) return true;
+    if (cur.hasAttribute("data-no-translate") || cur.hasAttribute("data-translate")) return true;
+    cur = cur.parentElement;
+  }
+  return false;
+}
+
+async function translatePageDom(lang, rootEl = document.body) {
+  const safeLang = TRANSLATIONS[lang] ? lang : "tr";
+  if (!rootEl) return;
+  const mySeq = ++_domTranslateSeq;
+
+  const textNodes = [];
+  const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement;
+    if (!parent || _isInsideSkippedSubtree(parent)) continue;
+    const orig = _DOM_ORIG_TEXT.has(node) ? _DOM_ORIG_TEXT.get(node) : node.nodeValue;
+    if (!_DOM_ORIG_TEXT.has(node)) {
+      _DOM_ORIG_TEXT.set(node, orig);
+    }
+    if (_shouldTranslateRawText(orig)) {
+      textNodes.push({ node, orig });
+    }
+  }
+
+  const attrItems = [];
+  rootEl.querySelectorAll("input[placeholder], textarea[placeholder], [title]").forEach((el) => {
+    if (_isInsideSkippedSubtree(el)) return;
+    if (el.hasAttribute("placeholder") && !el.hasAttribute("data-translate-placeholder")) {
+      const origP = el.dataset.origPlaceholder ?? el.getAttribute("placeholder") ?? "";
+      if (el.dataset.origPlaceholder === undefined) el.dataset.origPlaceholder = origP;
+      if (_shouldTranslateRawText(origP)) attrItems.push({ el, attr: "placeholder", orig: origP });
+    }
+    if (el.hasAttribute("title") && !el.hasAttribute("data-translate-title")) {
+      const origT = el.dataset.origTitle ?? el.getAttribute("title") ?? "";
+      if (el.dataset.origTitle === undefined) el.dataset.origTitle = origT;
+      if (_shouldTranslateRawText(origT)) attrItems.push({ el, attr: "title", orig: origT });
+    }
+  });
+
+  if (safeLang === "tr") {
+    _domApplying = true;
+    try {
+      textNodes.forEach(({ node: n, orig }) => {
+        if (n.nodeValue !== orig) n.nodeValue = orig;
+      });
+      attrItems.forEach(({ el, attr, orig }) => {
+        if (el.getAttribute(attr) !== orig) el.setAttribute(attr, orig);
+      });
+    } finally {
+      _domApplying = false;
+    }
+    return;
+  }
+
+  const cache = _loadDomCache(safeLang);
+  const missingSet = new Set();
+  const trimList = [];
+  textNodes.forEach(({ orig }) => {
+    const trimmed = orig.trim();
+    trimList.push(trimmed);
+    if (!cache[trimmed]) missingSet.add(trimmed);
+  });
+  attrItems.forEach(({ orig }) => {
+    const trimmed = orig.trim();
+    if (!cache[trimmed]) missingSet.add(trimmed);
+  });
+
+  const missing = Array.from(missingSet);
+  if (missing.length > 0) {
+    const apiBase = _resolveTranslateApiBase();
+    const chunkSize = 90;
+    for (let i = 0; i < missing.length; i += chunkSize) {
+      if (mySeq !== _domTranslateSeq) return;
+      const slice = missing.slice(i, i + chunkSize);
+      try {
+        const res = await fetch(`${apiBase}/translate-texts/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ target_lang: safeLang, texts: slice }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const tmap = (data && data.translations) || {};
+          Object.keys(tmap).forEach((k) => {
+            if (tmap[k]) cache[k] = tmap[k];
+          });
+        }
+      } catch {
+        // ağ hatasında sessiz devam et
+      }
+    }
+    _saveDomCache(safeLang, cache);
+  }
+
+  if (mySeq !== _domTranslateSeq) return;
+  _domApplying = true;
+  try {
+    textNodes.forEach(({ node: n, orig }) => {
+      const trimmed = orig.trim();
+      const translated = cache[trimmed];
+      if (!translated) return;
+      const lead = orig.match(/^\s*/)[0];
+      const trail = orig.match(/\s*$/)[0];
+      const nextVal = `${lead}${translated}${trail}`;
+      if (n.nodeValue !== nextVal) n.nodeValue = nextVal;
+    });
+    attrItems.forEach(({ el, attr, orig }) => {
+      const translated = cache[orig.trim()];
+      if (translated && el.getAttribute(attr) !== translated) {
+        el.setAttribute(attr, translated);
+      }
+    });
+  } finally {
+    _domApplying = false;
+  }
+}
+
+function ensureDomMutationTranslator() {
+  if (_domObserver || !document.body || typeof MutationObserver === "undefined") return;
+  _domObserver = new MutationObserver(() => {
+    if (_domApplying) return;
+    const lang = getCurrentLang();
+    if (lang === "tr") return;
+    clearTimeout(_domObserveTimer);
+    _domObserveTimer = setTimeout(() => {
+      if (!_domApplying && getCurrentLang() !== "tr") {
+        translatePageDom(getCurrentLang(), document.body);
+      }
+    }, 180);
+  });
+  _domObserver.observe(document.body, { childList: true, subtree: true });
+}
+
+const _origApplyLanguage = applyLanguage;
+applyLanguage = function (lang) {
+  _origApplyLanguage(lang);
+  const safeLang = TRANSLATIONS[lang] ? lang : "tr";
+  translatePageDom(safeLang, document.body);
+  if (safeLang !== "tr") ensureDomMutationTranslator();
+};
+
 window.TRANSLATIONS = TRANSLATIONS;
 window.getCurrentLang = getCurrentLang;
 window.t = t;
 window.applyLanguage = applyLanguage;
+window.translatePageDom = translatePageDom;
+window.translateDynamicRegion = (el) => translatePageDom(getCurrentLang(), el || document.body);
 
 document.addEventListener("DOMContentLoaded", () => {
   const savedLang = getCurrentLang();

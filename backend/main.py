@@ -79,7 +79,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-_SYNC_SKIP_PATHS = {"/translate-questions/", "/check-answer/"}
+_SYNC_SKIP_PATHS = {"/translate-questions/", "/translate-texts/", "/check-answer/"}
 
 
 @app.middleware("http")
@@ -594,6 +594,7 @@ class AdvisorChatRequest(BaseModel):
     pdf_token: Optional[str] = Field(default="", max_length=1500)
     student_email: Optional[str] = Field(default="", max_length=160)
     student_phone: Optional[str] = Field(default="", max_length=40)
+    lang: Optional[str] = Field(default="tr", max_length=10)
 
 
 class QuestionItem(BaseModel):
@@ -609,6 +610,11 @@ class QuestionItem(BaseModel):
 class TranslateQuestionsRequest(BaseModel):
     target_lang: str
     questions: List[QuestionItem]
+
+
+class TranslateTextsRequest(BaseModel):
+    target_lang: str = Field(default="tr", max_length=12)
+    texts: List[str] = Field(default_factory=list, max_length=180)
 
 
 # === OAuth 2.0 Yapılandırma & Yardımcılar ===
@@ -1227,6 +1233,32 @@ def _fetch_translation_remote(text: str, target_lang: str) -> Optional[str]:
     return None
 
 
+_NES_UPPER_RE = re.compile(r"(?<!\w)NEŞ(?!\w)")
+_NES_BRAND_RE = re.compile(r"(?<!\w)Neş(?:['’]eli|eli)?(?!\w)")
+_RESTORE_UPPER_RE = re.compile(r"x\s*nes\s*upper\s*x", re.I)
+_RESTORE_BRAND_RE = re.compile(r"x\s*nes\s*brand\s*x", re.I)
+
+
+def _protect_nes_brand(text: str) -> str:
+    if not text or ("Neş" not in text and "NEŞ" not in text):
+        return text
+    out = _NES_UPPER_RE.sub("XNESUPPERX", text)
+    out = _NES_BRAND_RE.sub("XNESBRANDX", out)
+    return out
+
+
+def _restore_nes_brand(text: str) -> str:
+    if not text:
+        return text
+    out = _RESTORE_UPPER_RE.sub("NEŞ", text)
+    out = _RESTORE_BRAND_RE.sub("Neş", out)
+    return out
+
+
+def _has_nes_brand(text: str) -> bool:
+    return bool(text and (_NES_UPPER_RE.search(text) or _NES_BRAND_RE.search(text)))
+
+
 def translate_batch(texts: List[str], target_lang: str) -> Dict[str, str]:
     lang = (target_lang or "tr").strip().lower()
     unique_texts = list(dict.fromkeys(t for t in texts if t is not None))
@@ -1243,7 +1275,7 @@ def translate_batch(texts: List[str], target_lang: str) -> Dict[str, str]:
     need_db: List[str] = []
     for text in candidates:
         mem_val = _MEM_TRANSLATION_CACHE.get((text, lang))
-        if mem_val:
+        if mem_val and (not _has_nes_brand(text) or "Neş" in mem_val or "NEŞ" in mem_val):
             result[text] = mem_val
         else:
             need_db.append(text)
@@ -1269,55 +1301,60 @@ def translate_batch(texts: List[str], target_lang: str) -> Dict[str, str]:
         cached_map = {}
 
     for text in need_db:
-        if text in cached_map and cached_map[text]:
-            result[text] = cached_map[text]
-            _MEM_TRANSLATION_CACHE[(text, lang)] = cached_map[text]
+        cached_val = cached_map.get(text)
+        if cached_val and (not _has_nes_brand(text) or "Neş" in cached_val or "NEŞ" in cached_val):
+            result[text] = cached_val
+            _MEM_TRANSLATION_CACHE[(text, lang)] = cached_val
         else:
             missing.append(text)
 
     if not missing:
         return result
 
-    # 3) Toplu POST çeviri (20'şerli paketler halinde hızlı ve rate-limit dostu)
+    # 3) Toplu POST çeviri (Neş markasını koruyarak, 20'şerli paketler halinde)
+    protected_pairs = [(orig, _protect_nes_brand(orig)) for orig in missing]
     new_entries = []
-    still_missing: List[str] = []
+    still_missing: List[tuple[str, str]] = []
     chunk_size = 20
-    chunks = [missing[i : i + chunk_size] for i in range(0, len(missing), chunk_size)]
+    chunks = [protected_pairs[i : i + chunk_size] for i in range(0, len(protected_pairs), chunk_size)]
 
     if len(chunks) == 1:
-        chunk_res = _translate_chunk_clients5(chunks[0], lang)
-        for text in chunks[0]:
-            tr_val = chunk_res.get(text)
+        chunk_res = _translate_chunk_clients5([p for _, p in chunks[0]], lang)
+        for orig, prot in chunks[0]:
+            tr_val = chunk_res.get(prot)
             if tr_val:
-                result[text] = tr_val
-                _MEM_TRANSLATION_CACHE[(text, lang)] = tr_val
-                new_entries.append((text, lang, tr_val))
+                tr_val = _restore_nes_brand(tr_val)
+                result[orig] = tr_val
+                _MEM_TRANSLATION_CACHE[(orig, lang)] = tr_val
+                new_entries.append((orig, lang, tr_val))
             else:
-                still_missing.append(text)
+                still_missing.append((orig, prot))
     else:
         with ThreadPoolExecutor(max_workers=min(4, len(chunks))) as pool:
-            futs = [(ch, pool.submit(_translate_chunk_clients5, ch, lang)) for ch in chunks]
+            futs = [(ch, pool.submit(_translate_chunk_clients5, [p for _, p in ch], lang)) for ch in chunks]
             for ch, fut in futs:
                 chunk_res = fut.result()
-                for text in ch:
-                    tr_val = chunk_res.get(text)
+                for orig, prot in ch:
+                    tr_val = chunk_res.get(prot)
                     if tr_val:
-                        result[text] = tr_val
-                        _MEM_TRANSLATION_CACHE[(text, lang)] = tr_val
-                        new_entries.append((text, lang, tr_val))
+                        tr_val = _restore_nes_brand(tr_val)
+                        result[orig] = tr_val
+                        _MEM_TRANSLATION_CACHE[(orig, lang)] = tr_val
+                        new_entries.append((orig, lang, tr_val))
                     else:
-                        still_missing.append(text)
+                        still_missing.append((orig, prot))
 
     # 4) Toplu istekte çevrilemeyen kaldıysa tekil yedek sağlayıcıları dene
     if still_missing:
         with ThreadPoolExecutor(max_workers=4) as pool:
-            futures = {text: pool.submit(_fetch_translation_remote, text, lang) for text in still_missing}
-            for text, fut in futures.items():
+            futures = {orig: pool.submit(_fetch_translation_remote, prot, lang) for orig, prot in still_missing}
+            for orig, fut in futures.items():
                 translated = fut.result()
                 if translated:
-                    result[text] = translated
-                    _MEM_TRANSLATION_CACHE[(text, lang)] = translated
-                    new_entries.append((text, lang, translated))
+                    translated = _restore_nes_brand(translated)
+                    result[orig] = translated
+                    _MEM_TRANSLATION_CACHE[(orig, lang)] = translated
+                    new_entries.append((orig, lang, translated))
 
     if new_entries:
         try:
@@ -1488,6 +1525,18 @@ def get_questions(
 def translate_questions(payload: TranslateQuestionsRequest):
     raw_items = [q.model_dump() for q in payload.questions]
     return translate_question_list(raw_items, payload.target_lang)
+
+
+@app.post("/translate-texts/")
+def translate_texts(payload: TranslateTextsRequest):
+    safe_lang = (payload.target_lang or "tr").strip().lower()
+    if safe_lang not in SUPPORTED_LANGS:
+        safe_lang = "tr"
+    cleaned = [str(t)[:1200] for t in (payload.texts or [])[:180] if isinstance(t, str) and t.strip()]
+    if safe_lang == "tr" or not cleaned:
+        return {"lang": safe_lang, "translations": {t: t for t in cleaned}}
+    tmap = translate_batch(cleaned, safe_lang)
+    return {"lang": safe_lang, "translations": tmap}
 
 
 @app.post("/check-answer/")
@@ -1783,7 +1832,7 @@ def _serve_pdf_report(token: str, download: bool = False) -> Response:
         decoded = _decode_stateless_report_token(clean_token)
         if decoded:
             filename = build_safe_pdf_filename(decoded.get("student_name", ""), decoded.get("level", ""))
-            pdf_bytes = generate_exam_result_pdf(decoded, include_contact=False)
+            pdf_bytes = generate_exam_result_pdf(decoded, include_contact=False, translate_fn=translate_batch)
 
     if not pdf_bytes:
         raise HTTPException(status_code=404, detail="Sınav sonucu PDF raporu bulunamadı.")
@@ -1888,7 +1937,7 @@ def _notify_expert_qualified_handoff(
                 if decoded:
                     decoded["email"] = email
                     decoded["phone"] = phone
-                    pdf_bytes = generate_exam_result_pdf(decoded, include_contact=True)
+                    pdf_bytes = generate_exam_result_pdf(decoded, include_contact=True, translate_fn=translate_batch)
         if pdf_bytes:
             attachments = [(pdf_filename, pdf_bytes, "application", "pdf")]
     except Exception:
@@ -1941,7 +1990,7 @@ def register_student(data: RegisterRequest, request: Request):
     student_email_sent = False
 
     try:
-        public_pdf_bytes = generate_exam_result_pdf(report_dict, include_contact=False)
+        public_pdf_bytes = generate_exam_result_pdf(report_dict, include_contact=False, translate_fn=translate_batch)
         pdf_token = _encode_stateless_report_token(report_dict) or f"r-{secrets.token_urlsafe(18)}"
         with get_db_connection() as conn:
             conn.execute(
@@ -1987,7 +2036,7 @@ def register_student(data: RegisterRequest, request: Request):
             net_str = f"{report_dict['net_score']:.2f}".rstrip("0").rstrip(".")
             # AI danışman kapalıysa doğrudan uzmana gönder; açıksa yalnızca ders aşamasında devret
             if not data.use_ai_advisor:
-                expert_pdf_bytes = generate_exam_result_pdf(report_dict, include_contact=True)
+                expert_pdf_bytes = generate_exam_result_pdf(report_dict, include_contact=True, translate_fn=translate_batch)
                 expert_to = (
                     os.getenv("EXPERT_EMAIL", "").strip()
                     or os.getenv("SMTP_FROM", "").strip()
@@ -2039,11 +2088,13 @@ def register_student(data: RegisterRequest, request: Request):
         pass
 
     exam_context = _build_advisor_exam_context(report_dict)
+    report_lang = (report_dict.get("lang") or "tr").strip().lower()
+    exam_context["lang"] = report_lang
     advisor_session_id = ""
     advisor_init: Optional[Dict[str, Any]] = None
     if data.use_ai_advisor:
         advisor_session_id = f"adv_{secrets.token_urlsafe(12)}"
-        advisor_init = build_initial_greeting(exam_context)
+        advisor_init = build_initial_greeting(exam_context, lang=report_lang, translate_fn=translate_batch)
         init_messages = [{"role": "assistant", "content": advisor_init["reply"]}]
         try:
             with get_db_connection() as conn:
@@ -2131,8 +2182,11 @@ def advisor_chat(payload: AdvisorChatRequest):
 
     user_msg = payload.message.strip()
     messages.append({"role": "user", "content": user_msg})
+    chat_lang = (payload.lang or exam_context.get("lang") or "tr").strip().lower()
+    if chat_lang not in SUPPORTED_LANGS:
+        chat_lang = "tr"
 
-    result = run_advisor_turn(exam_context, messages, prev_slots)
+    result = run_advisor_turn(exam_context, messages, prev_slots, lang=chat_lang, translate_fn=translate_batch)
     messages.append({"role": "assistant", "content": result["reply"]})
 
     handoff_whatsapp_url = ""
@@ -3364,8 +3418,37 @@ def get_android_assetlinks():
 
 
 @app.get("/billing/plans")
-def get_billing_plans(user: Optional[dict] = Depends(get_optional_user)):
+def get_billing_plans(
+    lang: str = Query(default="tr"),
+    user: Optional[dict] = Depends(get_optional_user),
+):
     entitlements = _get_user_active_entitlements(user["id"]) if user else []
+    safe_lang = (lang or "tr").strip().lower()
+    if safe_lang not in SUPPORTED_LANGS:
+        safe_lang = "tr"
+
+    plans_out = PRO_PLANS_CATALOG
+    if safe_lang != "tr":
+        texts_to_tr: List[str] = []
+        for p in PRO_PLANS_CATALOG:
+            for k in ("title", "badge", "period_label", "intro_note"):
+                val = p.get(k)
+                if val:
+                    texts_to_tr.append(str(val))
+            for f in p.get("features") or []:
+                if f:
+                    texts_to_tr.append(str(f))
+        tmap = translate_batch(texts_to_tr, safe_lang)
+        plans_out = []
+        for p in PRO_PLANS_CATALOG:
+            np = dict(p)
+            for k in ("title", "badge", "period_label", "intro_note"):
+                if np.get(k):
+                    np[k] = tmap.get(str(np[k]), np[k])
+            if np.get("features"):
+                np["features"] = [tmap.get(str(f), f) for f in np["features"]]
+            plans_out.append(np)
+
     return {
         "currency": "TRY",
         "tax_model": "Google Play Billing (GVK 20/B uyumlu)",
@@ -3374,7 +3457,8 @@ def get_billing_plans(user: Optional[dict] = Depends(get_optional_user)):
         "android_package": os.getenv("ANDROID_APP_PACKAGE", "com.neselimatematik.app").strip(),
         "is_pro": len(entitlements) > 0,
         "active_entitlements": entitlements,
-        "plans": PRO_PLANS_CATALOG,
+        "plans": plans_out,
+        "lang": safe_lang,
     }
 
 
@@ -3547,14 +3631,39 @@ def get_corporate_organization_info(code: str):
 def get_corporate_sample_pdf(
     org_name: str = Query(default="Örnek Kurum Koleji", min_length=2, max_length=120),
     download: bool = Query(default=False),
+    lang: str = Query(default="tr"),
 ):
     brand = org_name.strip()[:120]
+    safe_lang = (lang or "tr").strip().lower()
+    if safe_lang not in SUPPORTED_LANGS:
+        safe_lang = "tr"
+    pdf_lang = "en" if safe_lang == "zh" else safe_lang
+
+    sample_answers = [
+        {"difficulty": "kolay", "tymm_skill_code": "MAB1", "question": "3x - 7 = 14 denkleminde x değeri kaçtır?", "chosen_letter": "C", "chosen_text": "7", "correct_letter": "C", "correct_answer": "7", "status": "correct"},
+        {"difficulty": "orta", "tymm_skill_code": "MAB2", "question": "Bir okul kütüphanesindeki 180 kitabın 2/5'i ödünç verildiğinde kütüphanede kaç kitap kalır?", "chosen_letter": "B", "chosen_text": "108", "correct_letter": "B", "correct_answer": "108", "status": "correct"},
+        {"difficulty": "kolay", "tymm_skill_code": "MAB3", "question": "Çevresi 48 cm olan bir karenin alanı kaç santimetrekaredir?", "chosen_letter": "A", "chosen_text": "144", "correct_letter": "A", "correct_answer": "144", "status": "correct"},
+        {"difficulty": "orta", "tymm_skill_code": "MAB4", "question": "Bir mağazada 400 TL'lik ürüne %25 indirim yapılırsa yeni satış fiyatı kaç TL olur?", "chosen_letter": "D", "chosen_text": "300", "correct_letter": "D", "correct_answer": "300", "status": "correct"},
+        {"difficulty": "zor", "tymm_skill_code": "MAB5", "question": "Kenar uzunlukları 12 cm ve 18 cm olan dikdörtgen eş karelere bölünürse (EBOB algoritmasıyla) en az kaç kare elde edilir?", "chosen_letter": "A", "chosen_text": "4", "correct_letter": "D", "correct_answer": "6", "status": "wrong"},
+    ]
+    level_label = "7. Sınıf • 2026–2027 TYMM"
+    group_name = "Zirve Grubu"
+    if pdf_lang != "tr":
+        q_texts = [a["question"] for a in sample_answers] + [level_label, group_name]
+        q_tmap = translate_batch(q_texts, pdf_lang)
+        for a in sample_answers:
+            a["question_tr"] = a["question"]
+            a["question"] = q_tmap.get(a["question"], a["question"])
+        level_label = q_tmap.get(level_label, level_label)
+        group_name = q_tmap.get(group_name, group_name)
+
     sample_report = {
-        "student_name": "Elif Yılmaz (Örnek Öğrenci)",
+        "student_name": "Elif Yılmaz",
         "org_name": brand,
+        "lang": pdf_lang,
         "level": "ortaokul_7",
-        "level_label": "7. Sınıf • 2026–2027 TYMM",
-        "group_name": "Zirve Grubu",
+        "level_label": level_label,
+        "group_name": group_name,
         "support": "Kurumsal Takip",
         "correct_count": 16,
         "wrong_count": 3,
@@ -3574,15 +3683,9 @@ def get_corporate_sample_pdf(
             "Zor / yeni nesil problemlerde başarı %50 (2/4). Günlük yaşam bağlamlı haftalık 20 beceri sorusu ile %85+ hedeflenebilir.",
             "3 yanlış 1 doğruyu götürdüğü için 3 yanlış toplam 1 net kaybına yol açtı.",
         ],
-        "answers": [
-            {"difficulty": "kolay", "tymm_skill_code": "MAB1", "question": "3x - 7 = 14 denkleminde x değeri kaçtır?", "chosen_letter": "C", "chosen_text": "7", "correct_letter": "C", "correct_answer": "7", "status": "correct"},
-            {"difficulty": "orta", "tymm_skill_code": "MAB2", "question": "Bir okul kütüphanesindeki 180 kitabın 2/5'i ödünç verildiğinde kütüphanede kaç kitap kalır?", "chosen_letter": "B", "chosen_text": "108", "correct_letter": "B", "correct_answer": "108", "status": "correct"},
-            {"difficulty": "kolay", "tymm_skill_code": "MAB3", "question": "Çevresi 48 cm olan bir karenin alanı kaç santimetrekaredir?", "chosen_letter": "A", "chosen_text": "144", "correct_letter": "A", "correct_answer": "144", "status": "correct"},
-            {"difficulty": "orta", "tymm_skill_code": "MAB4", "question": "Bir mağazada 400 TL'lik ürüne %25 indirim yapılırsa yeni satış fiyatı kaç TL olur?", "chosen_letter": "D", "chosen_text": "300", "correct_letter": "D", "correct_answer": "300", "status": "correct"},
-            {"difficulty": "zor", "tymm_skill_code": "MAB5", "question": "Kenar uzunlukları 12 cm ve 18 cm olan dikdörtgen eş karelere bölünürse (EBOB algoritmasıyla) en az kaç kare elde edilir?", "chosen_letter": "A", "chosen_text": "4", "correct_letter": "D", "correct_answer": "6", "status": "wrong"},
-        ],
+        "answers": sample_answers,
     }
-    pdf_bytes = generate_exam_result_pdf(sample_report, include_contact=False)
+    pdf_bytes = generate_exam_result_pdf(sample_report, include_contact=False, translate_fn=translate_batch)
     filename = build_safe_pdf_filename(brand, "kurumsal-ornek")
     disp = "attachment" if download else "inline"
     return Response(

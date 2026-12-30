@@ -1188,7 +1188,8 @@ if (classSelection && testSection && resultSection) {
     try {
       const dg = await detectGooglePlayDigitalGoods();
       billingState.digitalGoodsReady = Boolean(dg);
-      const res = await fetch(`${API_BASE_URL}/billing/plans`, { headers: getAuthHeaders() });
+      const curLang = window.getCurrentLang ? window.getCurrentLang() : "tr";
+      const res = await fetch(`${API_BASE_URL}/billing/plans?lang=${encodeURIComponent(curLang)}`, { headers: getAuthHeaders() });
       if (!res.ok) return;
       const data = await res.json();
       billingState.isPro = Boolean(data.is_pro);
@@ -2716,10 +2717,12 @@ if (classSelection && testSection && resultSection) {
     questionNumber.textContent = `${currentQuestionIndex + 1}${window.t("questionSuffix")} (${currentQuestionIndex + 1}/${questions.length})`;
     if (questionTymmBadge) {
       const mCode = q.tymm_skill_code || "MAB1";
-      const mName = q.tymm_skill_name || "Matematiksel Muhakeme";
+      const mKey = `${mCode.toLowerCase()}Name`;
+      const mName = (window.t && window.t(mKey) !== mKey) ? window.t(mKey) : (q.tymm_skill_name || "Matematiksel Muhakeme");
       const mColor = q.tymm_skill_color || "#1D4ED8";
+      questionTymmBadge.setAttribute("data-no-translate", "1");
       questionTymmBadge.innerHTML = `<span class="tymm-code-pill" style="background:${escapeHtml(mColor)}">${escapeHtml(mCode)}</span><span>TYMM • ${escapeHtml(mName)}</span>`;
-      questionTymmBadge.title = q.tymm_theme ? `MEB Maarif Modeli: ${q.tymm_theme}` : mName;
+      questionTymmBadge.title = mName;
       questionTymmBadge.classList.remove("d-none");
     }
     questionText.textContent = q.question;
@@ -3197,13 +3200,16 @@ if (classSelection && testSection && resultSection) {
 
     const baseLvl = String(selectedLevel || "").replace(/^yazili_/, "").toLowerCase();
     const isDirect = TYMM_DIRECT_GRADES.has(baseLvl);
+    const localizedSkills = skills.map((s) => {
+      const mKey = `${s.code.toLowerCase()}Name`;
+      const locName = (window.t && window.t(mKey) !== mKey) ? window.t(mKey) : s.name;
+      return { ...s, name: locName };
+    });
     return {
       isDirect,
-      levelBadge: isDirect ? "2026–2027 TYMM Doğrudan Uygulama" : "TYMM Beceri Uyumlu Ölçme Modeli",
-      levelDetail: isDirect
-        ? "Bu sınıf düzeyi MEB Türkiye Yüzyılı Maarif Modeli (TYMM) öğretim programı ile birebir uyumludur."
-        : "Sınav müfredatı korunurken sonuçlar MEB TYMM MAB1–MAB5 alan becerileri çerçevesinde analiz edilir.",
-      skills,
+      levelBadge: isDirect ? window.t("tymmDirectBadge") : window.t("tymmAlignedBadge"),
+      levelDetail: isDirect ? window.t("tymmDirectDetail") : window.t("tymmAlignedDetail"),
+      skills: localizedSkills,
       dispositions,
     };
   }
@@ -3214,7 +3220,7 @@ if (classSelection && testSection && resultSection) {
     const cardsHtml = profile.skills
       .map(
         (s) => `
-          <div class="tymm-skill-card">
+          <div class="tymm-skill-card" data-no-translate>
             <div class="tymm-skill-top">
               <span class="tymm-skill-name"><span class="tymm-table-tag" style="background:${escapeHtml(s.color)}">${escapeHtml(s.code)}</span>${escapeHtml(s.name)}</span>
               <span class="tymm-skill-score">%${s.pct} (${s.correct}/${s.total})</span>
@@ -3228,12 +3234,12 @@ if (classSelection && testSection && resultSection) {
       .join("");
     const dispHtml = profile.dispositions.map((d) => `<li>${escapeHtml(d)}</li>`).join("");
     return `
-      <div class="tymm-panel-head">
-        <h3 class="tymm-panel-title">🇹🇷 Türkiye Yüzyılı Maarif Modeli (TYMM) Alan Becerileri Karnesi</h3>
+      <div class="tymm-panel-head" data-no-translate>
+        <h3 class="tymm-panel-title">${escapeHtml(window.t("tymmPanelTitle"))}</h3>
         <span class="tymm-level-badge ${profile.isDirect ? "is-direct" : ""}">${escapeHtml(profile.levelBadge)}</span>
       </div>
-      <p class="tymm-panel-sub">${escapeHtml(profile.levelDetail)}</p>
-      <div class="tymm-skills-list">${cardsHtml}</div>
+      <p class="tymm-panel-sub" data-no-translate>${escapeHtml(profile.levelDetail)}</p>
+      <div class="tymm-skills-list" data-no-translate>${cardsHtml}</div>
       <ul class="tymm-dispositions">${dispHtml}</ul>
     `;
   }
@@ -3253,13 +3259,15 @@ if (classSelection && testSection && resultSection) {
   function openPdfReport() {
     const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
     const dir = lang === "ar" ? "rtl" : "ltr";
+    const brandTitle = window.t ? window.t("brandName") : "Neş'eli Matematik";
     const studentName = (nameInput && nameInput.value.trim()) || window.t("reportAnonymous");
     const groupLabel = window.t(lastGroupKey);
     const netText = formatNet(lastNet);
     const dateStr = new Date().toLocaleString(lang === "tr" ? "tr-TR" : lang);
     const logoUrl = new URL("logo-nav.png", window.location.href).href;
-    const tips = buildAdviceList();
-    const tymmHtml = buildTymmCompetencyHtml();
+    const renderedAdviceEls = recommendationsBox ? Array.from(recommendationsBox.querySelectorAll("li")) : [];
+    const tips = renderedAdviceEls.length ? renderedAdviceEls.map((li) => li.textContent) : buildAdviceList();
+    const tymmHtml = (tymmCompetencyBox && tymmCompetencyBox.innerHTML.trim()) ? tymmCompetencyBox.innerHTML : buildTymmCompetencyHtml();
 
     const akHtml = userAnswers
       .map((a, i) => {
@@ -3295,7 +3303,7 @@ if (classSelection && testSection && resultSection) {
 <html lang="${escapeHtml(lang)}" dir="${dir}">
 <head>
   <meta charset="UTF-8">
-  <title>Neş'eli Matematik - ${escapeHtml(window.t("reportTitle"))}</title>
+  <title>${escapeHtml(brandTitle)} - ${escapeHtml(window.t("reportTitle"))}</title>
   <style>
     * { box-sizing: border-box; }
     body { font-family: 'Segoe UI', system-ui, Arial, sans-serif; color: #153A63; margin: 0; padding: 24px; background: #F4F7FB; }
@@ -3369,7 +3377,7 @@ if (classSelection && testSection && resultSection) {
       <div class="brand">
         <img src="${logoUrl}" alt="NEŞ Logo">
         <div>
-          <h1>Neş'eli Matematik</h1>
+          <h1>${escapeHtml(brandTitle)}</h1>
           <p>${escapeHtml(window.t("reportTitle"))}</p>
         </div>
       </div>
@@ -3640,7 +3648,7 @@ if (classSelection && testSection && resultSection) {
   // === Dil değiştiğinde alt altıgenleri, aktif soruları/şıkları ve sonuç tablosunu güncelle ===
   window.addEventListener("languagechange-app", async (e) => {
     const newLang = (e.detail && e.detail.lang) || "tr";
-
+    loadBillingPlans();
     renderWrittenExamUI();
     if (writtenExamModalEl && writtenExamModalEl.classList.contains("show")) {
       renderWrittenExamModal();
@@ -3849,6 +3857,7 @@ if (classSelection && testSection && resultSection) {
           pdf_token: advisorState.pdfToken,
           student_email: advisorState.studentEmail,
           student_phone: advisorState.studentPhone,
+          lang: window.getCurrentLang ? window.getCurrentLang() : "tr",
         }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

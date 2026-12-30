@@ -218,11 +218,19 @@ def _build_default_advice(score_pct: int, diff_stats: Dict[str, Dict[str, int]],
     return tips
 
 
-def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool = False) -> bytes:
+def generate_exam_result_pdf(
+    report_data: Dict[str, Any],
+    include_contact: bool = False,
+    translate_fn: Optional[Any] = None,
+) -> bytes:
     """Sınav sonucunu kurumsal tasarımlı A4 PDF byte dizisi olarak üretir."""
     pdf = ExamReportPDF()
     ff = pdf.font_family_name
     pdf.add_page()
+
+    raw_lang = str(report_data.get("lang") or "tr").strip().lower()
+    # DejaVuSans Latin (tr/en/ku/de) ve Arapça (ar) destekler; zh için ikili PDF'te İngilizceye düş (tarayıcı yazdırma tam Çince)
+    pdf_lang = "en" if raw_lang == "zh" else (raw_lang if raw_lang in {"tr", "en", "ku", "de", "ar"} else "tr")
 
     student_name = clean_pdf_text(report_data.get("student_name") or "Öğrenci")
     org_name = clean_pdf_text(report_data.get("org_name") or "")
@@ -259,6 +267,60 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
     if not created_at_str:
         created_at_str = datetime.now(TR_TZ).strftime("%d.%m.%Y %H:%M")
 
+    diff_stats = _compute_difficulty_stats(answers, report_data.get("difficulty_stats"))
+    tymm_profile = (
+        compute_tymm_profile(
+            answers=answers,
+            level=str(report_data.get("level") or ""),
+            duration_sec=duration_sec,
+            score_pct=score_pct,
+        )
+        if answers
+        else {"skills": [], "dispositions": [], "level_badge": "", "level_detail": ""}
+    )
+    raw_advice = report_data.get("advice")
+    tips = [clean_pdf_text(t) for t in (raw_advice or []) if clean_pdf_text(t)]
+    if not tips:
+        tips = _build_default_advice(score_pct, diff_stats, wrong_count, blank_count, penalty_divisor)
+
+    brand_tr = "Neş'eli Matematik"
+    subtitle_tr = "Kurumsal Sınav Analiz Raporu • Neş'eli Matematik Altyapısı" if org_name else "Detaylı Sınav Sonuç ve Analiz Raporu"
+    pen_tr = penalty_rule_tr(penalty_divisor)
+
+    static_tr_keys = [
+        brand_tr, subtitle_tr, pen_tr,
+        "Tarih", "Süre", "Takviye Talebi", "Öğrenci", "Seviye", "Seviye Grubu",
+        "Başarı Yüzdesi", "E-posta", "WhatsApp / Tel", "Doğru", "Yanlış", "Boş",
+        "Net Puan", "Grup", "Zorluk Düzeyine Göre Başarı", "Kolay", "Orta", "Zor",
+        "Türkiye Yüzyılı Maarif Modeli (TYMM) Alan Becerileri Karnesi",
+        "TYMM Bütüncül Eğilim ve Süreç Değerlendirmesi:",
+        "Uzman Değerlendirme ve Çalışma Önerileri",
+        "Cevap Anahtarı Özeti", "Soru Bazlı Detaylı Analiz",
+        "Zorluk/TYMM", "Soru", "Öğrenci Cevabı", "Doğru Cevap", "Durum",
+    ]
+    tmap: Dict[str, str] = {}
+    if pdf_lang != "tr" and translate_fn:
+        batch_pool: List[str] = list(static_tr_keys)
+        if tymm_profile.get("level_badge"):
+            batch_pool.append(str(tymm_profile["level_badge"]))
+        if tymm_profile.get("level_detail"):
+            batch_pool.append(str(tymm_profile["level_detail"]))
+        for sk in tymm_profile.get("skills") or []:
+            batch_pool.append(str(sk["short"]))
+        for dline in (tymm_profile.get("dispositions") or [])[:4]:
+            batch_pool.append(str(dline))
+        for tip in tips[:6]:
+            batch_pool.append(str(tip))
+        if support and support != "-":
+            batch_pool.append(support)
+        try:
+            tmap = translate_fn(batch_pool, pdf_lang) or {}
+        except Exception:
+            tmap = {}
+
+    def tx(s: str) -> str:
+        return clean_pdf_text(tmap.get(s, s))
+
     # 1. Header (Logo + Marka + Meta)
     header_y = pdf.get_y()
     logo_offset = 0.0
@@ -272,22 +334,21 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
     pdf.set_xy(12 + logo_offset, header_y + 0.5)
     pdf.set_font(ff, "B", 15 if org_name else 16)
     pdf.set_text_color(*NAVY)
-    pdf.cell(102, 7, org_name if org_name else "Neş'eli Matematik", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.cell(102, 7, org_name if org_name else tx(brand_tr), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     pdf.set_xy(12 + logo_offset, header_y + 7.5)
     pdf.set_font(ff, "", 9.2)
     pdf.set_text_color(*SLATE)
-    subtitle_txt = "Kurumsal Sınav Analiz Raporu • Neş'eli Matematik Altyapısı" if org_name else "Detaylı Sınav Sonuç ve Analiz Raporu"
-    pdf.cell(105, 5, subtitle_txt)
+    pdf.cell(105, 5, tx(subtitle_tr))
 
     pdf.set_xy(126, header_y + 0.5)
     pdf.set_font(ff, "", 8.5)
     pdf.set_text_color(*SLATE)
-    pdf.cell(72, 4.5, f"Tarih: {created_at_str}", align="R", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.cell(72, 4.5, f"{tx('Tarih')}: {created_at_str}", align="R", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.set_xy(126, header_y + 5.5)
-    pdf.cell(72, 4.5, f"Süre: {format_duration_tr(duration_sec)}", align="R", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.cell(72, 4.5, f"{tx('Süre')}: {format_duration_tr(duration_sec)}", align="R", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.set_xy(126, header_y + 10.5)
-    pdf.cell(72, 4.5, f"Takviye Talebi: {support}", align="R")
+    pdf.cell(72, 4.5, f"{tx('Takviye Talebi')}: {tx(support)}", align="R")
 
     pdf.set_y(header_y + 17)
     pdf.set_draw_color(*RED_BRAND)
@@ -306,14 +367,14 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
     pdf.set_xy(15, info_y + 2.2)
     pdf.set_font(ff, "B", 9.5)
     pdf.set_text_color(*NAVY)
-    pdf.cell(92, 4.5, f"Öğrenci: {student_name}")
-    pdf.cell(88, 4.5, f"Seviye: {level_label}", align="R", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.cell(92, 4.5, f"{tx('Öğrenci')}: {student_name}")
+    pdf.cell(88, 4.5, f"{tx('Seviye')}: {level_label}", align="R", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
     pdf.set_xy(15, info_y + 7.2)
     pdf.set_font(ff, "", 8.8)
     pdf.set_text_color(*SLATE)
-    pdf.cell(92, 4.5, f"Seviye Grubu: {group_name}")
-    pdf.cell(88, 4.5, f"Başarı Yüzdesi: %{score_pct} ({net_text} / {total_questions} Net)", align="R")
+    pdf.cell(92, 4.5, f"{tx('Seviye Grubu')}: {group_name}")
+    pdf.cell(88, 4.5, f"{tx('Başarı Yüzdesi')}: %{score_pct} ({net_text} / {total_questions} Net)", align="R")
 
     if include_contact and (student_email or student_phone):
         pdf.set_xy(15, info_y + 12.2)
@@ -321,8 +382,8 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
         pdf.set_text_color(*NAVY)
         contact_line = " | ".join(
             part for part in (
-                f"E-posta: {student_email}" if student_email else "",
-                f"WhatsApp / Tel: {student_phone}" if student_phone else "",
+                f"{tx('E-posta')}: {student_email}" if student_email else "",
+                f"{tx('WhatsApp / Tel')}: {student_phone}" if student_phone else "",
             )
             if part
         )
@@ -335,10 +396,10 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
     card_w = 44.25
     gap = 3.0
     cards = [
-        (str(correct_count), "Doğru", GREEN_BG, GREEN_BD, GREEN_TXT),
-        (str(wrong_count), "Yanlış", RED_BG, RED_BD, RED_TXT),
-        (str(blank_count), "Boş", GRAY_BG, GRAY_BD, GRAY_TXT),
-        (net_text, "Net Puan", BLUE_BG, BLUE_BD, NAVY),
+        (str(correct_count), tx("Doğru"), GREEN_BG, GREEN_BD, GREEN_TXT),
+        (str(wrong_count), tx("Yanlış"), RED_BG, RED_BD, RED_TXT),
+        (str(blank_count), tx("Boş"), GRAY_BG, GRAY_BD, GRAY_TXT),
+        (net_text, tx("Net Puan"), BLUE_BG, BLUE_BD, NAVY),
     ]
     for idx, (val, lbl, bg, bd, txt_col) in enumerate(cards):
         cx = 12 + idx * (card_w + gap)
@@ -364,24 +425,23 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
     pdf.set_xy(15, bar_y + 1.8)
     pdf.set_font(ff, "B", 8.5)
     pdf.set_text_color(*WHITE)
-    pdf.cell(62, 5, f"Grup: {group_name}")
+    pdf.cell(62, 5, f"{tx('Grup')}: {group_name}")
     pdf.cell(52, 5, f"Net: {net_text} / {total_questions} (%{score_pct})", align="C")
-    pdf.cell(66, 5, penalty_rule_tr(penalty_divisor), align="R")
+    pdf.cell(66, 5, tx(pen_tr), align="R")
     pdf.set_y(bar_y + 12)
 
     # 5. Zorluk Dağılımı
-    diff_stats = _compute_difficulty_stats(answers, report_data.get("difficulty_stats"))
     has_diff = any(diff_stats[k]["total"] > 0 for k in ("kolay", "orta", "zor"))
     if has_diff:
         pdf.set_font(ff, "B", 10.5)
         pdf.set_text_color(*NAVY)
-        pdf.cell(0, 6, "Zorluk Düzeyine Göre Başarı", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.cell(0, 6, tx("Zorluk Düzeyine Göre Başarı"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.ln(1)
 
         row_specs = [
-            ("Kolay", diff_stats["kolay"], (22, 163, 74)),
-            ("Orta", diff_stats["orta"], (217, 119, 6)),
-            ("Zor", diff_stats["zor"], (220, 38, 38)),
+            (tx("Kolay"), diff_stats["kolay"], (22, 163, 74)),
+            (tx("Orta"), diff_stats["orta"], (217, 119, 6)),
+            (tx("Zor"), diff_stats["zor"], (220, 38, 38)),
         ]
         for lbl, st, bar_col in row_specs:
             tot = st["total"]
@@ -409,23 +469,17 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
 
     # 5B. Türkiye Yüzyılı Maarif Modeli (TYMM) Alan Becerileri Karnesi (MAB1-MAB5)
     if answers:
-        tymm_profile = compute_tymm_profile(
-            answers=answers,
-            level=str(report_data.get("level") or ""),
-            duration_sec=duration_sec,
-            score_pct=score_pct,
-        )
         tymm_skills = tymm_profile.get("skills") or []
         if tymm_skills:
             if pdf.get_y() > 222:
                 pdf.add_page()
             pdf.set_font(ff, "B", 10.5)
             pdf.set_text_color(*NAVY)
-            pdf.cell(0, 6, "Türkiye Yüzyılı Maarif Modeli (TYMM) Alan Becerileri Karnesi", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.cell(0, 6, tx("Türkiye Yüzyılı Maarif Modeli (TYMM) Alan Becerileri Karnesi"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
 
             pdf.set_font(ff, "", 8)
             pdf.set_text_color(*SLATE)
-            pdf.cell(0, 4.5, clean_pdf_text(f"{tymm_profile['level_badge']} • {tymm_profile['level_detail']}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.cell(0, 4.5, clean_pdf_text(f"{tx(tymm_profile['level_badge'])} • {tx(tymm_profile['level_detail'])}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             pdf.ln(1.5)
 
             skill_rgb = {
@@ -448,7 +502,7 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
                 pdf.set_xy(12, ry)
                 pdf.set_font(ff, "B", 8.2)
                 pdf.set_text_color(*col)
-                pdf.cell(52, 5.5, clean_pdf_text(f"{sk['code']} • {sk['short']}"))
+                pdf.cell(52, 5.5, clean_pdf_text(f"{sk['code']} • {tx(sk['short'])}"))
 
                 bar_x = 66
                 bar_w = 94
@@ -468,36 +522,31 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
                 pdf.ln(1.5)
                 pdf.set_font(ff, "B", 8.5)
                 pdf.set_text_color(*NAVY)
-                pdf.cell(0, 5, "TYMM Bütüncül Eğilim ve Süreç Değerlendirmesi:", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                pdf.cell(0, 5, tx("TYMM Bütüncül Eğilim ve Süreç Değerlendirmesi:"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
                 pdf.set_font(ff, "", 8.2)
                 pdf.set_text_color(30, 58, 95)
                 for disp_line in dispositions[:4]:
                     pdf.set_x(14)
-                    pdf.multi_cell(182, 4.3, f"- {clean_pdf_text(disp_line)}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                    pdf.multi_cell(182, 4.3, f"- {tx(disp_line)}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
             pdf.ln(3)
 
     # 6. Kişiselleştirilmiş Öneriler
-    raw_advice = report_data.get("advice")
-    tips = [clean_pdf_text(t) for t in (raw_advice or []) if clean_pdf_text(t)]
-    if not tips:
-        tips = _build_default_advice(score_pct, diff_stats, wrong_count, blank_count, penalty_divisor)
-
     if tips:
         pdf.set_font(ff, "B", 10.5)
         pdf.set_text_color(*NAVY)
-        pdf.cell(0, 6, "Uzman Değerlendirme ve Çalışma Önerileri", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.cell(0, 6, tx("Uzman Değerlendirme ve Çalışma Önerileri"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.set_font(ff, "", 8.5)
         pdf.set_text_color(30, 58, 95)
         for tip in tips[:6]:
             pdf.set_x(14)
-            pdf.multi_cell(182, 4.6, f"- {tip}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+            pdf.multi_cell(182, 4.6, f"- {tx(tip)}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.ln(3)
 
     # 7. Cevap Anahtarı Özeti
     if answers:
         pdf.set_font(ff, "B", 10.5)
         pdf.set_text_color(*NAVY)
-        pdf.cell(0, 6, "Cevap Anahtarı Özeti", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.cell(0, 6, tx("Cevap Anahtarı Özeti"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.ln(1)
 
         chip_w = 18.0
@@ -516,11 +565,11 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
             status = str(ans.get("status") or "blank").lower()
             correct_letter = clean_pdf_text(ans.get("correct_letter") or "-")
             if status == "correct":
-                bg, bd, col, mark = GREEN_BG, GREEN_BD, GREEN_TXT, "D"
+                bg, bd, col, mark = GREEN_BG, GREEN_BD, GREEN_TXT, "✓"
             elif status == "wrong":
-                bg, bd, col, mark = RED_BG, RED_BD, RED_TXT, "Y"
+                bg, bd, col, mark = RED_BG, RED_BD, RED_TXT, "✗"
             else:
-                bg, bd, col, mark = GRAY_BG, GRAY_BD, GRAY_TXT, "B"
+                bg, bd, col, mark = GRAY_BG, GRAY_BD, GRAY_TXT, "-"
             pdf.set_fill_color(*bg)
             pdf.set_draw_color(*bd)
             pdf.rect(cx, cy, chip_w, chip_h, style="DF")
@@ -538,7 +587,7 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
             pdf.add_page()
         pdf.set_font(ff, "B", 10.5)
         pdf.set_text_color(*NAVY)
-        pdf.cell(0, 6, "Soru Bazlı Detaylı Analiz", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        pdf.cell(0, 6, tx("Soru Bazlı Detaylı Analiz"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.ln(1)
 
         headings_style = FontFace(emphasis="BOLD", color=WHITE, fill_color=NAVY, size_pt=8)
@@ -546,11 +595,11 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
         pdf.set_text_color(*NAVY)
         pdf.set_draw_color(*BORDER)
 
-        diff_map = {"kolay": "Kolay", "orta": "Orta", "zor": "Zor"}
+        diff_map = {"kolay": tx("Kolay"), "orta": tx("Orta"), "zor": tx("Zor")}
         status_map = {
-            "correct": ("Doğru", GREEN_TXT, GREEN_BG),
-            "wrong": ("Yanlış", RED_TXT, RED_BG),
-            "blank": ("Boş", GRAY_TXT, GRAY_BG),
+            "correct": (tx("Doğru"), GREEN_TXT, GREEN_BG),
+            "wrong": (tx("Yanlış"), RED_TXT, RED_BG),
+            "blank": (tx("Boş"), GRAY_TXT, GRAY_BG),
         }
 
         with pdf.table(
@@ -564,13 +613,13 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
             borders_layout="ALL",
         ) as table:
             header_row = table.row()
-            for heading in ("#", "Zorluk/TYMM", "Soru", "Öğrenci Cevabı", "Doğru Cevap", "Durum"):
+            for heading in ("#", tx("Zorluk/TYMM"), tx("Soru"), tx("Öğrenci Cevabı"), tx("Doğru Cevap"), tx("Durum")):
                 header_row.cell(heading)
 
             for idx, ans in enumerate(answers, start=1):
                 status = str(ans.get("status") or "blank").lower()
-                st_label, st_color, st_bg = status_map.get(status, ("Boş", GRAY_TXT, GRAY_BG))
-                diff_lbl = diff_map.get(str(ans.get("difficulty") or "orta").lower(), "Orta")
+                st_label, st_color, st_bg = status_map.get(status, (tx("Boş"), GRAY_TXT, GRAY_BG))
+                diff_lbl = diff_map.get(str(ans.get("difficulty") or "orta").lower(), tx("Orta"))
                 m_code = str(ans.get("tymm_skill_code") or "").strip().upper()
                 if m_code not in ("MAB1", "MAB2", "MAB3", "MAB4", "MAB5"):
                     m_info = classify_question_tymm(
@@ -582,12 +631,12 @@ def generate_exam_result_pdf(report_data: Dict[str, Any], include_contact: bool 
                 q_text = clean_pdf_text(ans.get("question") or "-")
                 scratch_note = clean_pdf_text(ans.get("scratch_note") or "")
                 if scratch_note:
-                    q_text = f"{q_text}\n[Not: {scratch_note[:140]}]"
+                    q_text = f"{q_text}\n[{scratch_note[:140]}]"
 
                 c_letter = clean_pdf_text(ans.get("chosen_letter") or "-")
                 c_text = clean_pdf_text(ans.get("chosen_text") or "")
                 if status == "blank":
-                    user_disp = "Boş"
+                    user_disp = tx("Boş")
                 elif c_text and c_letter and c_letter != "-":
                     user_disp = f"{c_letter}) {c_text}"
                 else:

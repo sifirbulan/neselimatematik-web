@@ -50,7 +50,7 @@
           <button id="userGreeting" type="button" class="user-pill user-pill-btn" aria-expanded="false" aria-haspopup="true"></button>
           <div id="userAccountMenu" class="user-account-menu d-none" role="menu">
             <div id="userAccountInfo" class="user-account-info"></div>
-            <button id="menuProBtn" type="button" class="user-account-menu-item" role="menuitem">👑 Neş'eli Pro Paketleri</button>
+            <button id="menuProBtn" type="button" class="user-account-menu-item" role="menuitem" data-translate="menuPro">👑 Neş'eli Pro Paketleri</button>
             <button id="menuNotifBtn" type="button" class="user-account-menu-item" role="menuitem" data-translate="notifMenuBtn">🔔 Ekran Bildirimleri</button>
             <button id="logoutBtn" type="button" class="user-account-menu-item user-account-logout" role="menuitem" data-translate="authLogoutBtn">Çıkış Yap</button>
           </div>
@@ -63,7 +63,7 @@
       </div>
     </div>
     <div class="top-bar-slot top-bar-right d-flex align-items-center justify-content-end flex-shrink-0">
-      <select id="languageSelect" class="lang-pill-select top-pill-control" aria-label="Language">
+      <select id="languageSelect" class="lang-pill-select top-pill-control" aria-label="Language" data-no-translate>
         <option value="tr">Türkçe</option>
         <option value="ku">Kurdî</option>
         <option value="en">English</option>
@@ -75,7 +75,7 @@
   </header>
   <div id="orgLicenseBar" class="d-none text-center py-1 px-3 small fw-semibold text-white" style="background: linear-gradient(90deg, #15803D, #0F766E);">
     <span id="orgLicenseText"></span>
-    <button id="orgLicenseClearBtn" type="button" class="btn btn-link btn-sm text-white text-decoration-underline py-0 ms-2">Çıkış</button>
+    <button id="orgLicenseClearBtn" type="button" class="btn btn-link btn-sm text-white text-decoration-underline py-0 ms-2" data-translate="orgClearBtn">Çıkış</button>
   </div>
 
   <!-- === FANTASTİK KUŞ + NEŞ İKON GİRİŞ & TEKNOLOJİK 4 PAPATYA ALANI === -->
@@ -115,7 +115,7 @@
     <!-- Alt Sahne: Teknolojik 4 Papatyalı Seviye Seçici -->
     <div id="daisy-hub" class="daisy-hub">
       <h1 class="daisy-heading" data-translate="daisyHeading">Seviye belirlemek için sınıfını belirle</h1>
-      <div class="tymm-hero-ribbon">🇹🇷 2026–2027 MEB Türkiye Yüzyılı Maarif Modeli (TYMM) • MAB1–MAB5 Beceri Ölçümü</div>
+      <div class="tymm-hero-ribbon" data-translate="tymmHeroRibbon">🇹🇷 2026–2027 MEB Türkiye Yüzyılı Maarif Modeli (TYMM) • MAB1–MAB5 Beceri Ölçümü</div>
 
       <!-- 4 Ana Papatya (Sol Üst: İlkokul, Sağ Üst: Ortaokul, Sol Alt: Lise, Sağ Alt: Sınavlar) -->
       <div class="main-daisy-board" id="mainDaisyBoard">
@@ -351,8 +351,8 @@
     <p id="footerText" class="mb-2" data-translate="footerText">Durumunuzu değerlendirmemiz için uzmanımızla iletişime geçiniz.</p>
     <p class="mb-2 d-flex justify-content-center align-items-center flex-wrap gap-3">
       <a id="footerCorporateLink" href="kurumsal.html" class="text-white fw-semibold text-decoration-underline" data-translate="footerCorporate">🏢 Kurumsal (Okul / Kurs / Şirket)</a>
-      <button id="footerProBtn" type="button" class="btn btn-link text-white fw-semibold text-decoration-underline p-0">👑 Neş'eli Pro Paketleri</button>
-      <a href="gizlilik.html" class="text-white-50 small text-decoration-underline">Gizlilik Politikası &amp; KVKK</a>
+      <button id="footerProBtn" type="button" class="btn btn-link text-white fw-semibold text-decoration-underline p-0" data-translate="footerPro">👑 Neş'eli Pro Paketleri</button>
+      <a href="gizlilik.html" class="text-white-50 small text-decoration-underline" data-translate="footerPrivacy">Gizlilik Politikası &amp; KVKK</a>
     </p>
     <p class="mb-0 small opacity-75" data-translate="footerCopy">© 2026 Neş'eli Matematik | Her seviyeye uygun öğrenme dünyası</p>
   </footer>
@@ -366,7 +366,7 @@
   <div id="writtenExamFloatWrap" class="written-float-wrap d-none" aria-live="polite">
     <button id="writtenExamFloatBtn" type="button" class="written-float-btn" title="Yazılı Haftası">
       <span class="written-float-emoji" aria-hidden="true">📝</span>
-      <span class="written-float-tag">YAZILI</span>
+      <span class="written-float-tag" data-translate="writtenFloatTag">YAZILI</span>
       <span id="writtenExamUnreadBadge" class="written-float-dot d-none" aria-label="Okunmamış bildirim"></span>
     </button>
     <div id="writtenFloatBubble" class="written-float-bubble" role="status">
@@ -561,24 +561,24 @@
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
       <div class="modal-content auth-modal-content">
         <div class="modal-header border-0 pb-1">
-          <h5 class="modal-title fw-bold" id="proPlansModalLabel">👑 Neş'eli Pro Paketleri</h5>
+          <h5 class="modal-title fw-bold" id="proPlansModalLabel" data-translate="proModalTitle">👑 Neş'eli Pro Paketleri</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
         <div class="modal-body pt-2 text-start">
-          <p class="small text-muted mb-3">İlk seviye belirleme sınavı her zaman ücretsizdir. Sınırsız detaylı A4 PDF analizleri, 4 dönem Yazılı Haftası provaları ve AI çalışma planı için Google Play üzerinden 1 dokunuşla (kart bilgisi girmeden) Pro'ya geçebilirsin.</p>
+          <p class="small text-muted mb-3" data-translate="proModalDesc">İlk seviye belirleme sınavı her zaman ücretsizdir. Sınırsız detaylı A4 PDF analizleri, 4 dönem Yazılı Haftası provaları ve AI çalışma planı için Google Play üzerinden 1 dokunuşla (kart bilgisi girmeden) Pro'ya geçebilirsin.</p>
           <div id="proActiveBanner" class="alert alert-success py-2 px-3 small fw-semibold mb-3 d-none"></div>
           <div id="proFeedbackBox" class="alert py-2 px-3 small mb-3 d-none"></div>
           <div id="proPlansGrid" class="pro-plans-grid mb-4"></div>
 
           <div class="p-3 rounded-3 border bg-light">
-            <h6 class="fw-bold small text-nes mb-2">🎟️ Pro Erişim Kodu veya Kurum Kodun Var mı?</h6>
+            <h6 class="fw-bold small text-nes mb-2" data-translate="proCodeTitle">🎟️ Pro Erişim Kodu veya Kurum Kodun Var mı?</h6>
             <form id="proCodeForm" class="d-flex gap-2">
-              <input type="text" id="proCodeInput" class="form-control form-control-sm text-uppercase" placeholder="Örn: NES-1A2B3C veya PILOT-9F3A" maxlength="40" required>
-              <button type="submit" id="proCodeSubmitBtn" class="btn btn-sm btn-nes text-white fw-bold px-3">Aktifleştir</button>
+              <input type="text" id="proCodeInput" class="form-control form-control-sm text-uppercase" placeholder="Örn: NES-1A2B3C veya PILOT-9F3A" data-translate-placeholder="proCodePlaceholder" maxlength="40" required>
+              <button type="submit" id="proCodeSubmitBtn" class="btn btn-sm btn-nes text-white fw-bold px-3" data-translate="proCodeBtn">Aktifleştir</button>
             </form>
-            <div class="mt-2 small text-muted">Okul, kurs veya şirket İK toplu lisansları için <a href="kurumsal.html" class="fw-bold text-decoration-underline">Kurumsal Sayfasını İncele →</a></div>
+            <div class="mt-2 small text-muted"><a href="kurumsal.html" class="fw-bold text-decoration-underline" data-translate="proCorpLink">Kurumsal Sayfasını İncele →</a></div>
           </div>
-          <p class="small text-muted mt-3 mb-0">Ödemeler Google Play güvencesiyle işlenir; dilediğin zaman tek dokunuşla iptal edebilirsin. <a href="gizlilik.html" class="text-decoration-underline">Gizlilik &amp; İade Koşulları</a></p>
+          <p class="small text-muted mt-3 mb-0"><a href="gizlilik.html" class="text-decoration-underline" data-translate="proPrivacyLink">Gizlilik &amp; İade Koşulları</a></p>
         </div>
       </div>
     </div>
