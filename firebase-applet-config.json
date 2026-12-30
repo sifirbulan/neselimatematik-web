@@ -6,5 +6,6 @@
   "projectId": "sinuous-micron-r7jcg",
   "projectNumber": "510643818590",
   "storageBucket": "sinuous-micron-r7jcg.firebasestorage.app",
-  "version": "2"
+  "version": "2",
+  "firestoreDatabaseId": "neselimatematik-db"
 }

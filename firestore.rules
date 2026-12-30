@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection system_state (ID: sqlite_meta | sqlite_chunk_<N>) -> backend-only SQLite cloud snapshot metadata and compressed chunks containing student registrations, sessions, entitlements, and corporate organization records.
+// Access Matrix:
+// Collection system_state -> get/list/create/update/delete: server only (Cloud Run service account via IAM); all client SDK access explicitly denied to prevent PII, session, or entitlement exposure.
+// All other paths -> denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /system_state/{docId} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

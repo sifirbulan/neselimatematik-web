@@ -33,11 +33,13 @@ try:
     from backend.ai_advisor import build_initial_greeting, is_gemini_configured, run_advisor_turn
     from backend.web_push import is_within_tr_notification_window, resolve_vapid_keys, send_web_push_message
     from backend.tymm_engine import classify_question_tymm
+    from backend.firestore_sync import get_sync_status, restore_sqlite_from_firestore, sync_sqlite_to_firestore
 except ImportError:
     from pdf_report import build_safe_pdf_filename, generate_exam_result_pdf
     from ai_advisor import build_initial_greeting, is_gemini_configured, run_advisor_turn
     from web_push import is_within_tr_notification_window, resolve_vapid_keys, send_web_push_message
     from tymm_engine import classify_question_tymm
+    from firestore_sync import get_sync_status, restore_sqlite_from_firestore, sync_sqlite_to_firestore
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
@@ -76,6 +78,23 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+_SYNC_SKIP_PATHS = {"/translate-questions/", "/check-answer/"}
+
+
+@app.middleware("http")
+async def _firestore_persistence_middleware(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    is_oauth_callback = path.startswith("/auth/") and path.endswith("/callback")
+    if (
+        (request.method in ("POST", "PUT", "PATCH", "DELETE") or is_oauth_callback)
+        and response.status_code < 500
+        and path not in _SYNC_SKIP_PATHS
+    ):
+        sync_sqlite_to_firestore(DB_PATH)
+    return response
+
 
 QUESTIONS_PATH = BASE_DIR / "questions.json"
 
@@ -386,6 +405,7 @@ def init_db() -> None:
         conn.commit()
 
 
+restore_sqlite_from_firestore(DB_PATH)
 init_db()
 
 
@@ -3813,6 +3833,7 @@ def api_health():
             "/advisor/chat",
             "/advisor/leads",
         ],
+        "persistence": get_sync_status(),
         "status": "OK",
     }
 
