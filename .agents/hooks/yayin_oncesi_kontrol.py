@@ -14,6 +14,7 @@ def run_checks():
         ["python3", "-m", "py_compile", os.path.join(REPO_ROOT, "backend", "pdf_report.py")],
         ["python3", "-m", "py_compile", os.path.join(REPO_ROOT, "backend", "ai_advisor.py")],
         ["python3", "-m", "py_compile", os.path.join(REPO_ROOT, "backend", "web_push.py")],
+        ["python3", "-m", "py_compile", os.path.join(REPO_ROOT, "backend", "tymm_engine.py")],
         ["node", "--check", os.path.join(REPO_ROOT, "frontend", "script.js")],
         ["node", "--check", os.path.join(REPO_ROOT, "frontend", "translations.js")],
         ["node", "--check", os.path.join(REPO_ROOT, "frontend", "sw.js")],

@@ -211,6 +211,7 @@ const startTestBtn = document.getElementById("startTest");
 const testSection = document.getElementById("test-section");
 const resultSection = document.getElementById("result-section");
 const questionNumber = document.getElementById("question-number");
+const questionTymmBadge = document.getElementById("questionTymmBadge");
 const questionText = document.getElementById("question-text");
 const optionsGrid = document.getElementById("optionsGrid");
 const skipQuestionBtn = document.getElementById("skipQuestionBtn");
@@ -227,6 +228,7 @@ const resultPenaltyNote = document.getElementById("resultPenaltyNote");
 const progressBar = document.getElementById("progressBar");
 const downloadPdfBtn = document.getElementById("downloadPdfBtn");
 const resultChartsBox = document.getElementById("resultChartsBox");
+const tymmCompetencyBox = document.getElementById("tymmCompetencyBox");
 const recommendationsBox = document.getElementById("recommendationsBox");
 const answerKeyBox = document.getElementById("answerKeyBox");
 const questionAnalysis = document.getElementById("question-analysis");
@@ -2670,6 +2672,11 @@ if (classSelection && testSection && resultSection) {
         option_count: q.option_count || opts.length,
         penalty_divisor: typeof q.penalty_divisor === "number" ? q.penalty_divisor : (baseLevel.startsWith("ilkokul_") ? 0 : baseLevel.startsWith("ortaokul_") ? 3 : 4),
         difficulty: q.difficulty || "orta",
+        tymm_skill_code: q.tymm_skill_code || "MAB1",
+        tymm_skill_short: q.tymm_skill_short || "Muhakeme",
+        tymm_skill_name: q.tymm_skill_name || "Matematiksel Muhakeme",
+        tymm_skill_color: q.tymm_skill_color || "#1D4ED8",
+        tymm_theme: q.tymm_theme || "",
       };
     });
 
@@ -2707,6 +2714,14 @@ if (classSelection && testSection && resultSection) {
     }
     const q = questions[currentQuestionIndex];
     questionNumber.textContent = `${currentQuestionIndex + 1}${window.t("questionSuffix")} (${currentQuestionIndex + 1}/${questions.length})`;
+    if (questionTymmBadge) {
+      const mCode = q.tymm_skill_code || "MAB1";
+      const mName = q.tymm_skill_name || "Matematiksel Muhakeme";
+      const mColor = q.tymm_skill_color || "#1D4ED8";
+      questionTymmBadge.innerHTML = `<span class="tymm-code-pill" style="background:${escapeHtml(mColor)}">${escapeHtml(mCode)}</span><span>TYMM • ${escapeHtml(mName)}</span>`;
+      questionTymmBadge.title = q.tymm_theme ? `MEB Maarif Modeli: ${q.tymm_theme}` : mName;
+      questionTymmBadge.classList.remove("d-none");
+    }
     questionText.textContent = q.question;
     if (penaltyRuleBadge) penaltyRuleBadge.textContent = penaltyRuleText(penaltyDivisor);
 
@@ -2801,6 +2816,10 @@ if (classSelection && testSection && resultSection) {
       correctAnswer: currentQ.answer,
       correctAnswer_tr: currentQ.answer_tr,
       difficulty: currentQ.difficulty || "orta",
+      tymm_skill_code: currentQ.tymm_skill_code || "MAB1",
+      tymm_skill_short: currentQ.tymm_skill_short || "Muhakeme",
+      tymm_skill_name: currentQ.tymm_skill_name || "Matematiksel Muhakeme",
+      tymm_skill_color: currentQ.tymm_skill_color || "#1D4ED8",
       scratchText: work.scratchText,
       scratchImage: work.scratchImage,
       status: isCorrect ? "correct" : "wrong",
@@ -2837,6 +2856,10 @@ if (classSelection && testSection && resultSection) {
       correctAnswer: currentQ.answer,
       correctAnswer_tr: currentQ.answer_tr,
       difficulty: currentQ.difficulty || "orta",
+      tymm_skill_code: currentQ.tymm_skill_code || "MAB1",
+      tymm_skill_short: currentQ.tymm_skill_short || "Muhakeme",
+      tymm_skill_name: currentQ.tymm_skill_name || "Matematiksel Muhakeme",
+      tymm_skill_color: currentQ.tymm_skill_color || "#1D4ED8",
       scratchText: work.scratchText,
       scratchImage: work.scratchImage,
       status: "blank",
@@ -2903,10 +2926,15 @@ if (classSelection && testSection && resultSection) {
       const userDisp = a.status === "blank" ? window.t("blankTag") : `${a.chosenLetter}) ${a.chosenText}`;
       const rightDisp = `${a.correctLetter}) ${a.correctAnswer}`;
       const icon = a.status === "correct" ? "✅" : a.status === "wrong" ? "❌" : "⚪";
+      const mCode = a.tymm_skill_code || "";
+      const mColor = a.tymm_skill_color || "#1D4ED8";
+      const tymmTag = mCode
+        ? `<span class="tymm-table-tag" style="background:${escapeHtml(mColor)}" title="${escapeHtml(a.tymm_skill_name || mCode)}">${escapeHtml(mCode)}</span>`
+        : "";
       tableHTML += `
         <tr>
           <td>${i + 1}</td>
-          <td>${escapeHtml(a.question)}</td>
+          <td>${tymmTag}${escapeHtml(a.question)}</td>
           <td>${escapeHtml(userDisp)}</td>
           <td>${escapeHtml(rightDisp)}</td>
           <td>${formatWorkCellHtml(a, false)}</td>
@@ -3100,6 +3128,128 @@ if (classSelection && testSection && resultSection) {
     `;
   }
 
+  const TYMM_SKILLS_META = {
+    MAB1: { code: "MAB1", short: "Muhakeme", name: "Matematiksel Muhakeme", color: "#1D4ED8" },
+    MAB2: { code: "MAB2", short: "Problem Çözme", name: "Matematiksel Problem Çözme", color: "#15803D" },
+    MAB3: { code: "MAB3", short: "Temsil & Modelleme", name: "Matematiksel Temsil", color: "#7C3AED" },
+    MAB4: { code: "MAB4", short: "Veri & Olasılık", name: "Veri ile Çalışma ve Karar Verme", color: "#D97706" },
+    MAB5: { code: "MAB5", short: "Algoritmik Düşünme", name: "Algoritma ve Stratejik İşlem", color: "#0F766E" },
+  };
+  const TYMM_DIRECT_GRADES = new Set([
+    "ilkokul_1", "ilkokul_2", "ilkokul_3",
+    "ortaokul_5", "ortaokul_6", "ortaokul_7",
+    "lise_9", "lise_10", "lise_11",
+  ]);
+
+  function computeClientTymmProfile() {
+    const order = ["MAB1", "MAB2", "MAB3", "MAB4", "MAB5"];
+    const buckets = {};
+    order.forEach((code) => {
+      buckets[code] = { ...TYMM_SKILLS_META[code], total: 0, correct: 0, wrong: 0, blank: 0, pct: 0 };
+    });
+
+    userAnswers.forEach((a) => {
+      const code = TYMM_SKILLS_META[a.tymm_skill_code] ? a.tymm_skill_code : "MAB1";
+      const b = buckets[code];
+      b.total += 1;
+      if (a.status === "correct") b.correct += 1;
+      else if (a.status === "wrong") b.wrong += 1;
+      else b.blank += 1;
+    });
+
+    const skills = order
+      .map((code) => buckets[code])
+      .filter((b) => b.total > 0)
+      .map((b) => ({ ...b, pct: Math.round((b.correct / b.total) * 100) }));
+
+    let strongest = null;
+    let weakest = null;
+    skills.forEach((s) => {
+      if (!strongest || s.pct > strongest.pct || (s.pct === strongest.pct && s.correct > strongest.correct)) strongest = s;
+      if (!weakest || s.pct < weakest.pct || (s.pct === weakest.pct && s.total > weakest.total)) weakest = s;
+    });
+
+    const dispositions = [];
+    if (strongest) {
+      dispositions.push(`Güçlü Alan Becerisi: ${strongest.code} (${strongest.name}) — %${strongest.pct} (${strongest.correct}/${strongest.total}).`);
+    }
+    if (weakest && (!strongest || weakest.code !== strongest.code)) {
+      dispositions.push(`Öncelikli Gelişim Becerisi: ${weakest.code} (${weakest.name}) — %${weakest.pct} (${weakest.correct}/${weakest.total}). Günlük yaşam bağlamlı hedefli çalışma önerilir.`);
+    }
+    const totalQ = Math.max(1, userAnswers.length);
+    const avgSec = elapsedSeconds > 0 ? Math.round(elapsedSeconds / totalQ) : 0;
+    if (avgSec > 0) {
+      if (avgSec < 12) {
+        dispositions.push(`Öz Düzenleme & Özen Eğilimi: Soru başı ${avgSec} sn ile çok hızlı ilerledin; TYMM sorgulayıcı okuma için soru kökünü bir kez daha kontrol etmek netini yükseltir.`);
+      } else if (avgSec <= 75) {
+        dispositions.push(`Öz Düzenleme & Denge Eğilimi: Soru başı ortalama ${avgSec} sn ile bilinçli ve dengeli bir problem çözme temposu yakaladın.`);
+      } else {
+        dispositions.push(`Azim ve Sabır Eğilimi: Sorular üzerinde derinlemesine düşündün (ort. ${avgSec} sn/soru); zaman planlaması pratikleriyle hızını artırabilirsin.`);
+      }
+    }
+    if (lastScore >= 75) {
+      dispositions.push("Değer ve Sorumluluk Notu: Yüksek akademik sorumluluk ve üst düzey kavramsal kavrayış sergilenmiştir.");
+    } else if (lastScore >= 50) {
+      dispositions.push("Gelişim Odaklılık Notu: Temel kavramlar oturmuş durumda; beceri temelli transfer soruları ile üst düzeye geçiş çok yakın.");
+    } else {
+      dispositions.push("Bütüncül Destek Notu: Öğrenme eksikleri erken aşamada tespit edildi; somut modeller ve adım adım rehberlik ile hızlı ilerleme sağlanabilir.");
+    }
+
+    const baseLvl = String(selectedLevel || "").replace(/^yazili_/, "").toLowerCase();
+    const isDirect = TYMM_DIRECT_GRADES.has(baseLvl);
+    return {
+      isDirect,
+      levelBadge: isDirect ? "2026–2027 TYMM Doğrudan Uygulama" : "TYMM Beceri Uyumlu Ölçme Modeli",
+      levelDetail: isDirect
+        ? "Bu sınıf düzeyi MEB Türkiye Yüzyılı Maarif Modeli (TYMM) öğretim programı ile birebir uyumludur."
+        : "Sınav müfredatı korunurken sonuçlar MEB TYMM MAB1–MAB5 alan becerileri çerçevesinde analiz edilir.",
+      skills,
+      dispositions,
+    };
+  }
+
+  function buildTymmCompetencyHtml() {
+    const profile = computeClientTymmProfile();
+    if (!profile.skills.length) return "";
+    const cardsHtml = profile.skills
+      .map(
+        (s) => `
+          <div class="tymm-skill-card">
+            <div class="tymm-skill-top">
+              <span class="tymm-skill-name"><span class="tymm-table-tag" style="background:${escapeHtml(s.color)}">${escapeHtml(s.code)}</span>${escapeHtml(s.name)}</span>
+              <span class="tymm-skill-score">%${s.pct} (${s.correct}/${s.total})</span>
+            </div>
+            <div class="tymm-bar-track">
+              <div class="tymm-bar-fill" style="width:${s.pct}%;background:${escapeHtml(s.color)}"></div>
+            </div>
+          </div>
+        `
+      )
+      .join("");
+    const dispHtml = profile.dispositions.map((d) => `<li>${escapeHtml(d)}</li>`).join("");
+    return `
+      <div class="tymm-panel-head">
+        <h3 class="tymm-panel-title">🇹🇷 Türkiye Yüzyılı Maarif Modeli (TYMM) Alan Becerileri Karnesi</h3>
+        <span class="tymm-level-badge ${profile.isDirect ? "is-direct" : ""}">${escapeHtml(profile.levelBadge)}</span>
+      </div>
+      <p class="tymm-panel-sub">${escapeHtml(profile.levelDetail)}</p>
+      <div class="tymm-skills-list">${cardsHtml}</div>
+      <ul class="tymm-dispositions">${dispHtml}</ul>
+    `;
+  }
+
+  function renderTymmCompetencyBox() {
+    if (!tymmCompetencyBox) return;
+    const html = buildTymmCompetencyHtml();
+    if (!html) {
+      tymmCompetencyBox.classList.add("d-none");
+      tymmCompetencyBox.innerHTML = "";
+      return;
+    }
+    tymmCompetencyBox.innerHTML = html;
+    tymmCompetencyBox.classList.remove("d-none");
+  }
+
   function openPdfReport() {
     const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
     const dir = lang === "ar" ? "rtl" : "ltr";
@@ -3109,6 +3259,7 @@ if (classSelection && testSection && resultSection) {
     const dateStr = new Date().toLocaleString(lang === "tr" ? "tr-TR" : lang);
     const logoUrl = new URL("logo-nav.png", window.location.href).href;
     const tips = buildAdviceList();
+    const tymmHtml = buildTymmCompetencyHtml();
 
     const akHtml = userAnswers
       .map((a, i) => {
@@ -3122,11 +3273,14 @@ if (classSelection && testSection && resultSection) {
         const userDisp = a.status === "blank" ? window.t("blankTag") : `${a.chosenLetter}) ${a.chosenText}`;
         const rightDisp = `${a.correctLetter}) ${a.correctAnswer}`;
         const diffLabel = a.difficulty === "kolay" ? window.t("diffEasy") : a.difficulty === "zor" ? window.t("diffHard") : window.t("diffMedium");
+        const mCode = a.tymm_skill_code || "";
+        const mColor = a.tymm_skill_color || "#1D4ED8";
+        const mBadge = mCode ? `<br><span class="tymm-table-tag" style="background:${escapeHtml(mColor)}">${escapeHtml(mCode)}</span>` : "";
         const icon = a.status === "correct" ? "✅" : a.status === "wrong" ? "❌" : "⚪";
         return `
           <tr>
             <td>${i + 1}</td>
-            <td>${escapeHtml(diffLabel)}</td>
+            <td>${escapeHtml(diffLabel)}${mBadge}</td>
             <td style="text-align:start">${escapeHtml(a.question)}</td>
             <td>${escapeHtml(userDisp)}</td>
             <td><strong>${escapeHtml(rightDisp)}</strong></td>
@@ -3169,6 +3323,19 @@ if (classSelection && testSection && resultSection) {
     .chart-card h4 { margin: 0 0 8px; font-size: 12.5px; color: #153A63; }
     .donut-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 10.5px; color: #475569; margin-top: 4px; }
     .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 3px; }
+    .tymm-print-box { background: #F8FBFF; border: 1.5px solid #C8DCF2; border-top: 4px solid #153A63; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; break-inside: avoid; }
+    .tymm-panel-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .tymm-panel-title { margin: 0; font-size: 14.5px; color: #153A63; }
+    .tymm-level-badge { padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+    .tymm-level-badge.is-direct { background: #ECFDF5; color: #047857; border-color: #A7F3D0; }
+    .tymm-panel-sub { margin: 0 0 10px; font-size: 11.5px; color: #475569; }
+    .tymm-skills-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    .tymm-skill-card { background: #fff; border: 1px solid #DCE7F5; border-radius: 8px; padding: 7px 9px; }
+    .tymm-skill-top { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; font-weight: 700; }
+    .tymm-bar-track { width: 100%; height: 6px; border-radius: 999px; background: #E2E8F0; overflow: hidden; }
+    .tymm-bar-fill { height: 100%; border-radius: 999px; }
+    .tymm-dispositions { margin: 0; padding-inline-start: 18px; font-size: 11.5px; line-height: 1.45; color: #1E3A5F; }
+    .tymm-table-tag { display: inline-block; margin-inline-end: 4px; padding: 1px 5px; border-radius: 4px; font-size: 9.5px; font-weight: 800; color: #fff; }
     .advice { background: #EFF6FF; border: 1px solid #BFDBFE; border-inline-start: 4px solid #2B6296; border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; break-inside: avoid; }
     .advice h3 { margin: 0 0 8px; font-size: 15px; }
     .advice ul { margin: 0; padding-inline-start: 18px; font-size: 12.5px; line-height: 1.55; color: #1E3A5F; }
@@ -3228,6 +3395,8 @@ if (classSelection && testSection && resultSection) {
     </div>
 
     ${buildChartsHtml()}
+
+    ${tymmHtml ? `<div class="tymm-print-box">${tymmHtml}</div>` : ""}
 
     <div class="advice">
       <h3>${escapeHtml(window.t("adviceTitle"))}</h3>
@@ -3309,6 +3478,7 @@ if (classSelection && testSection && resultSection) {
     adviceBox.textContent = `${window.t("congratsPrefix")} ${groupLabel} ${window.t("congratsSuffix")}`;
 
     if (resultChartsBox) resultChartsBox.innerHTML = buildChartsHtml();
+    renderTymmCompetencyBox();
     renderRecommendations();
     renderAnswerKeyGrid();
     renderAnalysisTable();
@@ -3513,18 +3683,26 @@ if (classSelection && testSection && resultSection) {
       const translated = await res.json();
       if (mySeq !== translateReqSeq) return;
 
-      let mapped = translated.map((q) => ({
-        question: q.question,
-        answer: String(q.answer),
-        options: Array.isArray(q.options) ? q.options.map(String) : [],
-        answer_key: q.answer_key,
-        question_tr: q.question_tr,
-        answer_tr: String(q.answer_tr),
-        options_tr: Array.isArray(q.options_tr) ? q.options_tr.map(String) : [],
-        option_count: q.option_count,
-        penalty_divisor: q.penalty_divisor,
-        difficulty: q.difficulty || "orta",
-      }));
+      let mapped = translated.map((q, idx) => {
+        const prev = questions[idx] || {};
+        return {
+          question: q.question,
+          answer: String(q.answer),
+          options: Array.isArray(q.options) ? q.options.map(String) : [],
+          answer_key: q.answer_key,
+          question_tr: q.question_tr,
+          answer_tr: String(q.answer_tr),
+          options_tr: Array.isArray(q.options_tr) ? q.options_tr.map(String) : [],
+          option_count: q.option_count,
+          penalty_divisor: q.penalty_divisor,
+          difficulty: q.difficulty || "orta",
+          tymm_skill_code: q.tymm_skill_code || prev.tymm_skill_code || "MAB1",
+          tymm_skill_short: q.tymm_skill_short || prev.tymm_skill_short || "Muhakeme",
+          tymm_skill_name: q.tymm_skill_name || prev.tymm_skill_name || "Matematiksel Muhakeme",
+          tymm_skill_color: q.tymm_skill_color || prev.tymm_skill_color || "#1D4ED8",
+          tymm_theme: q.tymm_theme || prev.tymm_theme || "",
+        };
+      });
       mapped = await ensureTranslatedQuestions(mapped, newLang);
       if (mySeq !== translateReqSeq) return;
       questions = mapped;
@@ -3776,6 +3954,7 @@ if (classSelection && testSection && resultSection) {
           correct_answer_tr: a.correctAnswer_tr || a.correctAnswer || "",
           status: a.status || "blank",
           scratch_note: a.scratchText || "",
+          tymm_skill_code: a.tymm_skill_code || "",
         })),
       };
 
