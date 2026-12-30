@@ -1141,21 +1141,26 @@ if (classSelection && testSection && resultSection) {
     const plans = Array.isArray(billingState.plans) ? billingState.plans : [];
     proPlansGrid.innerHTML = plans
       .map((p, idx) => {
-        const featured = idx === 0 ? " is-featured" : "";
+        const isFeat = Boolean(p.featured) || idx === 0;
+        const featured = isFeat ? " is-featured" : "";
         const ctaLabel = billingState.digitalGoodsReady
           ? "Google Play ile 1 Dokunuşla Al"
           : (billingState.googlePlayUrl ? "Google Play'den Abone Ol" : "Google Play ile Satın Al");
+        const origHtml = p.original_price_try && Number(p.original_price_try) > Number(p.price_try)
+          ? `<span class="pro-plan-orig">${escapeHtml(String(p.original_price_try))} ₺</span>`
+          : "";
         return `
           <div class="pro-plan-card${featured}">
             <div>
               ${p.badge ? `<span class="pro-plan-badge">${escapeHtml(p.badge)}</span>` : ""}
               <h6 class="fw-bold text-nes mb-1">${escapeHtml(p.title)}</h6>
-              <div class="pro-plan-price">${escapeHtml(String(p.price_try))} ₺ <span class="pro-plan-period">${escapeHtml(p.period_label || "")}</span></div>
+              <div class="pro-plan-price">${origHtml}${escapeHtml(String(p.price_try))} ₺ <span class="pro-plan-period">${escapeHtml(p.period_label || "")}</span></div>
+              ${p.intro_note ? `<div class="pro-plan-intro">${escapeHtml(p.intro_note)}</div>` : ""}
               <ul class="pro-plan-features">
                 ${(p.features || []).map((f) => `<li>${escapeHtml(f)}</li>`).join("")}
               </ul>
             </div>
-            <button type="button" class="btn btn-sm ${idx === 0 ? "btn-nes text-white" : "btn-outline-primary"} fw-bold w-100 pro-buy-btn" data-sku="${escapeHtml(p.sku)}">
+            <button type="button" class="btn btn-sm ${isFeat ? "btn-nes text-white" : "btn-outline-primary"} fw-bold w-100 pro-buy-btn" data-sku="${escapeHtml(p.sku)}">
               ${escapeHtml(ctaLabel)}
             </button>
           </div>

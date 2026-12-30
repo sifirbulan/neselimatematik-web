@@ -9,10 +9,10 @@ Bu kılavuz, **şirket kurmadan %100 yasal** gelir elde etmen ve kullanıcılar�
 1. **Google Play Zorunlu Gizlilik & Hesap Silme Sayfası:** `https://neselimatematik-510643818590.europe-west2.run.app/gizlilik.html` (ana sayfa footer'ından doğrudan bağlantılı).
 2. **Digital Asset Links Uç Noktası:** `/.well-known/assetlinks.json` (Android TWA uygulamasının adres çubuğu olmadan tam ekran açılması için hazır).
 3. **Bubblewrap Android Paket Yapılandırması:** `android-twa/twa-manifest.json` (`playBilling: enabled`).
-4. **Neş'eli Pro Paketleri & Google Play Digital Goods API Köprüsü:**
-   - `neseli_pro_monthly` — **249 TL / ay**
-   - `neseli_pro_yearly` — **1.990 TL / yıl**
-   - `neseli_single_pdf` — **99 TL** (tek seferlik)
+4. **Neş'eli Pro Paketleri & Google Play Digital Goods API Köprüsü (İlk Yıla Özel Lansman):**
+   - `neseli_pro_yearly` — **990 TL / ilk yıl** (~~1.990 TL~~ • %50 indirim, aylık 82,5 TL)
+   - `neseli_pro_monthly` — **129 TL / ay** (~~249 TL~~ • ilk yıl lansman fiyatı)
+   - `neseli_single_pdf` — **49 TL** (~~99 TL~~ • tek seferlik deneme paketi)
    - Kullanıcı Android uygulamasından tıkladığında doğrudan **Google Play 1-dokunuş ödeme penceresi** açılır; ödeme sonrası `/billing/google-play/verify` ile Pro otomatik aktifleşir.
 5. **Erişim Kodu (Kupon) Sistemi:** Özel ders öğrencilerine veya erken üyelere `/billing/admin/create-code` ile tek kullanımlık Pro kodu üretebilirsin.
 
@@ -32,10 +32,10 @@ Bu kılavuz, **şirket kurmadan %100 yasal** gelir elde etmen ve kullanıcılar�
    npx @bubblewrap/cli init --manifest="https://neselimatematik-510643818590.europe-west2.run.app/manifest.webmanifest"
    npx @bubblewrap/cli build
    ```
-3. Play Console'da şu 3 ürünü tanımla:
-   - Abonelik: `neseli_pro_monthly` (249 TL/ay)
-   - Abonelik: `neseli_pro_yearly` (1.990 TL/yıl)
-   - Tek seferlik ürün: `neseli_single_pdf` (99 TL)
+3. Play Console'da şu 3 ürünü tanımla (Yıllık abonelikte Google Play **"Tanıtım Teklifi / Introductory Offer"** ile ilk yıl 990 TL, yenilemede 1.990 TL ayarlanır):
+   - Abonelik: `neseli_pro_yearly` (İlk yıl **990 TL**, sonraki yıl 1.990 TL)
+   - Abonelik: `neseli_pro_monthly` (İlk yıl **129 TL/ay**, sonraki yıl 249 TL/ay)
+   - Tek seferlik ürün: `neseli_single_pdf` (**49 TL**)
 4. Gizlilik Politikası URL'sine `https://neselimatematik-510643818590.europe-west2.run.app/gizlilik.html` yaz ve `.aab` dosyasını yükle.
 
 ### Adım 3 — 3 Ortam Değişkenini Cloud Run'a Gir ve Tahsilatı Aç

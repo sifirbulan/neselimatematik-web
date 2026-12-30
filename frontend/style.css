@@ -1694,6 +1694,21 @@ body {
   font-weight: 600;
 }
 
+.pro-plan-orig {
+  font-size: 0.95rem;
+  color: #94A3B8;
+  text-decoration: line-through;
+  font-weight: 600;
+  margin-inline-end: 6px;
+}
+
+.pro-plan-intro {
+  font-size: 0.74rem;
+  color: #15803D;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
 .pro-plan-features {
   margin: 12px 0 14px;
   padding-left: 16px;
