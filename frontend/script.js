@@ -657,6 +657,7 @@ if (classSelection && testSection && resultSection) {
     flushPendingAttempt();
     refreshWrittenExamStatus();
     syncMemberScreenNotifications();
+    loadBillingPlans();
   }
 
   function clearAuthSession() {
@@ -668,6 +669,7 @@ if (classSelection && testSection && resultSection) {
     updateAuthUI();
     refreshWrittenExamStatus();
     resetMemberScreenNotifications();
+    loadBillingPlans();
   }
 
   // === Üyelere Ekran Bildirimi (Web Push + Bildirim Merkezi + Canlı Toast) ===
@@ -1190,18 +1192,47 @@ if (classSelection && testSection && resultSection) {
     }
   }
 
-  async function openProPlansModal() {
+  const FREE_EXAMS_USED_KEY = "nes_free_exams_used_count";
+
+  function getUsedFreeExamCount() {
+    const localCount = Number(localStorage.getItem(FREE_EXAMS_USED_KEY) || "0") || 0;
+    const authCount = Math.max(userAttempts.length, completedLevels.size);
+    return Math.max(localCount, authCount);
+  }
+
+  function recordCompletedExamLocally() {
+    const next = getUsedFreeExamCount() + 1;
+    try {
+      localStorage.setItem(FREE_EXAMS_USED_KEY, String(next));
+    } catch {
+      // sessiz devam et
+    }
+  }
+
+  function shouldGateForProExam() {
+    if (!billingState.paywallEnforced) return false;
+    if (billingState.isPro) return false;
+    return getUsedFreeExamCount() >= 1;
+  }
+
+  async function openProPlansModal(reasonMsg = "") {
     closeUserAccountMenu();
     showProFeedback("");
     await loadBillingPlans();
+    if (reasonMsg) {
+      showProFeedback(reasonMsg, false);
+      if (proFeedbackBox) {
+        proFeedbackBox.className = "alert alert-warning py-2 px-3 small fw-semibold mb-3";
+      }
+    }
     if (proPlansModalEl && typeof bootstrap !== "undefined") {
       if (!proPlansModal) proPlansModal = new bootstrap.Modal(proPlansModalEl);
       proPlansModal.show();
     }
   }
 
-  if (menuProBtn) menuProBtn.addEventListener("click", openProPlansModal);
-  if (footerProBtn) footerProBtn.addEventListener("click", openProPlansModal);
+  if (menuProBtn) menuProBtn.addEventListener("click", () => openProPlansModal());
+  if (footerProBtn) footerProBtn.addEventListener("click", () => openProPlansModal());
 
   if (proCodeForm) {
     proCodeForm.addEventListener("submit", async (e) => {
@@ -1239,6 +1270,7 @@ if (classSelection && testSection && resultSection) {
   }
 
   async function restoreSessionAndProviders() {
+    loadBillingPlans();
     // OAuth yönlendirme dönüşü: URL fragment (#auth_token=... veya #auth_error=...)
     if (window.location.hash && (window.location.hash.includes("auth_token=") || window.location.hash.includes("auth_error="))) {
       const hashParams = new URLSearchParams(window.location.hash.slice(1));
@@ -1964,6 +1996,13 @@ if (classSelection && testSection && resultSection) {
       `${API_BASE_URL}/written-exams/questions/${encodeURIComponent(gradeLevel)}?lang=${encodeURIComponent(lang)}`,
       { headers: getAuthHeaders() }
     );
+    if (response.status === 402) {
+      const errData = await response.json().catch(() => ({}));
+      return {
+        proRequired: true,
+        error: errData.detail || "Ücretsiz 1 sınav hakkını tamamladın! 2. sınav için Neş'eli Pro paketine geçebilirsin.",
+      };
+    }
     if (response.status === 403) {
       const errData = await response.json().catch(() => ({}));
       await refreshWrittenExamStatus();
@@ -2402,8 +2441,20 @@ if (classSelection && testSection && resultSection) {
 
   function promptExamReadyAndRun(displayLabel, baseLevel, fetchPayloadFn, onReadyPayload) {
     if (countdownActive) return;
+    if (shouldGateForProExam()) {
+      openProPlansModal(
+        "🎯 Ücretsiz 1 sınav hakkını tamamladın! 2. sınav, tüm sınıflar ve yazılı provaları için ilk yıla özel Neş'eli Pro paketini seç."
+      );
+      return;
+    }
     if (!examReadyOverlay || !examReadyCard || !examCountdownStage) {
-      fetchPayloadFn().then((res) => onReadyPayload(res)).catch(() => alert(window.t("alertServerError")));
+      fetchPayloadFn().then((res) => {
+        if (res && res.proRequired) {
+          openProPlansModal(res.error);
+          return;
+        }
+        onReadyPayload(res);
+      }).catch(() => alert(window.t("alertServerError")));
       return;
     }
     readyAction = { fetchPayloadFn, onReadyPayload };
@@ -2458,6 +2509,10 @@ if (classSelection && testSection && resultSection) {
           alert(window.t("alertServerError"));
           return;
         }
+        if (payload.proRequired) {
+          openProPlansModal(payload.error);
+          return;
+        }
         if (payload.error) {
           alert(payload.error);
           return;
@@ -2477,6 +2532,13 @@ if (classSelection && testSection && resultSection) {
       `${API_BASE_URL}/get-questions/${encodeURIComponent(level)}?lang=${encodeURIComponent(lang)}`,
       { headers: getAuthHeaders() }
     );
+    if (response.status === 402) {
+      const errData = await response.json().catch(() => ({}));
+      return {
+        proRequired: true,
+        error: errData.detail || "Ücretsiz 1 sınav hakkını tamamladın! 2. sınav için Neş'eli Pro paketine geçebilirsin.",
+      };
+    }
     if (response.status === 403) {
       const errData = await response.json().catch(() => ({}));
       completedLevels.add(level);
@@ -3212,6 +3274,7 @@ if (classSelection && testSection && resultSection) {
     renderResultTexts();
 
     if (registerSection) registerSection.classList.remove("hidden");
+    recordCompletedExamLocally();
 
     // Giriş yapmışsa sonucu hemen kaydet ve kilitle; giriş yapmamışsa sınav sonunda isteğe bağlı giriş öner
     const attemptPayload = {
@@ -3725,6 +3788,12 @@ if (classSelection && testSection && resultSection) {
 
   if (restartTestBtn) {
     restartTestBtn.addEventListener("click", () => {
+      if (shouldGateForProExam()) {
+        openProPlansModal(
+          "🎯 Ücretsiz 1 sınav hakkını tamamladın! Yeni sınav ve sınırsız tekrar için ilk yıla özel Neş'eli Pro paketini seç."
+        );
+        return;
+      }
       window.location.reload();
     });
   }

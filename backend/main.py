@@ -930,14 +930,36 @@ def my_exam_attempts(user: dict = Depends(require_user)):
     }
 
 
+def _count_user_attempts(user_id: int) -> int:
+    with get_db_connection() as conn:
+        row = conn.execute("SELECT COUNT(*) AS cnt FROM exam_attempts WHERE user_id = ?", (user_id,)).fetchone()
+        return int(row["cnt"] if row else 0)
+
+
+def _enforce_exam_paywall_if_needed(user: Optional[dict]) -> bool:
+    """Üye Pro ise True döner; Pro değilse ve PAYWALL_ENFORCED açıksa 1 ücretsiz sınavdan sonra 402 döner."""
+    if not user:
+        return False
+    is_pro = len(_get_user_active_entitlements(user["id"])) > 0
+    if is_pro:
+        return True
+    if _is_paywall_enforced() and _count_user_attempts(user["id"]) >= 1:
+        raise HTTPException(
+            status_code=402,
+            detail="Ücretsiz 1 sınav hakkını tamamladın! 2. sınav ve tüm sınıflar için ilk yıla özel Neş'eli Pro paketine geçebilirsin.",
+        )
+    return False
+
+
 @app.post("/exam-attempts/")
 def save_exam_attempt(data: ExamAttemptRequest, user: dict = Depends(require_user)):
     level = data.level.strip()
+    is_pro = len(_get_user_active_entitlements(user["id"])) > 0
     existing = has_attempted_level(user["id"], level)
-    if existing:
+    if existing and not is_pro:
         raise HTTPException(
             status_code=409,
-            detail="Bu sınava daha önce girdiniz. Her sınava yalnızca bir kez girilebilir.",
+            detail="Bu sınava daha önce girdiniz. Sınırsız tekrar için Neş'eli Pro paketine geçebilirsiniz.",
         )
 
     completed_at = datetime.now(timezone.utc).isoformat()
@@ -949,6 +971,15 @@ def save_exam_attempt(data: ExamAttemptRequest, user: dict = Depends(require_use
                     (user_id, level, correct_count, wrong_count, blank_count,
                      net_score, score_pct, group_name, duration_sec, completed_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(user_id, level) DO UPDATE SET
+                    correct_count = excluded.correct_count,
+                    wrong_count = excluded.wrong_count,
+                    blank_count = excluded.blank_count,
+                    net_score = excluded.net_score,
+                    score_pct = excluded.score_pct,
+                    group_name = excluded.group_name,
+                    duration_sec = excluded.duration_sec,
+                    completed_at = excluded.completed_at
                 """,
                 (
                     user["id"],
@@ -1295,13 +1326,16 @@ def get_questions(
     if level not in data:
         raise HTTPException(status_code=404, detail="Bu seviye için soru bulunamadı.")
 
-    # Giriş yapmış öğrenci bu sınava daha önce girdiyse backend seviyesinde engelle
-    if user:
+    # 2. sınavdan itibaren (ücretsiz 1 sınav hakkı sonrası) Pro kontrolü
+    is_pro = _enforce_exam_paywall_if_needed(user)
+
+    # Giriş yapmış ve Pro olmayan öğrenci bu sınava daha önce girdiyse backend seviyesinde engelle
+    if user and not is_pro:
         prev = has_attempted_level(user["id"], level)
         if prev:
             raise HTTPException(
                 status_code=403,
-                detail=f"Bu sınava daha önce girdiniz (Net: {prev['net_score']}, %{prev['score_pct']}). Her sınava yalnızca bir kez girilebilir.",
+                detail=f"Bu sınava daha önce girdiniz (Net: {prev['net_score']}, %{prev['score_pct']}). Sınırsız tekrar için Neş'eli Pro'ya geçebilirsiniz.",
             )
 
     easy = data[level].get("kolay", [])
@@ -2503,7 +2537,9 @@ def get_written_exam_questions(
     period = status_info["active_period"]
     exam_key = f"yazili_{period['cycle_key']}_{clean_level}"
 
-    if user:
+    is_pro = _enforce_exam_paywall_if_needed(user)
+
+    if user and not is_pro:
         prev = has_attempted_level(user["id"], exam_key)
         if prev:
             raise HTTPException(
