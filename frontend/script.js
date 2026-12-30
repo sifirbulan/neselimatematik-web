@@ -171,16 +171,30 @@ function escapeHtml(text) {
 }
 
 function formatNet(value) {
-  if (Math.abs(value - Math.round(value)) < 1e-9) {
-    return String(Math.round(value));
+  const safe = Math.abs(value) < 1e-9 ? 0 : value;
+  if (Math.abs(safe - Math.round(safe)) < 1e-9) {
+    return String(Math.round(safe));
   }
-  return value.toFixed(2).replace(/\.?0+$/, "");
+  return safe.toFixed(2).replace(/\.?0+$/, "");
 }
 
 function penaltyRuleText(penaltyDivisor) {
   if (penaltyDivisor === 0) return window.t("penaltyNone");
   if (penaltyDivisor === 3) return window.t("penalty3");
   return window.t("penalty4");
+}
+
+function buildNetFormulaText(correct, wrong, penaltyDivisor, netVal) {
+  const prefix = window.t("netFormulaPrefix");
+  const cLbl = window.t("correctCountLabel");
+  const wLbl = window.t("wrongCountLabel");
+  const nLbl = window.t("netLabel");
+  const netStr = formatNet(netVal);
+  if (!penaltyDivisor || penaltyDivisor <= 0) {
+    return `${prefix}: ${correct} ${cLbl} (${window.t("penaltyNoneShort")}) = ${netStr} ${nLbl}`;
+  }
+  const lostStr = formatNet(wrong / penaltyDivisor);
+  return `${prefix}: ${correct} ${cLbl} − (${wrong} ${wLbl} ÷ ${penaltyDivisor} = ${lostStr}) = ${netStr} ${nLbl}`;
 }
 
 function showFeedback(isCorrect) {
@@ -2669,12 +2683,12 @@ if (classSelection && testSection && resultSection) {
         answer_tr: String(q.answer_tr || q.answer),
         options_tr: optsTr,
         option_count: q.option_count || opts.length,
-        penalty_divisor: typeof q.penalty_divisor === "number" ? q.penalty_divisor : (baseLevel.startsWith("ilkokul_") ? 0 : baseLevel.startsWith("ortaokul_") ? 3 : 4),
+        penalty_divisor: getPenaltyDivisorForLevel(baseLevel || levelKey),
         difficulty: q.difficulty || "orta",
       };
     });
 
-    penaltyDivisor = questions[0].penalty_divisor;
+    penaltyDivisor = getPenaltyDivisorForLevel(baseLevel || levelKey);
     currentQuestionIndex = 0;
     correctAnswers = 0;
     wrongAnswers = 0;
@@ -3165,7 +3179,8 @@ if (classSelection && testSection && resultSection) {
     .s-w { background: #FEF2F2; border-color: #FCA5A5; color: #B91C1C; }
     .s-b { background: #F8FAFC; border-color: #CBD5E1; color: #475569; }
     .s-n { background: #EFF6FF; border-color: #93C5FD; color: #153A63; }
-    .summary-bar { background: #153A63; color: #fff; border-radius: 10px; padding: 10px 16px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13.5px; font-weight: 600; margin-bottom: 18px; }
+    .summary-bar { background: #153A63; color: #fff; border-radius: 10px; padding: 10px 16px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13.5px; font-weight: 600; margin-bottom: 10px; }
+    .net-formula-bar { background: #EFF6FF; border: 1px solid #BFDBFE; color: #153A63; border-radius: 10px; padding: 8px 14px; text-align: center; font-size: 12.5px; font-weight: 700; margin-bottom: 18px; }
     .charts-section-title { font-size: 16px; font-weight: 800; margin: 16px 0 10px; color: #153A63; }
     .charts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
     .chart-card { border: 1px solid #D9E4F0; border-radius: 12px; padding: 12px 8px; text-align: center; break-inside: avoid; }
@@ -3229,6 +3244,7 @@ if (classSelection && testSection && resultSection) {
       <span>${escapeHtml(window.t("netLabel"))}: ${escapeHtml(netText)} / ${questions.length} (%${lastScore})</span>
       <span>${escapeHtml(penaltyRuleText(penaltyDivisor))}</span>
     </div>
+    <div class="net-formula-bar">📐 ${escapeHtml(buildNetFormulaText(correctAnswers, wrongAnswers, penaltyDivisor, lastNet))}</div>
 
     ${buildChartsHtml()}
 
@@ -3307,7 +3323,15 @@ if (classSelection && testSection && resultSection) {
     }
 
     scoreSummary.textContent = `${window.t("netLabel")}: ${netText} / ${questions.length} (${lastScore}%) • ${window.t("reportDuration")}: ${formatDuration(elapsedSeconds)}`;
-    if (resultPenaltyNote) resultPenaltyNote.textContent = penaltyRuleText(penaltyDivisor);
+    if (resultPenaltyNote) {
+      const formulaTxt = buildNetFormulaText(correctAnswers, wrongAnswers, penaltyDivisor, lastNet);
+      resultPenaltyNote.innerHTML = `
+        <span class="net-formula-banner" data-no-translate>
+          <span class="net-formula-eq">📐 ${escapeHtml(formulaTxt)}</span>
+          <span class="net-formula-rule">${escapeHtml(penaltyRuleText(penaltyDivisor))}</span>
+        </span>
+      `;
+    }
     levelResult.textContent = `${window.t("yourLevel")}: ${groupLabel}`;
     adviceBox.textContent = `${window.t("congratsPrefix")} ${groupLabel} ${window.t("congratsSuffix")}`;
 
@@ -3398,11 +3422,12 @@ if (classSelection && testSection && resultSection) {
       `,
     };
 
-    // Slide 2: Performans Özeti (Dönen yüzdelik halka + 4 KPI)
+    // Slide 2: Performans Özeti (Dönen yüzdelik halka + 4 KPI + Net Hesabı)
     const r = 58;
     const circ = Math.round(2 * Math.PI * r);
+    const storyFormulaTxt = buildNetFormulaText(correctAnswers, wrongAnswers, penaltyDivisor, lastNet);
     const slideScore = {
-      duration: 3900,
+      duration: 4200,
       html: `
         <div class="story-slide-enter" data-no-translate>
           <div class="story-pill">📊 ${escapeHtml(window.t("reportDuration"))}: ${escapeHtml(formatDuration(elapsedSeconds))}</div>
@@ -3423,6 +3448,7 @@ if (classSelection && testSection && resultSection) {
             <div class="story-kpi"><div class="story-kpi-val text-light">${blankAnswers}</div><div class="story-kpi-lbl">${escapeHtml(window.t("blankCountLabel"))}</div></div>
             <div class="story-kpi"><div class="story-kpi-val text-info">${escapeHtml(netText)}</div><div class="story-kpi-lbl">${escapeHtml(window.t("netLabel"))}</div></div>
           </div>
+          <div class="story-net-formula">📐 ${escapeHtml(storyFormulaTxt)}</div>
         </div>
       `,
       onEnter: () => {
@@ -3620,9 +3646,11 @@ if (classSelection && testSection && resultSection) {
     if (testStartTime > 0 && elapsedSeconds === 0) {
       elapsedSeconds = Math.max(1, Math.round((Date.now() - testStartTime) / 1000));
     }
+    penaltyDivisor = getPenaltyDivisorForLevel(selectedLevel);
     const rawPenalty = penaltyDivisor > 0 ? wrongAnswers / penaltyDivisor : 0;
-    lastNet = Math.max(0, correctAnswers - rawPenalty);
-    lastScore = Math.round((lastNet / questions.length) * 100);
+    const rawNet = correctAnswers - rawPenalty;
+    lastNet = Math.abs(rawNet) < 1e-9 ? 0 : Number(rawNet.toFixed(2));
+    lastScore = Math.max(0, Math.min(100, Math.round((lastNet / Math.max(1, questions.length)) * 100)));
 
     if (lastScore < 25) {
       lastGroupKey = "groupSirin";

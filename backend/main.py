@@ -131,11 +131,17 @@ WORD_RE = re.compile(r"[a-zA-ZçğıöşüÇĞİÖŞÜ]{2,}")
 
 def get_level_rules(level: str) -> Dict[str, int]:
     low = (level or "").strip().lower()
-    if low.startswith("ilkokul_"):
+    if "ilkokul_" in low:
         return {"option_count": 3, "penalty_divisor": 0}
-    if low.startswith("ortaokul_"):
+    if "ortaokul_" in low:
         return {"option_count": 4, "penalty_divisor": 3}
     return {"option_count": 5, "penalty_divisor": 4}
+
+
+def compute_net_score(correct_count: int, wrong_count: int, penalty_divisor: int) -> float:
+    penalty = (wrong_count / penalty_divisor) if penalty_divisor > 0 else 0.0
+    val = round(float(correct_count) - penalty, 2)
+    return 0.0 if abs(val) < 1e-9 else val
 
 
 def get_db_connection() -> sqlite3.Connection:
@@ -523,7 +529,7 @@ class ExamAttemptRequest(BaseModel):
     correct_count: int = Field(..., ge=0)
     wrong_count: int = Field(..., ge=0)
     blank_count: int = Field(..., ge=0)
-    net_score: float = Field(..., ge=0)
+    net_score: float = Field(..., ge=-200, le=500)
     score_pct: int = Field(..., ge=0, le=100)
     group_name: str = Field(..., min_length=1, max_length=80)
     duration_sec: int = Field(default=0, ge=0)
@@ -1067,6 +1073,8 @@ def save_exam_attempt(data: ExamAttemptRequest, user: dict = Depends(require_use
         )
 
     completed_at = datetime.now(timezone.utc).isoformat()
+    level_rules = get_level_rules(level)
+    canonical_net = compute_net_score(data.correct_count, data.wrong_count, level_rules["penalty_divisor"])
     try:
         with get_db_connection() as conn:
             conn.execute(
@@ -1091,7 +1099,7 @@ def save_exam_attempt(data: ExamAttemptRequest, user: dict = Depends(require_use
                     data.correct_count,
                     data.wrong_count,
                     data.blank_count,
-                    round(data.net_score, 2),
+                    canonical_net,
                     data.score_pct,
                     data.group_name.strip(),
                     data.duration_sec,
@@ -1755,15 +1763,17 @@ def _build_report_dict_from_registration(data: RegisterRequest) -> Dict[str, Any
     wrong_c = er.wrong_count if er else 0
     blank_c = er.blank_count if er else 0
     total_q = er.total_questions if er and er.total_questions > 0 else max(len(answers_list), correct_c + wrong_c + blank_c)
-    penalty_div = er.penalty_divisor if er is not None else rules["penalty_divisor"]
-    if er and er.net_score is not None:
-        net_val = float(er.net_score)
+    penalty_div = rules["penalty_divisor"]
+    if er and (correct_c + wrong_c + blank_c) > 0:
+        net_val = compute_net_score(correct_c, wrong_c, penalty_div)
+    elif er and er.net_score is not None:
+        net_val = round(float(er.net_score), 2)
     else:
-        net_val = max(0.0, correct_c - ((wrong_c / penalty_div) if penalty_div > 0 else 0.0))
+        net_val = compute_net_score(correct_c, wrong_c, penalty_div)
 
     score_pct = data.score
     if score_pct is None:
-        score_pct = round((net_val / max(1, total_q)) * 100) if total_q > 0 else 0
+        score_pct = max(0, min(100, round((net_val / max(1, total_q)) * 100))) if total_q > 0 else 0
 
     now_tr = datetime.now(timezone(timedelta(hours=3)))
     return {

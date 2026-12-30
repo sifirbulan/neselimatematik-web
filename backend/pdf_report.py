@@ -86,7 +86,10 @@ def format_duration_tr(seconds: int) -> str:
 
 
 def format_net_tr(net_val: float) -> str:
-    return f"{float(net_val):.2f}".rstrip("0").rstrip(".")
+    val = float(net_val)
+    if abs(val) < 1e-9:
+        val = 0.0
+    return f"{val:.2f}".rstrip("0").rstrip(".")
 
 
 def penalty_rule_tr(penalty_divisor: int) -> str:
@@ -97,6 +100,14 @@ def penalty_rule_tr(penalty_divisor: int) -> str:
     if penalty_divisor == 4:
         return "4 yanlış 1 doğruyu götürür (Lise / Sınav)"
     return f"{penalty_divisor} yanlış 1 doğruyu götürür"
+
+
+def net_formula_tr(correct_count: int, wrong_count: int, penalty_divisor: int, net_val: float) -> str:
+    net_str = format_net_tr(net_val)
+    if penalty_divisor <= 0:
+        return f"Net Hesabı: {correct_count} Doğru (Yanlış doğruyu götürmez) = {net_str} Net"
+    lost_str = format_net_tr(wrong_count / penalty_divisor)
+    return f"Net Hesabı: {correct_count} Doğru - ({wrong_count} Yanlış / {penalty_divisor} = {lost_str}) = {net_str} Net"
 
 
 def _resolve_font_paths() -> tuple[Optional[Path], Optional[Path]]:
@@ -247,9 +258,11 @@ def generate_exam_result_pdf(
     net_raw = report_data.get("net_score")
     if net_raw is None:
         penalty = (wrong_count / penalty_divisor) if penalty_divisor > 0 else 0.0
-        net_val = max(0.0, correct_count - penalty)
+        net_val = round(correct_count - penalty, 2)
     else:
-        net_val = float(net_raw)
+        net_val = round(float(net_raw), 2)
+    if abs(net_val) < 1e-9:
+        net_val = 0.0
     net_text = format_net_tr(net_val)
 
     score_pct = report_data.get("score_pct")
@@ -271,9 +284,10 @@ def generate_exam_result_pdf(
     brand_tr = "Neş'eli Matematik"
     subtitle_tr = "Kurumsal Sınav Analiz Raporu • Neş'eli Matematik Altyapısı" if org_name else "Detaylı Sınav Sonuç ve Analiz Raporu"
     pen_tr = penalty_rule_tr(penalty_divisor)
+    formula_tr = net_formula_tr(correct_count, wrong_count, penalty_divisor, net_val)
 
     static_tr_keys = [
-        brand_tr, subtitle_tr, pen_tr,
+        brand_tr, subtitle_tr, pen_tr, formula_tr,
         "Tarih", "Süre", "Takviye Talebi", "Öğrenci", "Seviye", "Seviye Grubu",
         "Başarı Yüzdesi", "E-posta", "WhatsApp / Tel", "Doğru", "Yanlış", "Boş",
         "Net Puan", "Grup", "Zorluk Düzeyine Göre Başarı", "Kolay", "Orta", "Zor",
@@ -392,7 +406,7 @@ def generate_exam_result_pdf(
 
     pdf.set_y(card_y + 20)
 
-    # 4. Lacivert Özet Şeridi
+    # 4. Lacivert Özet Şeridi + Net Hesabı Formülü
     bar_y = pdf.get_y()
     pdf.set_fill_color(*NAVY)
     pdf.set_draw_color(*NAVY)
@@ -403,7 +417,16 @@ def generate_exam_result_pdf(
     pdf.cell(62, 5, f"{tx('Grup')}: {group_name}")
     pdf.cell(52, 5, f"Net: {net_text} / {total_questions} (%{score_pct})", align="C")
     pdf.cell(66, 5, tx(pen_tr), align="R")
-    pdf.set_y(bar_y + 12)
+
+    formula_y = bar_y + 9.8
+    pdf.set_fill_color(*BLUE_BG)
+    pdf.set_draw_color(*BLUE_BD)
+    pdf.rect(12, formula_y, 186, 7.2, style="DF")
+    pdf.set_xy(15, formula_y + 1.3)
+    pdf.set_font(ff, "B", 8.2)
+    pdf.set_text_color(*NAVY)
+    pdf.cell(180, 4.6, tx(formula_tr), align="C")
+    pdf.set_y(formula_y + 10.2)
 
     # 5. Zorluk Dağılımı
     has_diff = any(diff_stats[k]["total"] > 0 for k in ("kolay", "orta", "zor"))
