@@ -262,8 +262,9 @@
       <div class="progress mx-auto mb-4" style="max-width: 480px;">
         <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;"></div>
       </div>
-      <div class="mb-4">
+      <div class="mb-4 d-flex flex-wrap justify-content-center gap-2">
         <button id="downloadPdfBtn" type="button" class="btn btn-pdf fw-bold" data-translate="downloadPdfBtn">📄 Detaylı PDF Sınav Analizi İndir</button>
+        <button id="replayResultStoryBtn" type="button" class="btn btn-outline-primary rounded-pill fw-semibold px-3" data-translate="storyReplayBtn">🎬 Sunumu Tekrar İzle</button>
       </div>
       <div id="postExamAuthBanner" class="post-exam-auth-banner mx-auto mb-4 d-none">
         <div class="post-exam-auth-text">
@@ -653,6 +654,25 @@
         <span id="examCountdownNumber" class="countdown-number">3</span>
       </div>
       <div id="examCountdownLabel" class="countdown-label" data-translate="examCountdownReady">Hazırlan...</div>
+    </div>
+  </div>
+
+  <!-- Sınav Sonucu Sıralı Animasyonlu Başarı Sunumu -->
+  <div id="resultStoryOverlay" class="result-story-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultStorySlideTitle">
+    <div class="result-story-shell">
+      <div class="result-story-top">
+        <div id="resultStoryProgress" class="result-story-progress" aria-hidden="true"></div>
+        <div class="result-story-bar">
+          <span id="resultStoryStepCounter" class="result-story-counter">1 / 5</span>
+          <button id="resultStorySkipBtn" type="button" class="result-story-skip-btn" data-translate="storySkipBtn">Animasyonu Geç ⏭️</button>
+        </div>
+      </div>
+
+      <div id="resultStoryStage" class="result-story-stage" aria-live="polite"></div>
+
+      <div class="result-story-footer">
+        <button id="resultStoryNextBtn" type="button" class="result-story-next-btn" data-translate="storyNextBtn">Sonraki →</button>
+      </div>
     </div>
   </div>
 

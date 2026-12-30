@@ -3504,6 +3504,299 @@ if (classSelection && testSection && resultSection) {
     }
   }
 
+  // === Sınav Sonucu Sıralı Animasyonlu Başarı Sunumu ===
+  const resultStoryOverlay = document.getElementById("resultStoryOverlay");
+  const resultStoryProgress = document.getElementById("resultStoryProgress");
+  const resultStoryStepCounter = document.getElementById("resultStoryStepCounter");
+  const resultStoryStage = document.getElementById("resultStoryStage");
+  const resultStorySkipBtn = document.getElementById("resultStorySkipBtn");
+  const resultStoryNextBtn = document.getElementById("resultStoryNextBtn");
+  const replayResultStoryBtn = document.getElementById("replayResultStoryBtn");
+
+  let resultStoryTimer = null;
+  let resultStoryCountRaf = null;
+  let resultStorySlides = [];
+  let resultStoryIdx = 0;
+  let resultStoryActive = false;
+
+  function clearResultStoryTimers() {
+    if (resultStoryTimer) {
+      clearTimeout(resultStoryTimer);
+      resultStoryTimer = null;
+    }
+    if (resultStoryCountRaf) {
+      cancelAnimationFrame(resultStoryCountRaf);
+      resultStoryCountRaf = null;
+    }
+  }
+
+  function finishResultStory() {
+    clearResultStoryTimers();
+    if (!resultStoryActive && (!resultStoryOverlay || resultStoryOverlay.classList.contains("hidden"))) {
+      resultSection.classList.remove("hidden");
+      return;
+    }
+    resultStoryActive = false;
+    if (resultStoryOverlay) {
+      resultStoryOverlay.classList.add("is-closing");
+      setTimeout(() => {
+        resultStoryOverlay.classList.add("hidden");
+        resultStoryOverlay.classList.remove("is-closing");
+      }, 280);
+    }
+    resultSection.classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function buildResultStorySlides() {
+    const groupLabel = window.t(lastGroupKey);
+    const netText = formatNet(lastNet);
+    const dStats = computeDifficultyStats();
+    const tymmProfile = computeClientTymmProfile();
+    const renderedAdviceEls = recommendationsBox ? Array.from(recommendationsBox.querySelectorAll("li")) : [];
+    const adviceList = renderedAdviceEls.length ? renderedAdviceEls.map((li) => li.textContent) : buildAdviceList();
+    const renderedDispEls = tymmCompetencyBox ? Array.from(tymmCompetencyBox.querySelectorAll(".tymm-dispositions li")) : [];
+    const dispList = renderedDispEls.length ? renderedDispEls.map((li) => li.textContent) : (tymmProfile.dispositions || []);
+
+    // Slide 1: Açılış duyurusu ("Başarı durumunun sunumu yapılacak!")
+    const slideIntro = {
+      duration: 2700,
+      html: `
+        <div class="story-slide-enter" data-no-translate>
+          <div class="story-emblem-wrap">
+            <div class="story-emblem-ring"></div>
+            <div class="story-emblem-inner">
+              <img src="nes-bird.png" alt="NEŞ">
+            </div>
+          </div>
+          <div class="story-pill">🎯 ${escapeHtml(selectedLevelLabel || selectedLevel.toUpperCase())}</div>
+          <h2 id="resultStorySlideTitle" class="story-title">${escapeHtml(window.t("storyIntroTitle"))}</h2>
+          <p class="story-sub">${escapeHtml(window.t("storyIntroSub"))}</p>
+        </div>
+      `,
+    };
+
+    // Slide 2: Performans Özeti (Dönen yüzdelik halka + 4 KPI)
+    const r = 58;
+    const circ = Math.round(2 * Math.PI * r);
+    const slideScore = {
+      duration: 3900,
+      html: `
+        <div class="story-slide-enter" data-no-translate>
+          <div class="story-pill">📊 ${escapeHtml(window.t("reportDuration"))}: ${escapeHtml(formatDuration(elapsedSeconds))}</div>
+          <h2 id="resultStorySlideTitle" class="story-title">${escapeHtml(window.t("storyScoreTitle"))}</h2>
+          <div class="story-score-ring-wrap">
+            <svg viewBox="0 0 140 140" aria-hidden="true">
+              <circle class="story-ring-bg" cx="70" cy="70" r="${r}"></circle>
+              <circle id="storyRingFg" class="story-ring-fg" cx="70" cy="70" r="${r}" stroke-dasharray="${circ}" stroke-dashoffset="${circ}"></circle>
+            </svg>
+            <div class="story-score-center">
+              <span id="storyScorePctNum" class="story-score-pct">%0</span>
+              <span class="story-score-net">${escapeHtml(netText)} / ${questions.length} ${escapeHtml(window.t("netLabel"))}</span>
+            </div>
+          </div>
+          <div class="story-kpi-grid">
+            <div class="story-kpi"><div class="story-kpi-val text-success">${correctAnswers}</div><div class="story-kpi-lbl">${escapeHtml(window.t("correctCountLabel"))}</div></div>
+            <div class="story-kpi"><div class="story-kpi-val text-danger">${wrongAnswers}</div><div class="story-kpi-lbl">${escapeHtml(window.t("wrongCountLabel"))}</div></div>
+            <div class="story-kpi"><div class="story-kpi-val text-light">${blankAnswers}</div><div class="story-kpi-lbl">${escapeHtml(window.t("blankCountLabel"))}</div></div>
+            <div class="story-kpi"><div class="story-kpi-val text-info">${escapeHtml(netText)}</div><div class="story-kpi-lbl">${escapeHtml(window.t("netLabel"))}</div></div>
+          </div>
+        </div>
+      `,
+      onEnter: () => {
+        const fg = document.getElementById("storyRingFg");
+        const numEl = document.getElementById("storyScorePctNum");
+        const target = Math.max(0, Math.min(100, lastScore));
+        const targetOffset = Math.round(circ * (1 - target / 100));
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            if (fg) fg.style.strokeDashoffset = String(targetOffset);
+          });
+        });
+        const startTs = performance.now();
+        const animMs = 1050;
+        const step = (now) => {
+          const p = Math.min(1, (now - startTs) / animMs);
+          const eased = 1 - Math.pow(1 - p, 3);
+          if (numEl) numEl.textContent = `%${Math.round(target * eased)}`;
+          if (p < 1 && resultStoryActive) {
+            resultStoryCountRaf = requestAnimationFrame(step);
+          }
+        };
+        resultStoryCountRaf = requestAnimationFrame(step);
+      },
+    };
+
+    // Slide 3: Seviye Grubu Kutlaması + Konfeti
+    const slideGroup = {
+      duration: 3700,
+      html: `
+        <div class="story-slide-enter" data-no-translate>
+          <div class="story-pill">🏆 ${escapeHtml(window.t("yourLevel"))}</div>
+          <h2 id="resultStorySlideTitle" class="story-title">${escapeHtml(window.t("storyGroupTitle"))}</h2>
+          <div class="story-group-crest">
+            <span class="story-group-name">${escapeHtml(groupLabel)}</span>
+            <span class="small text-info fw-semibold">%${lastScore} • ${escapeHtml(penaltyRuleText(penaltyDivisor))}</span>
+          </div>
+          <p class="story-sub">${escapeHtml(window.t("congratsPrefix"))} ${escapeHtml(groupLabel)} ${escapeHtml(window.t("congratsSuffix"))}</p>
+        </div>
+      `,
+      onEnter: () => {
+        if (typeof confetti === "function") {
+          confetti({ particleCount: 140, spread: 85, origin: { y: 0.55 } });
+        }
+      },
+    };
+
+    // Slide 4: Zorluk & TYMM Alan Becerileri Çubukları
+    const barItems = [];
+    [
+      { label: window.t("diffEasy"), st: dStats.kolay, color: "#22C55E" },
+      { label: window.t("diffMedium"), st: dStats.orta, color: "#F59E0B" },
+      { label: window.t("diffHard"), st: dStats.zor, color: "#EF4444" },
+    ].forEach((b) => {
+      if (b.st && b.st.total > 0) {
+        const pct = Math.round((b.st.correct / b.st.total) * 100);
+        barItems.push({ label: b.label, pct, sub: `${b.st.correct}/${b.st.total}`, color: b.color });
+      }
+    });
+    (tymmProfile.skills || []).slice(0, 3).forEach((sk) => {
+      barItems.push({ label: `${sk.code} • ${sk.name}`, pct: sk.pct, sub: `${sk.correct}/${sk.total}`, color: sk.color });
+    });
+
+    const barsHtml = barItems
+      .map(
+        (b) => `
+          <div class="story-bar-row">
+            <div class="story-bar-head">
+              <span>${escapeHtml(b.label)}</span>
+              <span>%${b.pct} (${escapeHtml(b.sub)})</span>
+            </div>
+            <div class="story-bar-track">
+              <div class="story-bar-fill" data-target-width="${b.pct}%" style="background:${escapeHtml(b.color)}"></div>
+            </div>
+          </div>
+        `
+      )
+      .join("");
+
+    const slideTymm = {
+      duration: 4400,
+      html: `
+        <div class="story-slide-enter" data-no-translate>
+          <div class="story-pill">🇹🇷 ${escapeHtml(tymmProfile.levelBadge)}</div>
+          <h2 id="resultStorySlideTitle" class="story-title">${escapeHtml(window.t("storyTymmTitle"))}</h2>
+          <div class="story-bars-wrap">${barsHtml}</div>
+        </div>
+      `,
+      onEnter: () => {
+        requestAnimationFrame(() => {
+          if (!resultStoryStage) return;
+          resultStoryStage.querySelectorAll(".story-bar-fill[data-target-width]").forEach((el, i) => {
+            setTimeout(() => {
+              el.style.width = el.getAttribute("data-target-width") || "0%";
+            }, 80 + i * 110);
+          });
+        });
+      },
+    };
+
+    // Slide 5: Öne Çıkan Uzman & TYMM Önerisi -> Ardından Sonuç Sayfası
+    const topInsight1 = dispList[0] || "";
+    const topInsight2 = adviceList[0] || "";
+    const slideAdvice = {
+      duration: 4400,
+      html: `
+        <div class="story-slide-enter">
+          <div class="story-pill" data-no-translate>✨ ${escapeHtml(window.t("adviceTitle"))}</div>
+          <h2 id="resultStorySlideTitle" class="story-title" data-no-translate>${escapeHtml(window.t("storyAdviceTitle"))}</h2>
+          ${topInsight1 ? `<div class="story-insight-card">${escapeHtml(topInsight1)}</div>` : ""}
+          ${topInsight2 ? `<div class="story-insight-card">${escapeHtml(topInsight2)}</div>` : ""}
+        </div>
+      `,
+    };
+
+    return [slideIntro, slideScore, slideGroup, slideTymm, slideAdvice];
+  }
+
+  function renderResultStorySlide(idx) {
+    clearResultStoryTimers();
+    if (!resultStoryActive || idx >= resultStorySlides.length) {
+      finishResultStory();
+      return;
+    }
+    resultStoryIdx = idx;
+    const slide = resultStorySlides[idx];
+    const total = resultStorySlides.length;
+
+    if (resultStoryStepCounter) {
+      resultStoryStepCounter.textContent = `${idx + 1} / ${total}`;
+    }
+    if (resultStoryNextBtn) {
+      resultStoryNextBtn.textContent = idx === total - 1 ? window.t("storyFinishBtn") : window.t("storyNextBtn");
+    }
+    if (resultStoryProgress) {
+      resultStoryProgress.innerHTML = resultStorySlides
+        .map((_, i) => `<div class="story-prog-seg ${i < idx ? "is-done" : ""}"><div class="story-prog-fill" id="storyProgFill_${i}"></div></div>`)
+        .join("");
+      const activeFill = document.getElementById(`storyProgFill_${idx}`);
+      if (activeFill) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            activeFill.style.transition = `width ${slide.duration}ms linear`;
+            activeFill.style.width = "100%";
+          });
+        });
+      }
+    }
+
+    if (resultStoryStage) {
+      resultStoryStage.innerHTML = slide.html;
+      if (typeof slide.onEnter === "function") slide.onEnter();
+      if (typeof window.translateDynamicRegion === "function" && window.getCurrentLang && window.getCurrentLang() !== "tr") {
+        window.translateDynamicRegion(resultStoryStage);
+      }
+    }
+
+    resultStoryTimer = setTimeout(() => {
+      renderResultStorySlide(idx + 1);
+    }, slide.duration);
+  }
+
+  function startResultStoryPresentation() {
+    if (!resultStoryOverlay || !resultStoryStage) {
+      resultSection.classList.remove("hidden");
+      return;
+    }
+    clearResultStoryTimers();
+    resultStorySlides = buildResultStorySlides();
+    resultStoryIdx = 0;
+    resultStoryActive = true;
+    resultSection.classList.add("hidden");
+    resultStoryOverlay.classList.remove("hidden", "is-closing");
+    renderResultStorySlide(0);
+  }
+
+  if (resultStorySkipBtn) {
+    resultStorySkipBtn.addEventListener("click", finishResultStory);
+  }
+  if (resultStoryNextBtn) {
+    resultStoryNextBtn.addEventListener("click", () => {
+      if (!resultStoryActive) return;
+      renderResultStorySlide(resultStoryIdx + 1);
+    });
+  }
+  if (replayResultStoryBtn) {
+    replayResultStoryBtn.addEventListener("click", () => {
+      if (userAnswers.length > 0) startResultStoryPresentation();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (resultStoryActive && e.key === "Escape") {
+      finishResultStory();
+    }
+  });
+
   function showResult(withConfetti = true) {
     if (testStartTime > 0 && elapsedSeconds === 0) {
       elapsedSeconds = Math.max(1, Math.round((Date.now() - testStartTime) / 1000));
@@ -3528,7 +3821,6 @@ if (classSelection && testSection && resultSection) {
 
     document.body.classList.remove("in-exam");
     testSection.classList.add("hidden");
-    resultSection.classList.remove("hidden");
     window.scrollTo({ top: 0, behavior: "instant" });
 
     progressBar.style.width = `${lastScore}%`;
@@ -3573,8 +3865,13 @@ if (classSelection && testSection && resultSection) {
       if (postExamAuthBanner) postExamAuthBanner.classList.remove("d-none");
     }
 
-    if (withConfetti && typeof confetti === "function") {
-      confetti({ particleCount: 200, spread: 95, origin: { y: 0.6 } });
+    if (withConfetti && resultStoryOverlay) {
+      startResultStoryPresentation();
+    } else {
+      resultSection.classList.remove("hidden");
+      if (withConfetti && typeof confetti === "function") {
+        confetti({ particleCount: 200, spread: 95, origin: { y: 0.6 } });
+      }
     }
   }
 

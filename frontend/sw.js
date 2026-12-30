@@ -1,4 +1,4 @@
-const CACHE_NAME = "neseli-matematik-v25";
+const CACHE_NAME = "neseli-matematik-v26";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
