@@ -406,6 +406,65 @@ def init_db() -> None:
             )
             """
         )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS level_cohorts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                level TEXT NOT NULL,
+                group_key TEXT NOT NULL,
+                group_name TEXT NOT NULL,
+                cohort_number INTEGER NOT NULL DEFAULT 1,
+                capacity INTEGER NOT NULL DEFAULT 12,
+                member_count INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'open',
+                created_at TEXT NOT NULL,
+                UNIQUE(level, group_key, cohort_number)
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS cohort_members (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cohort_id INTEGER NOT NULL,
+                member_key TEXT NOT NULL,
+                student_name TEXT,
+                email TEXT,
+                phone TEXT,
+                score_pct INTEGER DEFAULT 0,
+                net_score REAL DEFAULT 0,
+                joined_at TEXT NOT NULL,
+                UNIQUE(cohort_id, member_key),
+                FOREIGN KEY (cohort_id) REFERENCES level_cohorts (id)
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS lesson_package_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                cohort_id INTEGER,
+                cohort_label TEXT,
+                level TEXT NOT NULL,
+                level_label TEXT,
+                group_key TEXT NOT NULL,
+                group_name TEXT NOT NULL,
+                package_format TEXT NOT NULL,
+                group_size INTEGER NOT NULL,
+                total_hours INTEGER NOT NULL,
+                weekly_hours INTEGER NOT NULL DEFAULT 4,
+                duration_weeks INTEGER NOT NULL,
+                student_name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                score_pct INTEGER DEFAULT 0,
+                net_score REAL DEFAULT 0,
+                notes TEXT,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at TEXT NOT NULL
+            )
+            """
+        )
         conn.commit()
 
 
@@ -1113,11 +1172,27 @@ def save_exam_attempt(data: ExamAttemptRequest, user: dict = Depends(require_use
             detail="Bu sınava daha önce girdiniz. Her sınava yalnızca bir kez girilebilir.",
         )
 
+    cohort_info = None
+    try:
+        cohort_info = _assign_student_to_level_cohort(
+            level=level,
+            group_key=None,
+            group_name=data.group_name.strip(),
+            member_key=f"user:{user['id']}",
+            student_name=user.get("name") or "",
+            email=user.get("email") or "",
+            score_pct=data.score_pct,
+            net_score=canonical_net,
+        )
+    except Exception:
+        cohort_info = None
+
     attempts = get_user_attempts(user["id"])
     return {
         "status": "ok",
         "attempts": attempts,
         "completed_levels": [a["level"] for a in attempts],
+        "cohort": cohort_info,
     }
 
 
@@ -2125,6 +2200,22 @@ def register_student(data: RegisterRequest, request: Request):
         except Exception:
             pass
 
+    cohort_info = None
+    try:
+        cohort_info = _assign_student_to_level_cohort(
+            level=report_dict["level"],
+            group_key=None,
+            group_name=report_dict["group_name"],
+            member_key=f"email:{report_dict['email'].strip().lower()}",
+            student_name=report_dict["student_name"],
+            email=report_dict["email"],
+            phone=report_dict["phone"],
+            score_pct=int(report_dict["score_pct"] or 0),
+            net_score=float(report_dict["net_score"] or 0.0),
+        )
+    except Exception:
+        cohort_info = None
+
     return {
         "status": "ok",
         "id": reg_id,
@@ -2139,6 +2230,7 @@ def register_student(data: RegisterRequest, request: Request):
         "advisor_session_id": advisor_session_id,
         "advisor": advisor_init,
         "exam_context": exam_context,
+        "cohort": cohort_info,
     }
 
 
@@ -3885,6 +3977,462 @@ def admin_get_org_results(code: str, format: str = Query(default="json")):
     return {"org_code": clean, "count": len(items), "average_score_pct": avg_score, "results": items}
 
 
+# === 12'şerli Seviye Grupları & Özel Ders Paketleri ===
+COHORT_CAPACITY = 12
+LESSON_WEEKLY_HOURS = 4
+
+LESSON_PACKAGE_FORMATS: List[Dict[str, Any]] = [
+    {
+        "id": "birebir",
+        "group_size": 1,
+        "title": "Birebir Özel Ders",
+        "badge": "1 Kişilik • Maksimum İlgi",
+        "description": "Tamamen öğrencinin hızına ve eksik konularına özel birebir canlı ders programı.",
+        "recommended": False,
+    },
+    {
+        "id": "uclu",
+        "group_size": 3,
+        "title": "3'lü Mini Grup",
+        "badge": "3 Kişilik • Yakın Takip",
+        "description": "Aynı seviyedeki 3 öğrenciyle etkileşimli, yüksek katılımlı mini grup eğitimi.",
+        "recommended": False,
+    },
+    {
+        "id": "altili",
+        "group_size": 6,
+        "title": "6'lı Odak Grubu",
+        "badge": "6 Kişilik • Dengeli Tempo",
+        "description": "Aynı düzeydeki 6 öğrenciyle sistemli konu anlatımı ve soru çözüm kampı.",
+        "recommended": False,
+    },
+    {
+        "id": "onikili",
+        "group_size": 12,
+        "title": "12'li Seviye Sınıfı",
+        "badge": "12 Kişilik • Seviye Eşleşmeli",
+        "description": "Sınav sonucu aynı seviyede olan 12 öğrenciyle düzenli ve ekonomik canlı sınıf.",
+        "recommended": True,
+    },
+]
+
+LESSON_PACKAGE_DURATIONS: List[Dict[str, Any]] = [
+    {
+        "hours": 20,
+        "weekly_hours": LESSON_WEEKLY_HOURS,
+        "weeks": 20 // LESSON_WEEKLY_HOURS,
+        "label": "20 Saat • 5 Hafta",
+        "tag": "Hızlı Toparlama",
+        "recommended": False,
+    },
+    {
+        "hours": 40,
+        "weekly_hours": LESSON_WEEKLY_HOURS,
+        "weeks": 40 // LESSON_WEEKLY_HOURS,
+        "label": "40 Saat • 10 Hafta",
+        "tag": "En Popüler",
+        "recommended": True,
+    },
+    {
+        "hours": 60,
+        "weekly_hours": LESSON_WEEKLY_HOURS,
+        "weeks": 60 // LESSON_WEEKLY_HOURS,
+        "label": "60 Saat • 15 Hafta",
+        "tag": "Kapsamlı Program",
+        "recommended": False,
+    },
+]
+
+LESSON_FORMAT_BY_ID: Dict[str, Dict[str, Any]] = {f["id"]: f for f in LESSON_PACKAGE_FORMATS}
+LESSON_DURATION_BY_HOURS: Dict[int, Dict[str, Any]] = {d["hours"]: d for d in LESSON_PACKAGE_DURATIONS}
+
+GROUP_KEY_DEFAULT_NAMES: Dict[str, str] = {
+    "groupSirin": "Şirin Grubu",
+    "groupNeseli": "Neş'eli Grubu",
+    "groupTatli": "Tatlı Grubu",
+    "groupZirve": "Zirve Grubu",
+}
+
+
+def _normalize_cohort_level(level: str) -> str:
+    raw = (level or "").strip().lower()
+    if raw.startswith("yazili_"):
+        parts = raw.split("_")
+        # yazili_2026_1_ortaokul_7 -> ortaokul_7
+        for idx, p in enumerate(parts):
+            if p in ("ilkokul", "ortaokul", "lise") and idx + 1 < len(parts):
+                return f"{p}_{parts[idx + 1]}"
+            if p in ("tyt", "ayt", "kpss", "dgs", "ales"):
+                return p
+    return raw or "genel"
+
+
+def _resolve_group_key(group_key: Optional[str] = None, group_name: Optional[str] = None, score_pct: Optional[int] = None) -> tuple[str, str]:
+    gk = (group_key or "").strip()
+    if gk in GROUP_KEY_DEFAULT_NAMES:
+        return gk, (group_name or "").strip() or GROUP_KEY_DEFAULT_NAMES[gk]
+    low = (group_name or "").strip().lower()
+    if "zirve" in low or "peak" in low or "gipfel" in low or "lûtke" in low or "القمة" in low or "巅峰" in low:
+        return "groupZirve", (group_name or "").strip() or GROUP_KEY_DEFAULT_NAMES["groupZirve"]
+    if "tatl" in low or "sweet" in low or "süß" in low or "şîrîn" in low or "الحلو" in low or "甜蜜" in low:
+        return "groupTatli", (group_name or "").strip() or GROUP_KEY_DEFAULT_NAMES["groupTatli"]
+    if "neş" in low or "nes" in low or "joyful" in low or "fröhlich" in low:
+        return "groupNeseli", (group_name or "").strip() or GROUP_KEY_DEFAULT_NAMES["groupNeseli"]
+    if "şirin" in low or "sirin" in low or "cute" in low or "niedlich" in low:
+        return "groupSirin", (group_name or "").strip() or GROUP_KEY_DEFAULT_NAMES["groupSirin"]
+    if score_pct is not None:
+        sc = int(score_pct)
+        if sc < 25:
+            return "groupSirin", GROUP_KEY_DEFAULT_NAMES["groupSirin"]
+        if sc < 50:
+            return "groupNeseli", GROUP_KEY_DEFAULT_NAMES["groupNeseli"]
+        if sc < 75:
+            return "groupTatli", GROUP_KEY_DEFAULT_NAMES["groupTatli"]
+        return "groupZirve", GROUP_KEY_DEFAULT_NAMES["groupZirve"]
+    return "groupNeseli", GROUP_KEY_DEFAULT_NAMES["groupNeseli"]
+
+
+def _format_cohort_row(row: sqlite3.Row) -> Dict[str, Any]:
+    cap = int(row["capacity"] or COHORT_CAPACITY)
+    cnt = int(row["member_count"] or 0)
+    num = int(row["cohort_number"] or 1)
+    return {
+        "cohort_id": int(row["id"]),
+        "level": row["level"],
+        "group_key": row["group_key"],
+        "group_name": row["group_name"],
+        "cohort_number": num,
+        "cohort_label": f"{num}. Grup ({cnt}/{cap})",
+        "capacity": cap,
+        "member_count": cnt,
+        "remaining_spots": max(0, cap - cnt),
+        "status": row["status"],
+    }
+
+
+def _get_or_create_open_cohort(conn: sqlite3.Connection, level: str, group_key: str, group_name: str) -> sqlite3.Row:
+    row = conn.execute(
+        """
+        SELECT * FROM level_cohorts
+        WHERE level = ? AND group_key = ? AND member_count < capacity
+        ORDER BY cohort_number ASC
+        LIMIT 1
+        """,
+        (level, group_key),
+    ).fetchone()
+    if row:
+        return row
+    last = conn.execute(
+        "SELECT COALESCE(MAX(cohort_number), 0) AS max_num FROM level_cohorts WHERE level = ? AND group_key = ?",
+        (level, group_key),
+    ).fetchone()
+    next_num = int(last["max_num"] or 0) + 1
+    now_iso = datetime.now(timezone.utc).isoformat()
+    conn.execute(
+        """
+        INSERT INTO level_cohorts (level, group_key, group_name, cohort_number, capacity, member_count, status, created_at)
+        VALUES (?, ?, ?, ?, ?, 0, 'open', ?)
+        """,
+        (level, group_key, group_name, next_num, COHORT_CAPACITY, now_iso),
+    )
+    return conn.execute(
+        "SELECT * FROM level_cohorts WHERE level = ? AND group_key = ? AND cohort_number = ?",
+        (level, group_key, next_num),
+    ).fetchone()
+
+
+def _assign_student_to_level_cohort(
+    level: str,
+    group_key: Optional[str],
+    group_name: Optional[str],
+    member_key: str,
+    student_name: str = "",
+    email: str = "",
+    phone: str = "",
+    score_pct: int = 0,
+    net_score: float = 0.0,
+) -> Dict[str, Any]:
+    norm_level = _normalize_cohort_level(level)
+    gk, gname = _resolve_group_key(group_key, group_name, score_pct)
+    clean_key = (member_key or "").strip().lower() or f"anon:{secrets.token_hex(6)}"
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    with get_db_connection() as conn:
+        existing_membership = conn.execute(
+            """
+            SELECT lc.* FROM cohort_members cm
+            JOIN level_cohorts lc ON lc.id = cm.cohort_id
+            WHERE cm.member_key = ? AND lc.level = ? AND lc.group_key = ?
+            LIMIT 1
+            """,
+            (clean_key, norm_level, gk),
+        ).fetchone()
+        if existing_membership:
+            conn.execute(
+                """
+                UPDATE cohort_members
+                SET student_name = COALESCE(NULLIF(?, ''), student_name),
+                    email = COALESCE(NULLIF(?, ''), email),
+                    phone = COALESCE(NULLIF(?, ''), phone),
+                    score_pct = ?,
+                    net_score = ?
+                WHERE cohort_id = ? AND member_key = ?
+                """,
+                (student_name.strip(), email.strip().lower(), phone.strip(), int(score_pct), round(float(net_score), 2), int(existing_membership["id"]), clean_key),
+            )
+            conn.commit()
+            return _format_cohort_row(existing_membership)
+
+        cohort = _get_or_create_open_cohort(conn, norm_level, gk, gname)
+        cohort_id = int(cohort["id"])
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO cohort_members
+                (cohort_id, member_key, student_name, email, phone, score_pct, net_score, joined_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (cohort_id, clean_key, student_name.strip(), email.strip().lower(), phone.strip(), int(score_pct), round(float(net_score), 2), now_iso),
+        )
+        new_cnt = int(
+            conn.execute("SELECT COUNT(*) FROM cohort_members WHERE cohort_id = ?", (cohort_id,)).fetchone()[0]
+        )
+        new_status = "full" if new_cnt >= int(cohort["capacity"] or COHORT_CAPACITY) else "open"
+        conn.execute(
+            "UPDATE level_cohorts SET member_count = ?, status = ? WHERE id = ?",
+            (new_cnt, new_status, cohort_id),
+        )
+        conn.commit()
+        updated = conn.execute("SELECT * FROM level_cohorts WHERE id = ?", (cohort_id,)).fetchone()
+        return _format_cohort_row(updated)
+
+
+def _get_cohort_snapshot(level: str, group_key: Optional[str] = None, group_name: Optional[str] = None, score_pct: Optional[int] = None) -> Dict[str, Any]:
+    norm_level = _normalize_cohort_level(level)
+    gk, gname = _resolve_group_key(group_key, group_name, score_pct)
+    with get_db_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT * FROM level_cohorts
+            WHERE level = ? AND group_key = ? AND member_count < capacity
+            ORDER BY cohort_number ASC
+            LIMIT 1
+            """,
+            (norm_level, gk),
+        ).fetchone()
+        total_cohorts = int(
+            conn.execute(
+                "SELECT COUNT(*) FROM level_cohorts WHERE level = ? AND group_key = ?",
+                (norm_level, gk),
+            ).fetchone()[0]
+        )
+        total_students = int(
+            conn.execute(
+                "SELECT COALESCE(SUM(member_count), 0) FROM level_cohorts WHERE level = ? AND group_key = ?",
+                (norm_level, gk),
+            ).fetchone()[0]
+        )
+        if row:
+            info = _format_cohort_row(row)
+        else:
+            next_num = total_cohorts + 1
+            info = {
+                "cohort_id": 0,
+                "level": norm_level,
+                "group_key": gk,
+                "group_name": gname,
+                "cohort_number": next_num,
+                "cohort_label": f"{next_num}. Grup (0/{COHORT_CAPACITY})",
+                "capacity": COHORT_CAPACITY,
+                "member_count": 0,
+                "remaining_spots": COHORT_CAPACITY,
+                "status": "open",
+            }
+        info["total_cohorts_in_level"] = max(1, total_cohorts)
+        info["total_students_in_level"] = total_students
+        return info
+
+
+class LessonPackageRequestPayload(BaseModel):
+    level: str = Field(..., min_length=1, max_length=60)
+    level_label: Optional[str] = Field(default="", max_length=100)
+    group_key: Optional[str] = Field(default="", max_length=40)
+    group_name: Optional[str] = Field(default="", max_length=80)
+    package_format: str = Field(..., min_length=2, max_length=20)
+    total_hours: int = Field(..., ge=20, le=60)
+    student_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=3, max_length=160)
+    phone: str = Field(..., min_length=7, max_length=40)
+    score_pct: int = Field(default=0, ge=0, le=100)
+    net_score: float = Field(default=0.0, ge=-200, le=500)
+    notes: Optional[str] = Field(default="", max_length=500)
+    lang: Optional[str] = Field(default="tr", max_length=10)
+
+
+@app.get("/lessons/packages")
+def get_lesson_packages(
+    level: str = Query(default="ortaokul_8"),
+    group_key: str = Query(default="groupNeseli"),
+    group_name: str = Query(default=""),
+    lang: str = Query(default="tr"),
+):
+    target_lang = (lang or "tr").strip().lower()
+    if target_lang not in SUPPORTED_LANGS:
+        target_lang = "tr"
+    cohort = _get_cohort_snapshot(level, group_key, group_name)
+    formats = [dict(f) for f in LESSON_PACKAGE_FORMATS]
+    durations = [dict(d) for d in LESSON_PACKAGE_DURATIONS]
+    intro_tr = (
+        "Sınav sonucunda aynı düzeyde yer alan öğrenciler en fazla 12 kişilik seviye grupları hâlinde eşleştirilir. "
+        "İhtiyacına göre Birebir, 3'lü, 6'lı veya 12'li özel ders paketlerinden birini seçebilirsin. "
+        "Tüm paketler haftada 4 saat canlı ders düzeniyle 20 saat (5 hafta), 40 saat (10 hafta) ve 60 saat (15 hafta) seçenekleriyle sunulur."
+    )
+    if target_lang != "tr":
+        pool = [intro_tr]
+        for f in formats:
+            pool.extend([f["title"], f["badge"], f["description"]])
+        for d in durations:
+            pool.extend([d["label"], d["tag"]])
+        tmap = translate_batch(pool, target_lang) or {}
+        intro_tr = tmap.get(intro_tr, intro_tr)
+        for f in formats:
+            f["title"] = tmap.get(f["title"], f["title"])
+            f["badge"] = tmap.get(f["badge"], f["badge"])
+            f["description"] = tmap.get(f["description"], f["description"])
+        for d in durations:
+            d["label"] = tmap.get(d["label"], d["label"])
+            d["tag"] = tmap.get(d["tag"], d["tag"])
+
+    return {
+        "cohort_capacity": COHORT_CAPACITY,
+        "weekly_hours": LESSON_WEEKLY_HOURS,
+        "intro": intro_tr,
+        "cohort": cohort,
+        "formats": formats,
+        "durations": durations,
+    }
+
+
+@app.post("/lessons/request")
+def create_lesson_package_request(
+    payload: LessonPackageRequestPayload,
+    user: Optional[dict] = Depends(get_optional_user),
+):
+    fmt_key = payload.package_format.strip().lower()
+    if fmt_key not in LESSON_FORMAT_BY_ID:
+        raise HTTPException(status_code=400, detail="Geçersiz ders paketi formatı (birebir, uclu, altili, onikili).")
+    if payload.total_hours not in LESSON_DURATION_BY_HOURS:
+        raise HTTPException(status_code=400, detail="Geçersiz ders saati seçimi (20, 40 veya 60 saat).")
+
+    fmt = LESSON_FORMAT_BY_ID[fmt_key]
+    dur = LESSON_DURATION_BY_HOURS[payload.total_hours]
+    norm_level = _normalize_cohort_level(payload.level)
+    gk, gname = _resolve_group_key(payload.group_key, payload.group_name, payload.score_pct)
+    member_key = f"user:{user['id']}" if user else f"email:{payload.email.strip().lower()}"
+
+    cohort = _assign_student_to_level_cohort(
+        level=norm_level,
+        group_key=gk,
+        group_name=gname,
+        member_key=member_key,
+        student_name=payload.student_name,
+        email=payload.email,
+        phone=payload.phone,
+        score_pct=payload.score_pct,
+        net_score=payload.net_score,
+    )
+    now_iso = datetime.now(timezone.utc).isoformat()
+    with get_db_connection() as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO lesson_package_requests (
+                cohort_id, cohort_label, level, level_label, group_key, group_name,
+                package_format, group_size, total_hours, weekly_hours, duration_weeks,
+                student_name, email, phone, score_pct, net_score, notes, status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+            """,
+            (
+                cohort["cohort_id"],
+                cohort["cohort_label"],
+                norm_level,
+                (payload.level_label or norm_level.upper()).strip(),
+                gk,
+                gname,
+                fmt_key,
+                fmt["group_size"],
+                dur["hours"],
+                dur["weekly_hours"],
+                dur["weeks"],
+                payload.student_name.strip(),
+                payload.email.strip().lower(),
+                payload.phone.strip(),
+                int(payload.score_pct),
+                round(float(payload.net_score), 2),
+                (payload.notes or "").strip(),
+                now_iso,
+            ),
+        )
+        req_id = int(cur.lastrowid or 0)
+        conn.commit()
+
+    level_disp = (payload.level_label or norm_level.upper()).strip()
+    net_str = f"{float(payload.net_score):.2f}".rstrip("0").rstrip(".")
+    wa_text = (
+        f"Merhaba Neş'eli Matematik! Seviye belirleme sınavımı tamamladım ve özel ders paketine ön kayıt oluşturmak istiyorum.\n"
+        f"• Öğrenci: {payload.student_name.strip()}\n"
+        f"• Seviye & Grup: {level_disp} — {gname} ({cohort['cohort_label']})\n"
+        f"• Sınav Sonucu: {net_str} Net (%{payload.score_pct})\n"
+        f"• Seçilen Paket: {fmt['title']} ({fmt['group_size']} Kişilik)\n"
+        f"• Ders Programı: {dur['hours']} Saat • {dur['weeks']} Hafta (Haftada {dur['weekly_hours']} Saat)"
+    )
+    wa_url = f"https://wa.me/905057074171?text={urllib.parse.quote(wa_text)}"
+
+    return {
+        "status": "ok",
+        "request_id": req_id,
+        "cohort": cohort,
+        "package": {
+            "format_id": fmt_key,
+            "title": fmt["title"],
+            "group_size": fmt["group_size"],
+            "total_hours": dur["hours"],
+            "weekly_hours": dur["weekly_hours"],
+            "duration_weeks": dur["weeks"],
+        },
+        "whatsapp_url": wa_url,
+        "message": (
+            f"Ön kaydın alındı! {level_disp} • {gname} {cohort['cohort_label']} sınıfına yerleştirildin "
+            f"({fmt['title']} • {dur['hours']} Saat / {dur['weeks']} Hafta)."
+        ),
+    }
+
+
+@app.get("/lessons/admin/cohorts")
+def admin_list_lesson_cohorts(
+    level: Optional[str] = Query(default=None),
+    _: None = Depends(require_admin_key),
+):
+    with get_db_connection() as conn:
+        if level:
+            norm = _normalize_cohort_level(level)
+            cohorts = conn.execute(
+                "SELECT * FROM level_cohorts WHERE level = ? ORDER BY level, group_key, cohort_number",
+                (norm,),
+            ).fetchall()
+        else:
+            cohorts = conn.execute(
+                "SELECT * FROM level_cohorts ORDER BY level, group_key, cohort_number"
+            ).fetchall()
+        reqs = conn.execute(
+            "SELECT * FROM lesson_package_requests ORDER BY id DESC LIMIT 100"
+        ).fetchall()
+    return {
+        "cohort_capacity": COHORT_CAPACITY,
+        "weekly_hours": LESSON_WEEKLY_HOURS,
+        "cohorts": [_format_cohort_row(c) for c in cohorts],
+        "requests": [dict(r) for r in reqs],
+    }
+
+
 @app.get("/api/health")
 def api_health():
     return {
@@ -3922,6 +4470,9 @@ def api_health():
             "/corporate/admin/create-org",
             "/corporate/admin/inquiries",
             "/corporate/admin/org/{code}/results",
+            "/lessons/packages",
+            "/lessons/request",
+            "/lessons/admin/cohorts",
             "/get-questions/{level}?lang={tr|en|ku|de|ar|zh}",
             "/translate-questions/",
             "/check-answer/",

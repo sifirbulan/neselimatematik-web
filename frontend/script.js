@@ -242,6 +242,7 @@ const progressBar = document.getElementById("progressBar");
 const downloadPdfBtn = document.getElementById("downloadPdfBtn");
 const resultChartsBox = document.getElementById("resultChartsBox");
 const recommendationsBox = document.getElementById("recommendationsBox");
+const lessonPackagesBox = document.getElementById("lessonPackagesBox");
 const answerKeyBox = document.getElementById("answerKeyBox");
 const questionAnalysis = document.getElementById("question-analysis");
 const levelResult = document.getElementById("levelResult");
@@ -3115,6 +3116,231 @@ if (classSelection && testSection && resultSection) {
     `;
   }
 
+  let lessonPkgState = {
+    formatId: "onikili",
+    hours: 40,
+    cohort: null,
+    enrolled: null,
+    submitting: false,
+  };
+
+  function getLessonFormatsMeta() {
+    return [
+      { id: "birebir", size: 1, icon: "👤", title: window.t("lessonFmt1Title"), badge: window.t("lessonFmt1Badge"), desc: window.t("lessonFmt1Desc"), rec: false },
+      { id: "uclu", size: 3, icon: "👥", title: window.t("lessonFmt3Title"), badge: window.t("lessonFmt3Badge"), desc: window.t("lessonFmt3Desc"), rec: false },
+      { id: "altili", size: 6, icon: "👨‍👩‍👧‍👦", title: window.t("lessonFmt6Title"), badge: window.t("lessonFmt6Badge"), desc: window.t("lessonFmt6Desc"), rec: false },
+      { id: "onikili", size: 12, icon: "🏫", title: window.t("lessonFmt12Title"), badge: window.t("lessonFmt12Badge"), desc: window.t("lessonFmt12Desc"), rec: true },
+    ];
+  }
+
+  function getLessonDurationsMeta() {
+    return [
+      { hours: 20, weeks: 5, hoursLabel: window.t("lessonDur20Hours"), weeksLabel: window.t("lessonDur20Weeks"), meta: window.t("lessonDur20Meta"), pop: false },
+      { hours: 40, weeks: 10, hoursLabel: window.t("lessonDur40Hours"), weeksLabel: window.t("lessonDur40Weeks"), meta: window.t("lessonDur40Meta"), pop: true },
+      { hours: 60, weeks: 15, hoursLabel: window.t("lessonDur60Hours"), weeksLabel: window.t("lessonDur60Weeks"), meta: window.t("lessonDur60Meta"), pop: false },
+    ];
+  }
+
+  async function fetchLiveCohortStatus() {
+    if (!selectedLevel) return;
+    try {
+      const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
+      const qs = new URLSearchParams({
+        level: selectedLevel,
+        group_key: lastGroupKey || "groupNeseli",
+        group_name: window.t(lastGroupKey),
+        lang,
+      });
+      const res = await fetch(`${API_BASE_URL}/lessons/packages?${qs.toString()}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.cohort) {
+        lessonPkgState.cohort = data.cohort;
+        renderLessonPackagesBox();
+      }
+    } catch {
+      // sessiz devam
+    }
+  }
+
+  function renderLessonPackagesBox() {
+    if (!lessonPackagesBox) return;
+    const formats = getLessonFormatsMeta();
+    const durations = getLessonDurationsMeta();
+    const selFmt = formats.find((f) => f.id === lessonPkgState.formatId) || formats[3];
+    const selDur = durations.find((d) => d.hours === lessonPkgState.hours) || durations[1];
+    const levelLabel = selectedLevelLabel || (selectedLevel ? selectedLevel.toUpperCase() : "");
+    const groupLabel = window.t(lastGroupKey);
+
+    const cohort = lessonPkgState.cohort || {
+      cohort_number: 1,
+      capacity: 12,
+      member_count: 0,
+      remaining_spots: 12,
+      cohort_label: "1. Grup (0/12)",
+    };
+    const cap = cohort.capacity || 12;
+    const cnt = Math.min(cap, Math.max(0, Number(cohort.member_count || 0)));
+    const rem = Math.max(0, cap - cnt);
+    const pct = Math.round((cnt / cap) * 100);
+    const spotsText = String(window.t("lessonCohortSpots") || "{remaining} / 12").replace("{remaining}", String(rem));
+
+    const prevName = (document.getElementById("lessonStudentName")?.value || nameInput?.value || (currentUser && currentUser.name) || "").trim();
+    const prevEmail = (document.getElementById("lessonStudentEmail")?.value || emailInput?.value || (currentUser && currentUser.email) || "").trim();
+    const prevPhone = (document.getElementById("lessonStudentPhone")?.value || phoneInput?.value || "").trim();
+
+    const formatCardsHtml = formats
+      .map(
+        (f) => `
+          <button type="button" class="lesson-choice-card ${f.id === selFmt.id ? "is-selected" : ""}" data-lesson-fmt="${f.id}">
+            ${f.rec ? `<span class="lesson-rec-pill">${escapeHtml(window.t("lessonRecBadge"))}</span>` : ""}
+            <span class="lesson-choice-icon">${f.icon}</span>
+            <span class="lesson-choice-name">${escapeHtml(f.title)}</span>
+            <span class="lesson-choice-badge">${escapeHtml(f.badge)}</span>
+            <span class="lesson-choice-desc">${escapeHtml(f.desc)}</span>
+          </button>
+        `
+      )
+      .join("");
+
+    const durationCardsHtml = durations
+      .map(
+        (d) => `
+          <button type="button" class="lesson-duration-card ${d.hours === selDur.hours ? "is-selected" : ""}" data-lesson-hours="${d.hours}">
+            ${d.pop ? `<span class="lesson-rec-pill">${escapeHtml(window.t("lessonPopBadge"))}</span>` : ""}
+            <div class="lesson-dur-hours">${escapeHtml(d.hoursLabel)}</div>
+            <div class="lesson-dur-weeks">${escapeHtml(d.weeksLabel)}</div>
+            <div class="lesson-dur-meta">${escapeHtml(d.meta)}</div>
+          </button>
+        `
+      )
+      .join("");
+
+    const enrolled = lessonPkgState.enrolled;
+    const enrollResultHtml = enrolled
+      ? `
+          <div class="lesson-enroll-result">
+            <div>${escapeHtml(String(window.t("lessonEnrollSuccess") || "✅ Ön kaydın alındı!").replace("{cohort}", `${levelLabel} • ${groupLabel} — ${enrolled.cohort_label || cohort.cohort_label}`))}</div>
+            ${
+              enrolled.whatsapp_url
+                ? `<div class="mt-2"><a href="${escapeHtml(enrolled.whatsapp_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm rounded-pill fw-bold px-3">${escapeHtml(window.t("lessonEnrollWaBtn"))}</a></div>`
+                : ""
+            }
+          </div>
+        `
+      : "";
+
+    lessonPackagesBox.innerHTML = `
+      <div data-no-translate>
+        <div class="lesson-pkg-head">
+          <h3 class="lesson-pkg-title">${escapeHtml(window.t("lessonPkgTitle"))}</h3>
+          <span class="lesson-weekly-pill">📅 ${escapeHtml(window.t("lessonPkgWeeklyBadge"))}</span>
+        </div>
+        <p class="lesson-pkg-intro">${escapeHtml(window.t("lessonPkgIntro"))}</p>
+
+        <div class="cohort-status-card">
+          <div class="cohort-status-top">
+            <span class="cohort-status-title">👥 ${escapeHtml(levelLabel)} • ${escapeHtml(groupLabel)} — ${escapeHtml(window.t("lessonCohortLabel"))} #${cohort.cohort_number || 1} (${cnt}/${cap})</span>
+            <span class="cohort-spots-badge">${escapeHtml(spotsText)}</span>
+          </div>
+          <div class="cohort-progress-track">
+            <div class="cohort-progress-fill" style="width:${Math.max(8, pct)}%"></div>
+          </div>
+          <p class="cohort-status-sub">${escapeHtml(window.t("lessonCohortSub"))}</p>
+        </div>
+
+        <p class="lesson-step-label">${escapeHtml(window.t("lessonStepFormat"))}</p>
+        <div class="lesson-format-grid">${formatCardsHtml}</div>
+
+        <p class="lesson-step-label">${escapeHtml(window.t("lessonStepDuration"))}</p>
+        <div class="lesson-duration-grid">${durationCardsHtml}</div>
+
+        <div class="lesson-summary-bar">
+          ✅ ${escapeHtml(window.t("lessonSelectedSummary"))}: <strong>${escapeHtml(selFmt.title)}</strong> • <strong>${escapeHtml(selDur.hoursLabel)}</strong> • <strong>${escapeHtml(selDur.weeksLabel)}</strong> (${escapeHtml(window.t("lessonPkgWeeklyBadge"))}) • ${escapeHtml(levelLabel)} (${escapeHtml(groupLabel)})
+        </div>
+
+        <div class="lesson-enroll-form">
+          <input type="text" id="lessonStudentName" class="form-control form-control-sm" value="${escapeHtml(prevName)}" placeholder="${escapeHtml(window.t("placeholderName"))}">
+          <input type="email" id="lessonStudentEmail" class="form-control form-control-sm" value="${escapeHtml(prevEmail)}" placeholder="${escapeHtml(window.t("placeholderEmail"))}">
+          <input type="text" id="lessonStudentPhone" class="form-control form-control-sm" value="${escapeHtml(prevPhone)}" placeholder="+90 5xx xxx xx xx">
+        </div>
+
+        <div class="lesson-enroll-actions">
+          <button type="button" id="lessonEnrollSubmitBtn" class="btn btn-primary rounded-pill fw-bold px-4" ${lessonPkgState.submitting ? "disabled" : ""}>
+            ${escapeHtml(lessonPkgState.submitting ? window.t("lessonEnrollSending") : window.t("lessonEnrollBtn"))}
+          </button>
+        </div>
+        ${enrollResultHtml}
+      </div>
+    `;
+
+    lessonPackagesBox.querySelectorAll("[data-lesson-fmt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        lessonPkgState.formatId = btn.getAttribute("data-lesson-fmt") || "onikili";
+        lessonPkgState.enrolled = null;
+        renderLessonPackagesBox();
+      });
+    });
+
+    lessonPackagesBox.querySelectorAll("[data-lesson-hours]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        lessonPkgState.hours = Number(btn.getAttribute("data-lesson-hours") || 40);
+        lessonPkgState.enrolled = null;
+        renderLessonPackagesBox();
+      });
+    });
+
+    const submitBtn = document.getElementById("lessonEnrollSubmitBtn");
+    if (submitBtn) {
+      submitBtn.addEventListener("click", async () => {
+        const sName = (document.getElementById("lessonStudentName")?.value || "").trim();
+        const sEmail = (document.getElementById("lessonStudentEmail")?.value || "").trim();
+        const sPhone = (document.getElementById("lessonStudentPhone")?.value || "").trim();
+        if (!sName || !sEmail || !sPhone) {
+          alert(window.t("lessonEnrollAlertFill"));
+          return;
+        }
+        lessonPkgState.submitting = true;
+        renderLessonPackagesBox();
+        try {
+          const res = await fetch(`${API_BASE_URL}/lessons/request`, {
+            method: "POST",
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({
+              level: selectedLevel || "ortaokul_8",
+              level_label: selectedLevelLabel || selectedLevel.toUpperCase(),
+              group_key: lastGroupKey || "groupNeseli",
+              group_name: window.t(lastGroupKey),
+              package_format: lessonPkgState.formatId,
+              total_hours: lessonPkgState.hours,
+              student_name: sName,
+              email: sEmail,
+              phone: sPhone,
+              score_pct: lastScore,
+              net_score: Number(lastNet.toFixed(2)),
+              lang: window.getCurrentLang ? window.getCurrentLang() : "tr",
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            alert(data.detail || window.t("alertServerError"));
+          } else {
+            if (data.cohort) lessonPkgState.cohort = data.cohort;
+            lessonPkgState.enrolled = {
+              cohort_label: data.cohort ? data.cohort.cohort_label : "",
+              whatsapp_url: data.whatsapp_url || "",
+            };
+          }
+        } catch {
+          alert(window.t("alertServerError"));
+        } finally {
+          lessonPkgState.submitting = false;
+          renderLessonPackagesBox();
+        }
+      });
+    }
+  }
+
   function openPdfReport() {
     const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
     const dir = lang === "ar" ? "rtl" : "ltr";
@@ -3337,6 +3563,7 @@ if (classSelection && testSection && resultSection) {
 
     if (resultChartsBox) resultChartsBox.innerHTML = buildChartsHtml();
     renderRecommendations();
+    renderLessonPackagesBox();
     renderAnswerKeyGrid();
     renderAnalysisTable();
 
@@ -3672,7 +3899,10 @@ if (classSelection && testSection && resultSection) {
 
     progressBar.style.width = `${lastScore}%`;
     progressBar.setAttribute("aria-valuenow", String(lastScore));
+    lessonPkgState.enrolled = null;
+    lessonPkgState.cohort = null;
     renderResultTexts();
+    fetchLiveCohortStatus();
 
     if (registerSection) registerSection.classList.remove("hidden");
     recordCompletedExamLocally();
@@ -3703,6 +3933,10 @@ if (classSelection && testSection && resultSection) {
             if (data && Array.isArray(data.attempts)) {
               userAttempts = data.attempts;
               completedLevels = new Set(data.completed_levels || userAttempts.map((a) => a.level));
+            }
+            if (data && data.cohort) {
+              lessonPkgState.cohort = data.cohort;
+              renderLessonPackagesBox();
             }
           })
           .catch(() => {});
