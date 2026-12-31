@@ -242,6 +242,68 @@
     </div>
   </section>
 
+  <!-- Kurum Yetkilisi İzole Yönetim Paneli -->
+  <section id="corpManagerPortalSection" class="py-5 bg-light border-top">
+    <div class="container" style="max-width: 960px;">
+      <div class="text-center mb-4">
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-2 mb-2 fw-bold">🔒 %100 Kurumsal Veri İzolasyonu</span>
+        <h2 class="fw-bold text-nes mb-2">Kurum Yetkilisi Paneli</h2>
+        <p class="text-secondary small mb-0">Her kurumun öğrencileri yalnızca kendi içinde değerlendirilir ve 12'şerli seviye sınıflarına ayrılır. Öğrenci bilgileri ile ders talepleri yalnızca o kurumun yetkilisine özel anahtarla görüntülenir.</p>
+      </div>
+
+      <form id="corpPortalLoginForm" class="p-3 p-md-4 rounded-4 border bg-white shadow-sm mb-4">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label small fw-bold" for="portalOrgCode">Kurum Kodu</label>
+            <input type="text" id="portalOrgCode" class="form-control" required placeholder="Örn: PILOT-XXXXXX">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label small fw-bold" for="portalOrgKey">Yetkili Panel Anahtarı</label>
+            <input type="password" id="portalOrgKey" class="form-control" required placeholder="Örn: YETKI-XXXXXXXXXX">
+          </div>
+          <div class="col-md-3">
+            <button type="submit" id="portalLoginBtn" class="btn btn-nes text-white fw-bold w-100">🔐 Paneli Aç</button>
+          </div>
+        </div>
+      </form>
+
+      <div id="corpPortalError" class="alert alert-danger d-none small fw-semibold"></div>
+
+      <div id="corpPortalView" class="d-none">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <div>
+            <h4 id="portalOrgTitle" class="fw-bold text-nes mb-0"></h4>
+            <p id="portalOrgMeta" class="small text-secondary mb-0"></p>
+          </div>
+          <button type="button" id="portalExportCsvBtn" class="btn btn-success btn-sm rounded-pill fw-bold px-3">📥 Kurum Excel (CSV) İndir</button>
+        </div>
+
+        <div id="portalStatsRow" class="row g-3 mb-4"></div>
+
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-body">
+            <h5 class="fw-bold text-nes mb-3">👥 Kurum İçi 12'şerli Seviye Sınıfları</h5>
+            <div id="portalCohortsList"></div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+          <div class="card-body">
+            <h5 class="fw-bold text-nes mb-3">🎓 Kuruma Özel Ders &amp; Grup Paketi Talepleri</h5>
+            <div id="portalLessonReqsTable" class="table-responsive"></div>
+          </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="card-body">
+            <h5 class="fw-bold text-nes mb-3">📊 Kurum Öğrenci Sınav Sonuçları</h5>
+            <div id="portalResultsTable" class="table-responsive"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <footer class="py-4 text-center text-white bg-nes mt-auto">
     <p class="mb-2 small">
       <a href="index.html" class="text-white text-decoration-underline me-3">Ana Sayfa</a>
@@ -254,6 +316,7 @@
   <script src="translations.js"></script>
   <script>
     const API_BASE = window.location.origin;
+    let portalAuth = { code: "", key: "" };
 
     function esc(v) {
       return String(v || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -308,21 +371,115 @@
         }
         resultBox.classList.remove("d-none");
         resultBox.innerHTML = `
-          <h5 class="fw-bold text-success mb-2">✅ ${esc(data.org_name)} İçin 14 Günlük Pilot Hazır!</h5>
-          <p class="small mb-2"><strong>Canlı Kurum Kodunuz:</strong> <code class="fs-6 fw-bold text-nes">${esc(data.pilot_code)}</code> (30 öğrenci • 14 gün sınırsız sınav + markalı PDF)</p>
-          <p class="small text-secondary mb-3">Aşağıdaki pilot bağlantısını öğrencilerinize veya öğretmenlerinize göndererek hemen test edebilirsiniz:</p>
+          <h5 class="fw-bold text-success mb-2">✅ ${esc(data.org_name)} İçin 14 Günlük Pilot &amp; İzole Yetkili Paneli Hazır!</h5>
+          <p class="small mb-1"><strong>Öğrenci Kurum Kodu:</strong> <code class="fs-6 fw-bold text-nes">${esc(data.pilot_code)}</code> (Öğrencileriniz bu kodla sadece kurumunuza özel sınava girer)</p>
+          <p class="small mb-2"><strong>Yetkili Panel Anahtarı (Gizli Tutun):</strong> <code class="fs-6 fw-bold text-danger">${esc(data.portal_key)}</code> (Sadece kurum yetkilisinin sonuçları ve ders taleplerini görmesi içindir)</p>
+          <p class="small text-secondary mb-3">Öğrencilerinizin verileri ve ders talepleri diğer kurumlardan ve bireysel havuzdan tamamen ayrı tutulur; yalnızca size iletilir.</p>
           <div class="d-flex flex-wrap gap-2">
             <a href="${esc(data.pilot_test_url)}" class="btn btn-sm btn-nes text-white fw-bold">🧪 Kurum Koduyla Test Et</a>
             <a href="${esc(data.sample_pdf_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary fw-bold">📄 Kurumunuza Özel Örnek PDF</a>
             <a href="${esc(data.whatsapp_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success fw-bold">💬 WhatsApp'tan Kurumsal Teklif Al</a>
           </div>
         `;
+        document.getElementById("portalOrgCode").value = data.pilot_code || "";
+        document.getElementById("portalOrgKey").value = data.portal_key || "";
         resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } catch {
         alert("Sunucuya ulaşılamadı. Lütfen tekrar deneyin.");
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = origTxt;
+      }
+    });
+
+    document.getElementById("corpPortalLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const code = document.getElementById("portalOrgCode").value.trim().toUpperCase();
+      const key = document.getElementById("portalOrgKey").value.trim();
+      const errBox = document.getElementById("corpPortalError");
+      const viewBox = document.getElementById("corpPortalView");
+      const btn = document.getElementById("portalLoginBtn");
+      errBox.classList.add("d-none");
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`${API_BASE}/corporate/portal/overview`, {
+          headers: { "X-Org-Code": code, "X-Org-Portal-Key": key },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          errBox.textContent = data.detail || "Kurum kodu veya yetkili anahtarı hatalı.";
+          errBox.classList.remove("d-none");
+          viewBox.classList.add("d-none");
+          return;
+        }
+        portalAuth = { code, key };
+        const org = data.organization || {};
+        const st = data.stats || {};
+        document.getElementById("portalOrgTitle").textContent = `🏢 ${org.name || code} (${org.code || code})`;
+        document.getElementById("portalOrgMeta").textContent = `Yetkili: ${org.contact_name || "-"} • E-posta: ${org.contact_email || "-"} • Tel: ${org.contact_phone || "-"}`;
+
+        document.getElementById("portalStatsRow").innerHTML = `
+          <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-white border text-center"><div class="fs-4 fw-bold text-nes">${st.total_results || 0}</div><div class="small text-secondary">Tamamlanan Sınav</div></div></div>
+          <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-white border text-center"><div class="fs-4 fw-bold text-success">%${st.average_score_pct || 0}</div><div class="small text-secondary">Kurum Ortalaması</div></div></div>
+          <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-white border text-center"><div class="fs-4 fw-bold text-primary">${st.total_cohorts || 0}</div><div class="small text-secondary">12'li Seviye Sınıfı</div></div></div>
+          <div class="col-6 col-md-3"><div class="p-3 rounded-3 bg-white border text-center"><div class="fs-4 fw-bold text-danger">${st.total_lesson_requests || 0}</div><div class="small text-secondary">Özel Ders Talebi</div></div></div>
+        `;
+
+        const cohorts = data.cohorts || [];
+        document.getElementById("portalCohortsList").innerHTML = cohorts.length
+          ? cohorts.map((c) => `
+              <div class="p-3 rounded-3 border bg-light mb-2">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                  <strong>${esc(c.level.toUpperCase())} • ${esc(c.group_name)} — ${esc(c.cohort_label)}</strong>
+                  <span class="badge ${c.status === "full" ? "bg-success" : "bg-primary"}">${c.member_count}/${c.capacity} Öğrenci</span>
+                </div>
+                <div class="small text-secondary">${(c.members || []).map((m) => `${esc(m.student_name || "Öğrenci")} (%${m.score_pct || 0})`).join(", ") || "Henüz üye yok"}</div>
+              </div>
+            `).join("")
+          : '<p class="small text-secondary mb-0">Henüz kurumunuza ait 12\'li seviye sınıfı oluşmadı. Öğrencileriniz kurum koduyla sınava girdikçe otomatik gruplanacaktır.</p>';
+
+        const reqs = data.lesson_requests || [];
+        document.getElementById("portalLessonReqsTable").innerHTML = reqs.length
+          ? `<table class="table table-sm table-striped align-middle small mb-0"><thead><tr><th>Öğrenci</th><th>İletişim</th><th>Seviye / 12'li Sınıf</th><th>Paket</th><th>Saat / Hafta</th><th>Sonuç</th></tr></thead><tbody>${
+              reqs.map((r) => `<tr><td><strong>${esc(r.student_name)}</strong></td><td>${esc(r.phone)}<br><span class="text-secondary">${esc(r.email)}</span></td><td>${esc(r.level_label)} • ${esc(r.group_name)}<br><span class="badge bg-secondary-subtle text-dark">${esc(r.cohort_label)}</span></td><td>${esc(r.group_size)} Kişilik (${esc(r.package_format)})</td><td>${esc(r.total_hours)} Saat / ${esc(r.duration_weeks)} Hafta</td><td>${esc(r.net_score)} Net (%${esc(r.score_pct)})</td></tr>`).join("")
+            }</tbody></table>`
+          : '<p class="small text-secondary mb-0">Henüz özel ders veya grup paketi talebi bulunmuyor.</p>';
+
+        const results = data.results || [];
+        document.getElementById("portalResultsTable").innerHTML = results.length
+          ? `<table class="table table-sm table-striped align-middle small mb-0"><thead><tr><th>Öğrenci</th><th>İletişim</th><th>Seviye</th><th>Grup</th><th>Net / %</th><th>PDF</th></tr></thead><tbody>${
+              results.map((r) => `<tr><td><strong>${esc(r.student_name)}</strong></td><td>${esc(r.phone || "-")}<br><span class="text-secondary">${esc(r.email || "-")}</span></td><td>${esc(r.level_label || r.level)}</td><td>${esc(r.group_name)}</td><td>${esc(r.net_score)} Net (%${esc(r.score_pct)})</td><td>${r.pdf_url ? `<a href="${esc(r.pdf_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm py-0 px-2">PDF</a>` : "-"}</td></tr>`).join("")
+            }</tbody></table>`
+          : '<p class="small text-secondary mb-0">Henüz kayıtlı sınav sonucu bulunmuyor.</p>';
+
+        viewBox.classList.remove("d-none");
+      } catch {
+        errBox.textContent = "Sunucuya ulaşılamadı.";
+        errBox.classList.remove("d-none");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("portalExportCsvBtn").addEventListener("click", async () => {
+      if (!portalAuth.code || !portalAuth.key) return;
+      try {
+        const res = await fetch(`${API_BASE}/corporate/portal/export.csv`, {
+          headers: { "X-Org-Code": portalAuth.code, "X-Org-Portal-Key": portalAuth.key },
+        });
+        if (!res.ok) return alert("CSV dışa aktarılamadı.");
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `kurum-${portalAuth.code}-rapor.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch {
+        alert("CSV indirme hatası.");
       }
     });
   </script>

@@ -3145,13 +3145,17 @@ if (classSelection && testSection && resultSection) {
     if (!selectedLevel) return;
     try {
       const lang = window.getCurrentLang ? window.getCurrentLang() : "tr";
+      const curOrgCode = (activeOrg && activeOrg.code) || localStorage.getItem(ORG_CODE_KEY) || "";
       const qs = new URLSearchParams({
         level: selectedLevel,
         group_key: lastGroupKey || "groupNeseli",
         group_name: window.t(lastGroupKey),
         lang,
       });
-      const res = await fetch(`${API_BASE_URL}/lessons/packages?${qs.toString()}`);
+      if (curOrgCode) qs.set("org_code", curOrgCode);
+      const res = await fetch(`${API_BASE_URL}/lessons/packages?${qs.toString()}`, {
+        headers: getAuthHeaders(),
+      });
       if (!res.ok) return;
       const data = await res.json();
       if (data && data.cohort) {
@@ -3171,6 +3175,7 @@ if (classSelection && testSection && resultSection) {
     const selDur = durations.find((d) => d.hours === lessonPkgState.hours) || durations[1];
     const levelLabel = selectedLevelLabel || (selectedLevel ? selectedLevel.toUpperCase() : "");
     const groupLabel = window.t(lastGroupKey);
+    const curOrgName = activeOrg && activeOrg.name ? activeOrg.name : "";
 
     const cohort = lessonPkgState.cohort || {
       cohort_number: 1,
@@ -3216,11 +3221,15 @@ if (classSelection && testSection && resultSection) {
       )
       .join("");
 
+    const corpNoticeHtml = curOrgName
+      ? `<div class="alert alert-info py-2 px-3 small fw-semibold mb-3">🔒 ${escapeHtml(String(window.t("lessonCorpPrivacy") || "{org} kurumuna özel izole değerlendirme: Bilgilerin ve ders talebin yalnızca kurum yetkilisiyle paylaşılır.").replace("{org}", curOrgName))}</div>`
+      : "";
+
     const enrolled = lessonPkgState.enrolled;
     const enrollResultHtml = enrolled
       ? `
           <div class="lesson-enroll-result">
-            <div>${escapeHtml(String(window.t("lessonEnrollSuccess") || "✅ Ön kaydın alındı!").replace("{cohort}", `${levelLabel} • ${groupLabel} — ${enrolled.cohort_label || cohort.cohort_label}`))}</div>
+            <div>${escapeHtml(enrolled.message || String(window.t("lessonEnrollSuccess") || "✅ Ön kaydın alındı!").replace("{cohort}", `${levelLabel} • ${groupLabel} — ${enrolled.cohort_label || cohort.cohort_label}`))}</div>
             ${
               enrolled.whatsapp_url
                 ? `<div class="mt-2"><a href="${escapeHtml(enrolled.whatsapp_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm rounded-pill fw-bold px-3">${escapeHtml(window.t("lessonEnrollWaBtn"))}</a></div>`
@@ -3236,11 +3245,12 @@ if (classSelection && testSection && resultSection) {
           <h3 class="lesson-pkg-title">${escapeHtml(window.t("lessonPkgTitle"))}</h3>
           <span class="lesson-weekly-pill">📅 ${escapeHtml(window.t("lessonPkgWeeklyBadge"))}</span>
         </div>
+        ${corpNoticeHtml}
         <p class="lesson-pkg-intro">${escapeHtml(window.t("lessonPkgIntro"))}</p>
 
         <div class="cohort-status-card">
           <div class="cohort-status-top">
-            <span class="cohort-status-title">👥 ${escapeHtml(levelLabel)} • ${escapeHtml(groupLabel)} — ${escapeHtml(window.t("lessonCohortLabel"))} #${cohort.cohort_number || 1} (${cnt}/${cap})</span>
+            <span class="cohort-status-title">${curOrgName ? `🏢 ${escapeHtml(curOrgName)} • ` : "👥 "}${escapeHtml(levelLabel)} • ${escapeHtml(groupLabel)} — ${escapeHtml(window.t("lessonCohortLabel"))} #${cohort.cohort_number || 1} (${cnt}/${cap})</span>
             <span class="cohort-spots-badge">${escapeHtml(spotsText)}</span>
           </div>
           <div class="cohort-progress-track">
@@ -3303,6 +3313,7 @@ if (classSelection && testSection && resultSection) {
         lessonPkgState.submitting = true;
         renderLessonPackagesBox();
         try {
+          const curOrgCode = (activeOrg && activeOrg.code) || localStorage.getItem(ORG_CODE_KEY) || null;
           const res = await fetch(`${API_BASE_URL}/lessons/request`, {
             method: "POST",
             headers: getAuthHeaders({ "Content-Type": "application/json" }),
@@ -3318,6 +3329,7 @@ if (classSelection && testSection && resultSection) {
               phone: sPhone,
               score_pct: lastScore,
               net_score: Number(lastNet.toFixed(2)),
+              org_code: curOrgCode,
               lang: window.getCurrentLang ? window.getCurrentLang() : "tr",
             }),
           });
@@ -3329,6 +3341,7 @@ if (classSelection && testSection && resultSection) {
             lessonPkgState.enrolled = {
               cohort_label: data.cohort ? data.cohort.cohort_label : "",
               whatsapp_url: data.whatsapp_url || "",
+              message: data.is_corporate ? (data.message || "") : "",
             };
           }
         } catch {
@@ -3499,7 +3512,7 @@ if (classSelection && testSection && resultSection) {
       <tbody>${rowsHtml}</tbody>
     </table>
 
-    <div class="footer-note">Neş'eli Matematik • Neden Eğitim Şart? • WhatsApp: +90 505 707 41 71</div>
+    <div class="footer-note">${activeOrg && activeOrg.name ? `${escapeHtml(activeOrg.name)} • Kurumsal Sınav Analiz Raporu` : "Neş'eli Matematik • Neden Eğitim Şart? • WhatsApp: +90 505 707 41 71"}</div>
   </div>
   <script>
     window.addEventListener("load", () => {
@@ -4187,8 +4200,14 @@ if (classSelection && testSection && resultSection) {
     if (!aiHandoffBox) return;
     aiHandoffBox.classList.remove("d-none");
     if (aiHandoffSummary) aiHandoffSummary.textContent = handoffSummary || "";
-    if (aiHandoffWaLink && handoffWaUrl) {
-      aiHandoffWaLink.href = handoffWaUrl;
+    if (aiHandoffWaLink) {
+      if (handoffWaUrl) {
+        aiHandoffWaLink.href = handoffWaUrl;
+        aiHandoffWaLink.classList.remove("d-none");
+      } else {
+        aiHandoffWaLink.removeAttribute("href");
+        aiHandoffWaLink.classList.add("d-none");
+      }
     }
     if (aiHandoffPdfLink && advisorState.pdfDownloadUrl) {
       aiHandoffPdfLink.href = advisorState.pdfDownloadUrl;
@@ -4218,7 +4237,7 @@ if (classSelection && testSection && resultSection) {
     try {
       const res = await fetch(`${API_BASE_URL}/advisor/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           session_id: advisorState.sessionId,
           message: text,

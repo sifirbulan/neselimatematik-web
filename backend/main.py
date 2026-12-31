@@ -366,10 +366,22 @@ def init_db() -> None:
                 student_limit INTEGER NOT NULL DEFAULT 100,
                 expires_at TEXT,
                 is_active INTEGER NOT NULL DEFAULT 1,
+                portal_key TEXT,
                 created_at TEXT NOT NULL
             )
             """
         )
+        org_cols = {row[1] for row in conn.execute("PRAGMA table_info(organizations)").fetchall()}
+        if "portal_key" not in org_cols:
+            conn.execute("ALTER TABLE organizations ADD COLUMN portal_key TEXT")
+        for missing_pk in conn.execute(
+            "SELECT id FROM organizations WHERE portal_key IS NULL OR TRIM(portal_key) = ''"
+        ).fetchall():
+            conn.execute(
+                "UPDATE organizations SET portal_key = ? WHERE id = ?",
+                (f"YETKI-{secrets.token_hex(5).upper()}", missing_pk[0]),
+            )
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS corporate_inquiries (
@@ -393,6 +405,8 @@ def init_db() -> None:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 org_code TEXT NOT NULL,
                 student_name TEXT NOT NULL,
+                email TEXT,
+                phone TEXT,
                 level TEXT NOT NULL,
                 level_label TEXT,
                 group_name TEXT,
@@ -406,10 +420,21 @@ def init_db() -> None:
             )
             """
         )
+        org_res_cols = {row[1] for row in conn.execute("PRAGMA table_info(org_exam_results)").fetchall()}
+        if "email" not in org_res_cols:
+            conn.execute("ALTER TABLE org_exam_results ADD COLUMN email TEXT")
+        if "phone" not in org_res_cols:
+            conn.execute("ALTER TABLE org_exam_results ADD COLUMN phone TEXT")
+
+        reg_cols = {row[1] for row in conn.execute("PRAGMA table_info(registrations)").fetchall()}
+        if "org_code" not in reg_cols:
+            conn.execute("ALTER TABLE registrations ADD COLUMN org_code TEXT NOT NULL DEFAULT ''")
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS level_cohorts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                org_code TEXT NOT NULL DEFAULT '',
                 level TEXT NOT NULL,
                 group_key TEXT NOT NULL,
                 group_name TEXT NOT NULL,
@@ -418,10 +443,39 @@ def init_db() -> None:
                 member_count INTEGER NOT NULL DEFAULT 0,
                 status TEXT NOT NULL DEFAULT 'open',
                 created_at TEXT NOT NULL,
-                UNIQUE(level, group_key, cohort_number)
+                UNIQUE(org_code, level, group_key, cohort_number)
             )
             """
         )
+        lc_cols = {row[1] for row in conn.execute("PRAGMA table_info(level_cohorts)").fetchall()}
+        if "org_code" not in lc_cols:
+            conn.execute("ALTER TABLE level_cohorts RENAME TO level_cohorts_legacy")
+            conn.execute(
+                """
+                CREATE TABLE level_cohorts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    org_code TEXT NOT NULL DEFAULT '',
+                    level TEXT NOT NULL,
+                    group_key TEXT NOT NULL,
+                    group_name TEXT NOT NULL,
+                    cohort_number INTEGER NOT NULL DEFAULT 1,
+                    capacity INTEGER NOT NULL DEFAULT 12,
+                    member_count INTEGER NOT NULL DEFAULT 0,
+                    status TEXT NOT NULL DEFAULT 'open',
+                    created_at TEXT NOT NULL,
+                    UNIQUE(org_code, level, group_key, cohort_number)
+                )
+                """
+            )
+            conn.execute(
+                """
+                INSERT INTO level_cohorts (id, org_code, level, group_key, group_name, cohort_number, capacity, member_count, status, created_at)
+                SELECT id, '', level, group_key, group_name, cohort_number, capacity, member_count, status, created_at
+                FROM level_cohorts_legacy
+                """
+            )
+            conn.execute("DROP TABLE level_cohorts_legacy")
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS cohort_members (
@@ -443,6 +497,7 @@ def init_db() -> None:
             """
             CREATE TABLE IF NOT EXISTS lesson_package_requests (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+                org_code TEXT NOT NULL DEFAULT '',
                 cohort_id INTEGER,
                 cohort_label TEXT,
                 level TEXT NOT NULL,
@@ -465,6 +520,9 @@ def init_db() -> None:
             )
             """
         )
+        lpr_cols = {row[1] for row in conn.execute("PRAGMA table_info(lesson_package_requests)").fetchall()}
+        if "org_code" not in lpr_cols:
+            conn.execute("ALTER TABLE lesson_package_requests ADD COLUMN org_code TEXT NOT NULL DEFAULT ''")
         conn.commit()
 
 
@@ -1121,9 +1179,15 @@ def _enforce_exam_paywall_if_needed(user: Optional[dict], org_code: Optional[str
 
 
 @app.post("/exam-attempts/")
-def save_exam_attempt(data: ExamAttemptRequest, user: dict = Depends(require_user)):
+def save_exam_attempt(
+    data: ExamAttemptRequest,
+    user: dict = Depends(require_user),
+    x_org_code: Optional[str] = Header(default=None),
+):
     level = data.level.strip()
-    is_pro = len(_get_user_active_entitlements(user["id"])) > 0
+    active_org = _get_active_organization(x_org_code)
+    org_code = active_org["code"] if active_org else ""
+    is_pro = len(_get_user_active_entitlements(user["id"])) > 0 or bool(active_org)
     existing = has_attempted_level(user["id"], level)
     if existing and not is_pro:
         raise HTTPException(
@@ -1183,6 +1247,7 @@ def save_exam_attempt(data: ExamAttemptRequest, user: dict = Depends(require_use
             email=user.get("email") or "",
             score_pct=data.score_pct,
             net_score=canonical_net,
+            org_code=org_code,
         )
     except Exception:
         cohort_info = None
@@ -1943,7 +2008,31 @@ def _build_advisor_exam_context(report_dict: Dict[str, Any]) -> Dict[str, Any]:
         "duration_sec": report_dict.get("duration_sec", 0),
         "support": report_dict.get("support", ""),
         "difficulty_stats": report_dict.get("difficulty_stats"),
+        "org_code": report_dict.get("org_code") or "",
+        "org_name": report_dict.get("org_name") or "",
     }
+
+
+def _normalize_wa_phone(raw_phone: Optional[str]) -> str:
+    digits = re.sub(r"\D+", "", str(raw_phone or ""))
+    if not digits:
+        return ""
+    if len(digits) == 10 and digits.startswith("5"):
+        return "90" + digits
+    if len(digits) == 11 and digits.startswith("05"):
+        return "9" + digits
+    if len(digits) >= 10:
+        return digits
+    return ""
+
+
+def _build_org_whatsapp_url(org: Optional[dict], text: str) -> str:
+    if not org:
+        return ""
+    wa_digits = _normalize_wa_phone(org.get("contact_phone"))
+    if not wa_digits:
+        return ""
+    return f"https://wa.me/{wa_digits}?text={urllib.parse.quote(text)}"
 
 
 def _build_qualified_whatsapp_url(
@@ -1951,10 +2040,10 @@ def _build_qualified_whatsapp_url(
     email: str,
     phone: str,
     pdf_url: str,
+    org: Optional[dict] = None,
 ) -> str:
-    wa_number = os.getenv("EXPERT_WHATSAPP_NUMBER", "905057074171").strip() or "905057074171"
     parts = [
-        "🎓 NİTELİKLİ DERS TALEBİ (AI Ön Görüşme Tamamlandı)",
+        f"🏢 {org['name']} — ÖĞRENCİ DERS TALEBİ" if org else "🎓 NİTELİKLİ DERS TALEBİ (AI Ön Görüşme Tamamlandı)",
         handoff_summary,
     ]
     contact_bits = []
@@ -1967,6 +2056,9 @@ def _build_qualified_whatsapp_url(
     if pdf_url:
         parts.append(f"📄 Detaylı PDF Sınav Raporu: {pdf_url}")
     msg = "\n".join(parts)
+    if org:
+        return _build_org_whatsapp_url(org, msg)
+    wa_number = os.getenv("EXPERT_WHATSAPP_NUMBER", "905057074171").strip() or "905057074171"
     return f"https://wa.me/{wa_number}?text={urllib.parse.quote(msg)}"
 
 
@@ -1978,14 +2070,18 @@ def _notify_expert_qualified_handoff(
     pdf_url: str,
     pdf_token: str,
     pdf_filename: str,
+    org: Optional[dict] = None,
 ) -> bool:
     if not is_smtp_configured():
         return False
-    expert_to = (
-        os.getenv("EXPERT_EMAIL", "").strip()
-        or os.getenv("SMTP_FROM", "").strip()
-        or os.getenv("SMTP_USER", "").strip()
-    )
+    if org:
+        expert_to = (org.get("contact_email") or "").strip()
+    else:
+        expert_to = (
+            os.getenv("EXPERT_EMAIL", "").strip()
+            or os.getenv("SMTP_FROM", "").strip()
+            or os.getenv("SMTP_USER", "").strip()
+        )
     if not expert_to:
         return False
 
@@ -2012,9 +2108,10 @@ def _notify_expert_qualified_handoff(
     except Exception:
         attachments = None
 
-    subject = f"Neş'eli Matematik • Nitelikli Ders Talebi ({student_name})"
+    subject_prefix = f"{org['name']} (Kurumsal)" if org else "Neş'eli Matematik"
+    subject = f"{subject_prefix} • Nitelikli Ders Talebi ({student_name})"
     body_text = (
-        "Yapay Zeka Eğitim Danışmanı ön görüşmesini tamamlayıp ders aşamasına geçen yeni aday:\n\n"
+        f"{'Kurumunuza kayıtlı' if org else 'Yapay Zeka Eğitim Danışmanı ön görüşmesini tamamlayıp ders aşamasına geçen'} yeni öğrenci talebi:\n\n"
         f"{handoff_summary}\n"
         f"E-posta: {email or '-'}\n"
         f"Telefon (WhatsApp): {phone or '-'}\n\n"
@@ -2027,12 +2124,14 @@ def _notify_expert_qualified_handoff(
 @app.post("/register/")
 def register_student(data: RegisterRequest, request: Request):
     created_at = datetime.now(timezone.utc).isoformat()
+    active_org = _get_active_organization(data.org_code)
+    active_org_code = active_org["code"] if active_org else ""
     try:
         with get_db_connection() as conn:
             cursor = conn.execute(
                 """
-                INSERT INTO registrations (name, email, phone, support, level, score, group_name, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO registrations (name, email, phone, support, level, score, group_name, org_code, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     data.name.strip(),
@@ -2042,6 +2141,7 @@ def register_student(data: RegisterRequest, request: Request):
                     data.level.strip(),
                     data.score,
                     data.group_name.strip() if data.group_name else None,
+                    active_org_code,
                     created_at,
                 ),
             )
@@ -2075,18 +2175,20 @@ def register_student(data: RegisterRequest, request: Request):
         pdf_url = f"{origin}/reports/{pdf_token}.pdf"
         pdf_download_url = f"{pdf_url}?download=1"
 
-        if report_dict.get("org_code"):
+        if active_org_code:
             with get_db_connection() as conn:
                 conn.execute(
                     """
                     INSERT INTO org_exam_results (
-                        org_code, student_name, level, level_label, group_name, score_pct,
+                        org_code, student_name, email, phone, level, level_label, group_name, score_pct,
                         net_score, correct_count, wrong_count, blank_count, pdf_url, created_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
-                        report_dict["org_code"],
+                        active_org_code,
                         report_dict["student_name"],
+                        report_dict["email"],
+                        report_dict["phone"],
                         report_dict["level"],
                         report_dict["level_label"],
                         report_dict["group_name"],
@@ -2103,16 +2205,23 @@ def register_student(data: RegisterRequest, request: Request):
 
         if is_smtp_configured():
             net_str = f"{report_dict['net_score']:.2f}".rstrip("0").rstrip(".")
-            # AI danışman kapalıysa doğrudan uzmana gönder; açıksa yalnızca ders aşamasında devret
+            # AI danışman kapalıysa doğrudan uzmana gönder; kurumsal öğrencilerde YALNIZCA kurum yetkilisine gönder
             if not data.use_ai_advisor:
                 expert_pdf_bytes = generate_exam_result_pdf(report_dict, include_contact=True, translate_fn=translate_batch)
-                expert_to = (
-                    os.getenv("EXPERT_EMAIL", "").strip()
-                    or os.getenv("SMTP_FROM", "").strip()
-                    or os.getenv("SMTP_USER", "").strip()
-                )
+                if active_org:
+                    expert_to = (active_org.get("contact_email") or "").strip()
+                else:
+                    expert_to = (
+                        os.getenv("EXPERT_EMAIL", "").strip()
+                        or os.getenv("SMTP_FROM", "").strip()
+                        or os.getenv("SMTP_USER", "").strip()
+                    )
                 if expert_to:
-                    exp_subject = f"Neş'eli Matematik • Sınav Sonucu & Uzman Talebi ({report_dict['student_name']})"
+                    exp_subject = (
+                        f"{active_org['name']} (Kurumsal) • Sınav Sonucu ({report_dict['student_name']})"
+                        if active_org
+                        else f"Neş'eli Matematik • Sınav Sonucu & Uzman Talebi ({report_dict['student_name']})"
+                    )
                     exp_text = (
                         f"Yeni öğrenci sınav sonucu ve uzman iletişim talebi:\n\n"
                         f"Öğrenci: {report_dict['student_name']}\n"
@@ -2212,6 +2321,7 @@ def register_student(data: RegisterRequest, request: Request):
             phone=report_dict["phone"],
             score_pct=int(report_dict["score_pct"] or 0),
             net_score=float(report_dict["net_score"] or 0.0),
+            org_code=active_org_code,
         )
     except Exception:
         cohort_info = None
@@ -2219,7 +2329,11 @@ def register_student(data: RegisterRequest, request: Request):
     return {
         "status": "ok",
         "id": reg_id,
-        "message": "Kayıt başarıyla oluşturuldu.",
+        "message": (
+            f"Kaydın yalnızca {active_org['name']} yetkilisi ile paylaşıldı."
+            if active_org
+            else "Kayıt başarıyla oluşturuldu."
+        ),
         "pdf_url": pdf_url,
         "pdf_download_url": pdf_download_url,
         "pdf_filename": pdf_filename,
@@ -2231,11 +2345,13 @@ def register_student(data: RegisterRequest, request: Request):
         "advisor": advisor_init,
         "exam_context": exam_context,
         "cohort": cohort_info,
+        "is_corporate": bool(active_org),
+        "org_name": active_org["name"] if active_org else "",
     }
 
 
 @app.post("/advisor/chat")
-def advisor_chat(payload: AdvisorChatRequest):
+def advisor_chat(payload: AdvisorChatRequest, x_org_code: Optional[str] = Header(default=None)):
     now_iso = datetime.now(timezone.utc).isoformat()
     row = None
     try:
@@ -2272,6 +2388,12 @@ def advisor_chat(payload: AdvisorChatRequest):
     if chat_lang not in SUPPORTED_LANGS:
         chat_lang = "tr"
 
+    ctx_org_code = str(exam_context.get("org_code") or x_org_code or "").strip().upper()
+    chat_org = _get_active_organization(ctx_org_code) if ctx_org_code else None
+    if chat_org:
+        exam_context["org_code"] = chat_org["code"]
+        exam_context["org_name"] = chat_org["name"]
+
     result = run_advisor_turn(exam_context, messages, prev_slots, lang=chat_lang, translate_fn=translate_batch)
     messages.append({"role": "assistant", "content": result["reply"]})
 
@@ -2286,6 +2408,7 @@ def advisor_chat(payload: AdvisorChatRequest):
             email=email,
             phone=phone,
             pdf_url=pdf_url,
+            org=chat_org,
         )
         if not already_notified:
             pdf_filename = build_safe_pdf_filename(
@@ -2300,6 +2423,7 @@ def advisor_chat(payload: AdvisorChatRequest):
                 pdf_url=pdf_url,
                 pdf_token=pdf_token,
                 pdf_filename=pdf_filename,
+                org=chat_org,
             )
             handoff_notified = 1
 
@@ -2381,17 +2505,16 @@ def require_admin_key(x_admin_key: Optional[str] = Header(default=None)) -> None
 def list_advisor_leads(
     stage: Optional[str] = Query(default=None),
 ):
-
     with get_db_connection() as conn:
         if stage:
             rows = conn.execute(
                 """
                 SELECT session_id, student_name, level, level_label, group_name, score_pct,
-                       stage, handoff_summary, pdf_url, consent_given, created_at, updated_at
+                       stage, handoff_summary, pdf_url, consent_given, exam_context_json, created_at, updated_at
                 FROM advisor_sessions
                 WHERE stage = ?
                 ORDER BY updated_at DESC
-                LIMIT 100
+                LIMIT 200
                 """,
                 (stage.strip().upper(),),
             ).fetchall()
@@ -2399,17 +2522,31 @@ def list_advisor_leads(
             rows = conn.execute(
                 """
                 SELECT session_id, student_name, level, level_label, group_name, score_pct,
-                       stage, handoff_summary, pdf_url, consent_given, created_at, updated_at
+                       stage, handoff_summary, pdf_url, consent_given, exam_context_json, created_at, updated_at
                 FROM advisor_sessions
                 ORDER BY updated_at DESC
-                LIMIT 100
+                LIMIT 200
                 """
             ).fetchall()
 
+    b2c_leads = []
+    for r in rows:
+        item = dict(r)
+        ctx_raw = item.pop("exam_context_json", "") or ""
+        try:
+            ctx = json.loads(ctx_raw) if ctx_raw else {}
+        except Exception:
+            ctx = {}
+        if str(ctx.get("org_code") or "").strip():
+            continue
+        b2c_leads.append(item)
+        if len(b2c_leads) >= 100:
+            break
+
     return {
-        "count": len(rows),
+        "count": len(b2c_leads),
         "gemini_configured": is_gemini_configured(),
-        "leads": [dict(r) for r in rows],
+        "leads": b2c_leads,
     }
 
 
@@ -3791,6 +3928,7 @@ def submit_corporate_inquiry(payload: CorporateInquiryRequest, request: Request)
     now_iso = now.isoformat()
     expires_iso = (now + timedelta(days=14)).isoformat()
     pilot_code = f"PILOT-{secrets.token_hex(3).upper()}"
+    portal_key = f"YETKI-{secrets.token_hex(5).upper()}"
     org_name = payload.org_name.strip()
     segment = (payload.segment or "okul").strip().lower()[:40]
 
@@ -3800,8 +3938,8 @@ def submit_corporate_inquiry(payload: CorporateInquiryRequest, request: Request)
                 """
                 INSERT INTO organizations (
                     code, name, segment, contact_name, contact_email, contact_phone,
-                    pdf_brand_title, student_limit, expires_at, is_active, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, 30, ?, 1, ?)
+                    pdf_brand_title, student_limit, expires_at, is_active, portal_key, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 30, ?, 1, ?, ?)
                 """,
                 (
                     pilot_code,
@@ -3812,6 +3950,7 @@ def submit_corporate_inquiry(payload: CorporateInquiryRequest, request: Request)
                     payload.phone.strip(),
                     org_name,
                     expires_iso,
+                    portal_key,
                     now_iso,
                 ),
             )
@@ -3875,12 +4014,167 @@ def submit_corporate_inquiry(payload: CorporateInquiryRequest, request: Request)
         "id": inq_id,
         "org_name": org_name,
         "pilot_code": pilot_code,
+        "portal_key": portal_key,
         "pilot_expires_at": expires_iso,
         "pilot_test_url": pilot_test_url,
         "sample_pdf_url": sample_pdf_url,
         "whatsapp_url": wa_url,
-        "message": "14 günlük ücretsiz kurumsal pilot kodunuz oluşturuldu!",
+        "message": "14 günlük ücretsiz kurumsal pilot kodunuz ve yetkili panel anahtarınız oluşturuldu!",
     }
+
+
+def _require_org_portal_access(
+    x_org_code: Optional[str] = Header(default=None),
+    x_org_portal_key: Optional[str] = Header(default=None),
+) -> dict:
+    clean_code = (x_org_code or "").strip().upper()
+    clean_key = (x_org_portal_key or "").strip()
+    if not clean_code or not clean_key:
+        raise HTTPException(status_code=401, detail="Kurum kodu ve yetkili panel anahtarı gereklidir.")
+    org = _get_active_organization(clean_code)
+    if not org:
+        raise HTTPException(status_code=404, detail="Kurum bulunamadı veya lisansı sona ermiş.")
+    expected_key = (org.get("portal_key") or "").strip()
+    if not expected_key or not hmac.compare_digest(clean_key, expected_key):
+        raise HTTPException(status_code=403, detail="Kurum yetkili anahtarı geçersiz.")
+    return org
+
+
+@app.get("/corporate/portal/overview")
+def corporate_portal_overview(org: dict = Depends(_require_org_portal_access)):
+    org_code = org["code"]
+    with get_db_connection() as conn:
+        result_rows = conn.execute(
+            """
+            SELECT id, student_name, email, phone, level, level_label, group_name,
+                   score_pct, net_score, correct_count, wrong_count, blank_count, pdf_url, created_at
+            FROM org_exam_results
+            WHERE org_code = ?
+            ORDER BY id DESC
+            LIMIT 500
+            """,
+            (org_code,),
+        ).fetchall()
+        cohort_rows = conn.execute(
+            """
+            SELECT * FROM level_cohorts
+            WHERE org_code = ?
+            ORDER BY level, group_key, cohort_number
+            """,
+            (org_code,),
+        ).fetchall()
+        cohorts_out: List[Dict[str, Any]] = []
+        for c in cohort_rows:
+            c_dict = _format_cohort_row(c)
+            members = conn.execute(
+                """
+                SELECT student_name, email, phone, score_pct, net_score, joined_at
+                FROM cohort_members
+                WHERE cohort_id = ?
+                ORDER BY id ASC
+                """,
+                (c_dict["cohort_id"],),
+            ).fetchall()
+            c_dict["members"] = [dict(m) for m in members]
+            cohorts_out.append(c_dict)
+
+        req_rows = conn.execute(
+            """
+            SELECT id, cohort_label, level, level_label, group_key, group_name,
+                   package_format, group_size, total_hours, weekly_hours, duration_weeks,
+                   student_name, email, phone, score_pct, net_score, notes, status, created_at
+            FROM lesson_package_requests
+            WHERE org_code = ?
+            ORDER BY id DESC
+            LIMIT 300
+            """,
+            (org_code,),
+        ).fetchall()
+
+    results = [dict(r) for r in result_rows]
+    lesson_requests = [dict(r) for r in req_rows]
+    avg_score = round(sum(int(i["score_pct"] or 0) for i in results) / len(results), 1) if results else 0.0
+    return {
+        "organization": {
+            "code": org["code"],
+            "name": org["name"],
+            "segment": org.get("segment") or "okul",
+            "contact_name": org.get("contact_name") or "",
+            "contact_email": org.get("contact_email") or "",
+            "contact_phone": org.get("contact_phone") or "",
+            "student_limit": int(org.get("student_limit") or 100),
+            "expires_at": org.get("expires_at"),
+        },
+        "stats": {
+            "total_results": len(results),
+            "average_score_pct": avg_score,
+            "total_cohorts": len(cohorts_out),
+            "total_lesson_requests": len(lesson_requests),
+        },
+        "cohorts": cohorts_out,
+        "results": results,
+        "lesson_requests": lesson_requests,
+    }
+
+
+@app.get("/corporate/portal/export.csv")
+def corporate_portal_export_csv(org: dict = Depends(_require_org_portal_access)):
+    import csv
+    import io
+
+    org_code = org["code"]
+    with get_db_connection() as conn:
+        result_rows = conn.execute(
+            """
+            SELECT student_name, email, phone, level_label, level, group_name,
+                   score_pct, net_score, correct_count, wrong_count, blank_count, pdf_url, created_at
+            FROM org_exam_results
+            WHERE org_code = ?
+            ORDER BY id DESC
+            LIMIT 1000
+            """,
+            (org_code,),
+        ).fetchall()
+        req_rows = conn.execute(
+            """
+            SELECT student_name, email, phone, level_label, group_name, cohort_label,
+                   package_format, group_size, total_hours, duration_weeks, score_pct, net_score, created_at
+            FROM lesson_package_requests
+            WHERE org_code = ?
+            ORDER BY id DESC
+            LIMIT 1000
+            """,
+            (org_code,),
+        ).fetchall()
+
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["--- KURUM ÖĞRENCİ SINAV SONUÇLARI ---", org["name"], org_code])
+    writer.writerow(["Öğrenci", "E-posta", "Telefon", "Seviye", "Grup", "Başarı (%)", "Net", "Doğru", "Yanlış", "Boş", "PDF Rapor", "Tarih"])
+    for it in result_rows:
+        writer.writerow([
+            it["student_name"], it["email"] or "", it["phone"] or "",
+            it["level_label"] or it["level"], it["group_name"],
+            it["score_pct"], it["net_score"], it["correct_count"],
+            it["wrong_count"], it["blank_count"], it["pdf_url"], it["created_at"],
+        ])
+    writer.writerow([])
+    writer.writerow(["--- KURUM ÖZEL DERS & GRUP TALEPLERİ ---", org["name"], org_code])
+    writer.writerow(["Öğrenci", "E-posta", "Telefon", "Seviye", "Grup", "12'li Sınıf", "Format", "Kişi", "Saat", "Hafta", "Başarı (%)", "Net", "Tarih"])
+    for rq in req_rows:
+        writer.writerow([
+            rq["student_name"], rq["email"], rq["phone"], rq["level_label"],
+            rq["group_name"], rq["cohort_label"], rq["package_format"],
+            rq["group_size"], rq["total_hours"], rq["duration_weeks"],
+            rq["score_pct"], rq["net_score"], rq["created_at"],
+        ])
+
+    csv_bytes = ("\ufeff" + buf.getvalue()).encode("utf-8")
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="kurum-{org_code}-rapor.csv"'},
+    )
 
 
 @app.post("/corporate/admin/create-org", dependencies=[Depends(require_admin_key)])
@@ -3889,14 +4183,18 @@ def admin_create_organization(payload: AdminCreateOrgRequest):
     now_iso = now.isoformat()
     expires_iso = (now + timedelta(days=payload.days)).isoformat()
     code = (payload.code or f"KURUM-{secrets.token_hex(3).upper()}").strip().upper()
+    portal_key = f"YETKI-{secrets.token_hex(5).upper()}"
     brand = (payload.pdf_brand_title or payload.name).strip()
     with get_db_connection() as conn:
+        existing_org = conn.execute("SELECT portal_key FROM organizations WHERE code = ?", (code,)).fetchone()
+        if existing_org and (existing_org["portal_key"] or "").strip():
+            portal_key = existing_org["portal_key"].strip()
         conn.execute(
             """
             INSERT OR REPLACE INTO organizations (
                 code, name, segment, contact_name, contact_email, contact_phone,
-                pdf_brand_title, student_limit, expires_at, is_active, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                pdf_brand_title, student_limit, expires_at, is_active, portal_key, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
             """,
             (
                 code,
@@ -3908,6 +4206,7 @@ def admin_create_organization(payload: AdminCreateOrgRequest):
                 brand,
                 payload.student_limit,
                 expires_iso,
+                portal_key,
                 now_iso,
             ),
         )
@@ -3915,6 +4214,7 @@ def admin_create_organization(payload: AdminCreateOrgRequest):
     return {
         "status": "ok",
         "code": code,
+        "portal_key": portal_key,
         "name": payload.name.strip(),
         "pdf_brand_title": brand,
         "student_limit": payload.student_limit,
@@ -4096,8 +4396,10 @@ def _format_cohort_row(row: sqlite3.Row) -> Dict[str, Any]:
     cap = int(row["capacity"] or COHORT_CAPACITY)
     cnt = int(row["member_count"] or 0)
     num = int(row["cohort_number"] or 1)
+    org_c = str(row["org_code"] or "") if "org_code" in row.keys() else ""
     return {
         "cohort_id": int(row["id"]),
+        "org_code": org_c,
         "level": row["level"],
         "group_key": row["group_key"],
         "group_name": row["group_name"],
@@ -4110,34 +4412,41 @@ def _format_cohort_row(row: sqlite3.Row) -> Dict[str, Any]:
     }
 
 
-def _get_or_create_open_cohort(conn: sqlite3.Connection, level: str, group_key: str, group_name: str) -> sqlite3.Row:
+def _get_or_create_open_cohort(
+    conn: sqlite3.Connection,
+    level: str,
+    group_key: str,
+    group_name: str,
+    org_code: str = "",
+) -> sqlite3.Row:
+    clean_org = (org_code or "").strip().upper()
     row = conn.execute(
         """
         SELECT * FROM level_cohorts
-        WHERE level = ? AND group_key = ? AND member_count < capacity
+        WHERE org_code = ? AND level = ? AND group_key = ? AND member_count < capacity
         ORDER BY cohort_number ASC
         LIMIT 1
         """,
-        (level, group_key),
+        (clean_org, level, group_key),
     ).fetchone()
     if row:
         return row
     last = conn.execute(
-        "SELECT COALESCE(MAX(cohort_number), 0) AS max_num FROM level_cohorts WHERE level = ? AND group_key = ?",
-        (level, group_key),
+        "SELECT COALESCE(MAX(cohort_number), 0) AS max_num FROM level_cohorts WHERE org_code = ? AND level = ? AND group_key = ?",
+        (clean_org, level, group_key),
     ).fetchone()
     next_num = int(last["max_num"] or 0) + 1
     now_iso = datetime.now(timezone.utc).isoformat()
     conn.execute(
         """
-        INSERT INTO level_cohorts (level, group_key, group_name, cohort_number, capacity, member_count, status, created_at)
-        VALUES (?, ?, ?, ?, ?, 0, 'open', ?)
+        INSERT INTO level_cohorts (org_code, level, group_key, group_name, cohort_number, capacity, member_count, status, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, 0, 'open', ?)
         """,
-        (level, group_key, group_name, next_num, COHORT_CAPACITY, now_iso),
+        (clean_org, level, group_key, group_name, next_num, COHORT_CAPACITY, now_iso),
     )
     return conn.execute(
-        "SELECT * FROM level_cohorts WHERE level = ? AND group_key = ? AND cohort_number = ?",
-        (level, group_key, next_num),
+        "SELECT * FROM level_cohorts WHERE org_code = ? AND level = ? AND group_key = ? AND cohort_number = ?",
+        (clean_org, level, group_key, next_num),
     ).fetchone()
 
 
@@ -4151,9 +4460,11 @@ def _assign_student_to_level_cohort(
     phone: str = "",
     score_pct: int = 0,
     net_score: float = 0.0,
+    org_code: str = "",
 ) -> Dict[str, Any]:
     norm_level = _normalize_cohort_level(level)
     gk, gname = _resolve_group_key(group_key, group_name, score_pct)
+    clean_org = (org_code or "").strip().upper()
     clean_key = (member_key or "").strip().lower() or f"anon:{secrets.token_hex(6)}"
     now_iso = datetime.now(timezone.utc).isoformat()
 
@@ -4162,10 +4473,10 @@ def _assign_student_to_level_cohort(
             """
             SELECT lc.* FROM cohort_members cm
             JOIN level_cohorts lc ON lc.id = cm.cohort_id
-            WHERE cm.member_key = ? AND lc.level = ? AND lc.group_key = ?
+            WHERE cm.member_key = ? AND lc.org_code = ? AND lc.level = ? AND lc.group_key = ?
             LIMIT 1
             """,
-            (clean_key, norm_level, gk),
+            (clean_key, clean_org, norm_level, gk),
         ).fetchone()
         if existing_membership:
             conn.execute(
@@ -4183,7 +4494,7 @@ def _assign_student_to_level_cohort(
             conn.commit()
             return _format_cohort_row(existing_membership)
 
-        cohort = _get_or_create_open_cohort(conn, norm_level, gk, gname)
+        cohort = _get_or_create_open_cohort(conn, norm_level, gk, gname, org_code=clean_org)
         cohort_id = int(cohort["id"])
         conn.execute(
             """
@@ -4206,29 +4517,36 @@ def _assign_student_to_level_cohort(
         return _format_cohort_row(updated)
 
 
-def _get_cohort_snapshot(level: str, group_key: Optional[str] = None, group_name: Optional[str] = None, score_pct: Optional[int] = None) -> Dict[str, Any]:
+def _get_cohort_snapshot(
+    level: str,
+    group_key: Optional[str] = None,
+    group_name: Optional[str] = None,
+    score_pct: Optional[int] = None,
+    org_code: str = "",
+) -> Dict[str, Any]:
     norm_level = _normalize_cohort_level(level)
     gk, gname = _resolve_group_key(group_key, group_name, score_pct)
+    clean_org = (org_code or "").strip().upper()
     with get_db_connection() as conn:
         row = conn.execute(
             """
             SELECT * FROM level_cohorts
-            WHERE level = ? AND group_key = ? AND member_count < capacity
+            WHERE org_code = ? AND level = ? AND group_key = ? AND member_count < capacity
             ORDER BY cohort_number ASC
             LIMIT 1
             """,
-            (norm_level, gk),
+            (clean_org, norm_level, gk),
         ).fetchone()
         total_cohorts = int(
             conn.execute(
-                "SELECT COUNT(*) FROM level_cohorts WHERE level = ? AND group_key = ?",
-                (norm_level, gk),
+                "SELECT COUNT(*) FROM level_cohorts WHERE org_code = ? AND level = ? AND group_key = ?",
+                (clean_org, norm_level, gk),
             ).fetchone()[0]
         )
         total_students = int(
             conn.execute(
-                "SELECT COALESCE(SUM(member_count), 0) FROM level_cohorts WHERE level = ? AND group_key = ?",
-                (norm_level, gk),
+                "SELECT COALESCE(SUM(member_count), 0) FROM level_cohorts WHERE org_code = ? AND level = ? AND group_key = ?",
+                (clean_org, norm_level, gk),
             ).fetchone()[0]
         )
         if row:
@@ -4237,6 +4555,7 @@ def _get_cohort_snapshot(level: str, group_key: Optional[str] = None, group_name
             next_num = total_cohorts + 1
             info = {
                 "cohort_id": 0,
+                "org_code": clean_org,
                 "level": norm_level,
                 "group_key": gk,
                 "group_name": gname,
@@ -4265,6 +4584,7 @@ class LessonPackageRequestPayload(BaseModel):
     score_pct: int = Field(default=0, ge=0, le=100)
     net_score: float = Field(default=0.0, ge=-200, le=500)
     notes: Optional[str] = Field(default="", max_length=500)
+    org_code: Optional[str] = Field(default=None, max_length=40)
     lang: Optional[str] = Field(default="tr", max_length=10)
 
 
@@ -4273,16 +4593,24 @@ def get_lesson_packages(
     level: str = Query(default="ortaokul_8"),
     group_key: str = Query(default="groupNeseli"),
     group_name: str = Query(default=""),
+    org_code: Optional[str] = Query(default=None),
     lang: str = Query(default="tr"),
+    x_org_code: Optional[str] = Header(default=None),
 ):
     target_lang = (lang or "tr").strip().lower()
     if target_lang not in SUPPORTED_LANGS:
         target_lang = "tr"
-    cohort = _get_cohort_snapshot(level, group_key, group_name)
+    active_org = _get_active_organization(org_code or x_org_code)
+    scoped_org_code = active_org["code"] if active_org else ""
+    cohort = _get_cohort_snapshot(level, group_key, group_name, org_code=scoped_org_code)
     formats = [dict(f) for f in LESSON_PACKAGE_FORMATS]
     durations = [dict(d) for d in LESSON_PACKAGE_DURATIONS]
     intro_tr = (
-        "Sınav sonucunda aynı düzeyde yer alan öğrenciler en fazla 12 kişilik seviye grupları hâlinde eşleştirilir. "
+        f"{active_org['name']} bünyesinde sınav sonucunda aynı düzeyde yer alan öğrenciler kendi içinde en fazla 12 kişilik seviye grupları hâlinde eşleştirilir. "
+        "Bilgilerin ve ders talebin yalnızca kurum yetkilisiyle paylaşılır. "
+        "Tüm paketler haftada 4 saat canlı ders düzeniyle 20 saat (5 hafta), 40 saat (10 hafta) ve 60 saat (15 hafta) seçenekleriyle sunulur."
+        if active_org
+        else "Sınav sonucunda aynı düzeyde yer alan öğrenciler en fazla 12 kişilik seviye grupları hâlinde eşleştirilir. "
         "İhtiyacına göre Birebir, 3'lü, 6'lı veya 12'li özel ders paketlerinden birini seçebilirsin. "
         "Tüm paketler haftada 4 saat canlı ders düzeniyle 20 saat (5 hafta), 40 saat (10 hafta) ve 60 saat (15 hafta) seçenekleriyle sunulur."
     )
@@ -4305,6 +4633,10 @@ def get_lesson_packages(
     return {
         "cohort_capacity": COHORT_CAPACITY,
         "weekly_hours": LESSON_WEEKLY_HOURS,
+        "is_corporate": bool(active_org),
+        "org_code": scoped_org_code,
+        "org_name": active_org["name"] if active_org else "",
+        "org_contact_name": (active_org.get("contact_name") or "") if active_org else "",
         "intro": intro_tr,
         "cohort": cohort,
         "formats": formats,
@@ -4316,6 +4648,7 @@ def get_lesson_packages(
 def create_lesson_package_request(
     payload: LessonPackageRequestPayload,
     user: Optional[dict] = Depends(get_optional_user),
+    x_org_code: Optional[str] = Header(default=None),
 ):
     fmt_key = payload.package_format.strip().lower()
     if fmt_key not in LESSON_FORMAT_BY_ID:
@@ -4327,6 +4660,8 @@ def create_lesson_package_request(
     dur = LESSON_DURATION_BY_HOURS[payload.total_hours]
     norm_level = _normalize_cohort_level(payload.level)
     gk, gname = _resolve_group_key(payload.group_key, payload.group_name, payload.score_pct)
+    active_org = _get_active_organization(payload.org_code or x_org_code)
+    scoped_org_code = active_org["code"] if active_org else ""
     member_key = f"user:{user['id']}" if user else f"email:{payload.email.strip().lower()}"
 
     cohort = _assign_student_to_level_cohort(
@@ -4339,18 +4674,20 @@ def create_lesson_package_request(
         phone=payload.phone,
         score_pct=payload.score_pct,
         net_score=payload.net_score,
+        org_code=scoped_org_code,
     )
     now_iso = datetime.now(timezone.utc).isoformat()
     with get_db_connection() as conn:
         cur = conn.execute(
             """
             INSERT INTO lesson_package_requests (
-                cohort_id, cohort_label, level, level_label, group_key, group_name,
+                org_code, cohort_id, cohort_label, level, level_label, group_key, group_name,
                 package_format, group_size, total_hours, weekly_hours, duration_weeks,
                 student_name, email, phone, score_pct, net_score, notes, status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
             """,
             (
+                scoped_org_code,
                 cohort["cohort_id"],
                 cohort["cohort_label"],
                 norm_level,
@@ -4376,19 +4713,52 @@ def create_lesson_package_request(
 
     level_disp = (payload.level_label or norm_level.upper()).strip()
     net_str = f"{float(payload.net_score):.2f}".rstrip("0").rstrip(".")
-    wa_text = (
-        f"Merhaba Neş'eli Matematik! Seviye belirleme sınavımı tamamladım ve özel ders paketine ön kayıt oluşturmak istiyorum.\n"
-        f"• Öğrenci: {payload.student_name.strip()}\n"
-        f"• Seviye & Grup: {level_disp} — {gname} ({cohort['cohort_label']})\n"
-        f"• Sınav Sonucu: {net_str} Net (%{payload.score_pct})\n"
-        f"• Seçilen Paket: {fmt['title']} ({fmt['group_size']} Kişilik)\n"
-        f"• Ders Programı: {dur['hours']} Saat • {dur['weeks']} Hafta (Haftada {dur['weekly_hours']} Saat)"
-    )
-    wa_url = f"https://wa.me/905057074171?text={urllib.parse.quote(wa_text)}"
+
+    if active_org:
+        # Kurumsal öğrenci talebi YALNIZCA kurumun kendi yetkilisine gider (B2C WhatsApp/e-posta kullanılmaz)
+        wa_text = (
+            f"🏢 {active_org['name']} — Öğrenci Ders Paketi Talebi\n"
+            f"• Öğrenci: {payload.student_name.strip()} ({payload.phone.strip()})\n"
+            f"• Kurum İçi Seviye & 12'li Sınıf: {level_disp} — {gname} ({cohort['cohort_label']})\n"
+            f"• Sınav Sonucu: {net_str} Net (%{payload.score_pct})\n"
+            f"• Seçilen Paket: {fmt['title']} ({fmt['group_size']} Kişilik)\n"
+            f"• Ders Programı: {dur['hours']} Saat • {dur['weeks']} Hafta (Haftada {dur['weekly_hours']} Saat)"
+        )
+        wa_url = _build_org_whatsapp_url(active_org, wa_text)
+        org_email = (active_org.get("contact_email") or "").strip()
+        if is_smtp_configured() and org_email:
+            send_email_notification(
+                org_email,
+                f"{active_org['name']} • Yeni Öğrenci Ders Talebi ({payload.student_name.strip()})",
+                wa_text + f"\n• E-posta: {payload.email.strip().lower()}\n",
+            )
+        contact_disp = (active_org.get("contact_name") or active_org["name"]).strip()
+        msg_text = (
+            f"Ön kaydın yalnızca {active_org['name']} yetkilisine ({contact_disp}) güvenle iletildi! "
+            f"Kurum içi {level_disp} • {gname} {cohort['cohort_label']} sınıfına yerleştirildin "
+            f"({fmt['title']} • {dur['hours']} Saat / {dur['weeks']} Hafta)."
+        )
+    else:
+        wa_text = (
+            f"Merhaba Neş'eli Matematik! Seviye belirleme sınavımı tamamladım ve özel ders paketine ön kayıt oluşturmak istiyorum.\n"
+            f"• Öğrenci: {payload.student_name.strip()}\n"
+            f"• Seviye & Grup: {level_disp} — {gname} ({cohort['cohort_label']})\n"
+            f"• Sınav Sonucu: {net_str} Net (%{payload.score_pct})\n"
+            f"• Seçilen Paket: {fmt['title']} ({fmt['group_size']} Kişilik)\n"
+            f"• Ders Programı: {dur['hours']} Saat • {dur['weeks']} Hafta (Haftada {dur['weekly_hours']} Saat)"
+        )
+        wa_url = f"https://wa.me/905057074171?text={urllib.parse.quote(wa_text)}"
+        msg_text = (
+            f"Ön kaydın alındı! {level_disp} • {gname} {cohort['cohort_label']} sınıfına yerleştirildin "
+            f"({fmt['title']} • {dur['hours']} Saat / {dur['weeks']} Hafta)."
+        )
 
     return {
         "status": "ok",
         "request_id": req_id,
+        "is_corporate": bool(active_org),
+        "org_code": scoped_org_code,
+        "org_name": active_org["name"] if active_org else "",
         "cohort": cohort,
         "package": {
             "format_id": fmt_key,
@@ -4399,33 +4769,36 @@ def create_lesson_package_request(
             "duration_weeks": dur["weeks"],
         },
         "whatsapp_url": wa_url,
-        "message": (
-            f"Ön kaydın alındı! {level_disp} • {gname} {cohort['cohort_label']} sınıfına yerleştirildin "
-            f"({fmt['title']} • {dur['hours']} Saat / {dur['weeks']} Hafta)."
-        ),
+        "message": msg_text,
     }
 
 
 @app.get("/lessons/admin/cohorts")
 def admin_list_lesson_cohorts(
     level: Optional[str] = Query(default=None),
+    org_code: Optional[str] = Query(default=""),
     _: None = Depends(require_admin_key),
 ):
+    # Varsayılan org_code='' (yalnızca bireysel B2C); kurumsal kayıtlar ayrı tutulur
+    clean_org = (org_code or "").strip().upper()
     with get_db_connection() as conn:
         if level:
             norm = _normalize_cohort_level(level)
             cohorts = conn.execute(
-                "SELECT * FROM level_cohorts WHERE level = ? ORDER BY level, group_key, cohort_number",
-                (norm,),
+                "SELECT * FROM level_cohorts WHERE org_code = ? AND level = ? ORDER BY level, group_key, cohort_number",
+                (clean_org, norm),
             ).fetchall()
         else:
             cohorts = conn.execute(
-                "SELECT * FROM level_cohorts ORDER BY level, group_key, cohort_number"
+                "SELECT * FROM level_cohorts WHERE org_code = ? ORDER BY level, group_key, cohort_number",
+                (clean_org,),
             ).fetchall()
         reqs = conn.execute(
-            "SELECT * FROM lesson_package_requests ORDER BY id DESC LIMIT 100"
+            "SELECT * FROM lesson_package_requests WHERE org_code = ? ORDER BY id DESC LIMIT 100",
+            (clean_org,),
         ).fetchall()
     return {
+        "scope": clean_org or "B2C_BIREYSEL",
         "cohort_capacity": COHORT_CAPACITY,
         "weekly_hours": LESSON_WEEKLY_HOURS,
         "cohorts": [_format_cohort_row(c) for c in cohorts],
@@ -4467,6 +4840,8 @@ def api_health():
             "/corporate/org/{code}",
             "/corporate/sample-pdf",
             "/corporate/inquiry",
+            "/corporate/portal/overview",
+            "/corporate/portal/export.csv",
             "/corporate/admin/create-org",
             "/corporate/admin/inquiries",
             "/corporate/admin/org/{code}/results",
